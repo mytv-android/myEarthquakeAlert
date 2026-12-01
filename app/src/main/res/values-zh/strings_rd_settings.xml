@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置与关于的重设计（docs/design/eew-ui-redesign.html · 设置）新增的文案。 -->
+<resources>
+    <!-- 设置首页 -->
+    <string name="rs_root_monitor_sub">%1$s · %2$d 路数据源</string>
+    <string name="rs_thresholds">预警条件</string>
+    <string name="rs_thr_summary">%1$s · ≥ %2$d 度全屏</string>
+    <string name="rs_thr_remind_any">有感即提醒</string>
+    <string name="rs_thr_remind_min">≥ %1$d 度提醒</string>
+    <string name="rs_sound_dnd">越过勿扰</string>
+    <string name="rs_mapset">地图与离线地图</string>
+    <string name="rs_map_sum_osm">仅缓存浏览过的区域</string>
+    <string name="rs_map_sum_cached">已缓存 %1$s</string>
+    <string name="rs_map_sum_running">正在下载</string>
+    <string name="rs_map_sum_waiting">等待下载</string>
+    <string name="rs_map_sum_none">未缓存</string>
+    <string name="rs_about_version_latest">版本 %1$s · 已是最新</string>
+
+    <!-- 后台监测 · 开机自动启动 -->
+    <string name="rs_monitor_note">关闭应用或从最近任务划掉都不影响检测；监测关闭时，打开应用也不会检测。</string>
+    <string name="rs_autostart_restricted">%1$s · 可能拦截开机自启</string>
+    <string name="rs_pause_choose">选择时长</string>
+    <string name="rs_boot_desc">重启手机后要不要自动恢复监测。</string>
+
+    <!-- 暂停 · 主题 · 开启检查 -->
+    <string name="rs_pause_adjust">调整暂停</string>
+    <string name="rs_pause_current">当前已暂停至 %1$s。</string>
+    <string name="rs_pause_morning_today">暂停到今天 08:00</string>
+    <string name="rs_pause_morning_tomorrow">暂停到明天 08:00</string>
+    <string name="rs_theme_system_desc">跟随系统的深浅色设置</string>
+    <string name="rs_start_missing_optional">还差 %1$d 项可选设置。预警能正常送达，但后台可能被系统断开。</string>
+
+    <!-- 预警条件 -->
+    <string name="rs_thr_desc">按你所在位置的估计烈度决定打扰程度。</string>
+    <string name="rs_thr_legend_record">只记录 1–%1$d 度</string>
+    <string name="rs_thr_legend_remind">提醒 %1$d–%2$d 度</string>
+    <string name="rs_thr_legend_full">全屏 %1$d 度以上</string>
+    <string name="rs_thr_remind_title">从几度开始提醒</string>
+    <string name="rs_thr_remind_desc">低于这个烈度只记录，不打扰。</string>
+    <string name="rs_thr_strong_title">从几度开始全屏</string>
+    <string name="rs_thr_strong_desc">全屏接管，响警报音并振动。</string>
+    <string name="rs_thr_mag_title">最低震级</string>
+    <string name="rs_thr_mag_desc">震级低于这个值的地震不提醒。</string>
+    <string name="rs_thr_desc_actual">%1$s当前设置为 %2$s。</string>
+    <string name="rs_thr_example">以芦山 6.1 级为例：震中距你 %1$s km，你这里估计 %2$s，按现在的设置会%3$s。</string>
+    <string name="rs_thr_example_unfelt">无感</string>
+    <string name="rs_thr_example_noloc">以芦山 6.1 级为例：知道你的位置后，这里会算出你处的估计烈度，以及按现在的设置会怎样提醒。</string>
+    <string name="rs_thr_out_strong">全屏接管并响警报音</string>
+    <string name="rs_thr_out_remind">弹出浮动卡片并响提示音</string>
+    <string name="rs_thr_out_record_mag">低于最低震级，只记在地震列表里</string>
+    <string name="rs_thr_out_record">只记在地震列表里，不打扰你</string>
+
+    <!-- 声音与操作 -->
+    <string name="rs_sound_desc">预警响起时听到什么、能怎么关。</string>
+    <string name="rs_group_strong_time">强震时</string>
+    <string name="rs_sound_dnd_desc">勿扰模式下仍然响警报音</string>
+    <string name="rs_group_dismiss">关闭预警</string>
+    <string name="rs_back_on">按返回键即可关闭</string>
+    <string name="rs_back_off">只能用屏幕上的按钮关闭</string>
+    <string name="rs_sound_note">达到提醒条件：浮动卡片与提示音。达到全屏条件：全屏接管、警报音与振动。都没达到：只记在地震列表里。</string>
+
+    <!-- 地图与离线地图 -->
+    <string name="rs_ofl_osm">不可下载</string>
+    <string name="rs_ofl_osm_sub">OpenStreetMap 不允许批量下载</string>
+    <string name="rs_ofl_running">正在下载 %1$d%%</string>
+    <string name="rs_ofl_ready">已就绪</string>
+    <string name="rs_ofl_partial">部分已缓存</string>
+    <string name="rs_ofl_waiting">等待下载</string>
+    <string name="rs_ofl_waiting_wifi_sub">仅 Wi-Fi 已开启 · 连上 Wi-Fi 后自动下载</string>
+    <string name="rs_ofl_failed">上次下载失败</string>
+    <string name="rs_ofl_none">未缓存</string>
+    <string name="rs_ofl_use_mobile">用移动数据下载</string>
+    <string name="rs_ofl_download">下载离线地图</string>
+
+    <!-- 位置来源 · 数据源 · 界面布局 -->
+    <string name="rs_loc_desc">用来算震中距离、本地烈度和 S 波到达时间。</string>
+    <string name="rs_sources_desc">已订阅 %1$d 路。多订几路更快、更稳，不会重复预警。</string>
+    <string name="rs_layout_session_none">不切换</string>
+
+    <!-- 关于与更新 -->
+    <string name="rs_mirror_sheet_desc">下载失败时按列表顺序回退。</string>
+    <string name="rs_mirror_pinned">优先这条线路，失败仍按顺序回退</string>
+    <string name="rs_mirror_pinned_download">只加速安装包下载，失败仍按顺序回退</string>
+    <string name="rs_about_cwa">台湾地震预警</string>
+</resources>

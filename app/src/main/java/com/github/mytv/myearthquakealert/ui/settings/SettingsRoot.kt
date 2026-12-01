@@ -1,58 +1,42 @@
 package com.github.mytv.myearthquakealert.ui.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CrisisAlert
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DoNotDisturbOn
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.IosShare
-import androidx.compose.material.icons.filled.KeyboardReturn
-import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.mytv.myearthquakealert.BuildConfig
 import com.github.mytv.myearthquakealert.R
+import com.github.mytv.myearthquakealert.data.model.AlertSound
+import com.github.mytv.myearthquakealert.data.repository.UserSettings
+import com.github.mytv.myearthquakealert.map.offline.OfflineMapStatus
 import com.github.mytv.myearthquakealert.service.BootStartRecord
 import com.github.mytv.myearthquakealert.service.DeliveryRequirement
+import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.ui.about.AboutViewModel
 import com.github.mytv.myearthquakealert.ui.about.displayVersion
 import com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout
-import com.github.mytv.myearthquakealert.ui.components.SegmentedGroup
-import com.github.mytv.myearthquakealert.ui.components.Subhead
-import com.github.mytv.myearthquakealert.ui.settings.components.NavRow
+import com.github.mytv.myearthquakealert.ui.components.effectivePhase
+import com.github.mytv.myearthquakealert.ui.components.monitorTexts
+import com.github.mytv.myearthquakealert.ui.main.LocalShellNavigator
 import com.github.mytv.myearthquakealert.ui.settings.components.NavSwitchRow
-import com.github.mytv.myearthquakealert.ui.settings.components.Pill
-import com.github.mytv.myearthquakealert.ui.settings.components.SettingsList
-import com.github.mytv.myearthquakealert.ui.settings.components.SwitchRow
-import com.github.mytv.myearthquakealert.ui.settings.components.displayPhase
+import com.github.mytv.myearthquakealert.ui.settings.components.RowActionIcon
+import com.github.mytv.myearthquakealert.ui.settings.components.RowChevron
+import com.github.mytv.myearthquakealert.ui.settings.components.RowPill
+import com.github.mytv.myearthquakealert.ui.settings.components.RowValue
+import com.github.mytv.myearthquakealert.ui.settings.components.SettingsGroup
+import com.github.mytv.myearthquakealert.ui.settings.components.SettingsPageScaffold
+import com.github.mytv.myearthquakealert.ui.settings.components.SettingsRow
 
 /** Requirements the 开启后台监测 check lists; turning monitoring on asks first when one is missing. */
 internal val StartCheckRequirements = listOf(
@@ -73,8 +57,10 @@ internal fun SettingsEnv.onMonitorSwitch(on: Boolean, onShowDialog: (SettingsDia
     }
 }
 
-/** 设置 root list (prototype scrSettings). */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * 设置 root (redesign VIEWS.settings): 监测 · 预警 · 显示 · 位置 · 工具 · 关于. Rows are 68 dp,
+ * one line of subtitle; the trailing element says what a tap does.
+ */
 @Composable
 internal fun SettingsRoot(
     env: SettingsEnv,
@@ -83,141 +69,116 @@ internal fun SettingsRoot(
     onOpenDiagnostics: () -> Unit,
     onShowDialog: (SettingsDialog) -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.tab_settings)) },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        SettingsList(contentPadding = padding) {
-            item(key = "monitor") { MonitorGroup(env, selected, onOpen, onShowDialog) }
-            item(key = "alerts") { AlertGroup(env, selected, onOpen) }
-            item(key = "display") { DisplayGroup(env, selected, onOpen, onShowDialog) }
-            item(key = "location") { LocationGroup(env, selected, onOpen) }
-            item(key = "tools") { ToolsGroup(env, onOpenDiagnostics, onShowDialog) }
-            item(key = "about") { AboutGroup(env, selected, onOpen) }
+    SettingsPageScaffold(title = stringResource(R.string.tab_settings), onBack = null) {
+        item(key = "monitor") { MonitorGroup(env, selected, onOpen, onShowDialog) }
+        item(key = "alerts") { AlertGroup(env.settings, selected, onOpen) }
+        item(key = "display") { DisplayGroup(env, selected, onOpen, onShowDialog) }
+        item(key = "location") {
+            SettingsGroup(stringResource(R.string.pg_group_location)) {
+                row {
+                    SettingsRow(
+                        title = stringResource(R.string.pg_location_source),
+                        subtitle = locationSummary(env.settings, env.metrics),
+                        onClick = { onOpen(SettingsPage.LOCATION) },
+                        selected = selected == SettingsPage.LOCATION,
+                        singleLine = true,
+                        trailing = { RowChevron() },
+                    )
+                }
+            }
         }
+        item(key = "tools") { ToolsGroup(env, onOpenDiagnostics) }
+        item(key = "about") { AboutGroup(env, selected, onOpen) }
     }
 }
 
 @Composable
 private fun MonitorGroup(env: SettingsEnv, selected: SettingsPage?, onOpen: (SettingsPage) -> Unit, onShowDialog: (SettingsDialog) -> Unit) {
     val settings = env.settings
-    val formats = env.formats
     val context = LocalContext.current
-    val phase = displayPhase(env.monitor, settings, env.now)
+    val phase = effectivePhase(env.monitor, settings, env.now)
+    val texts = monitorTexts(phase, env.monitor, settings, env.now)
     val bootDelay = remember(env.monitor.runningSince, env.metrics.bootStartDelaySec) {
         env.metrics.bootStartDelaySec ?: BootStartRecord.delaySecondsThisBoot(context)
     }
-    val paused = env.pauseUntil > env.now
-    Column {
-        Subhead(stringResource(R.string.pg_group_monitor))
-        SegmentedGroup(4) { index, shape ->
-            when (index) {
-                0 -> NavSwitchRow(
-                    title = stringResource(R.string.pg_monitor),
-                    shape = shape,
-                    icon = Icons.Filled.Sensors,
-                    subtitle = formats.phaseShort(phase, env.pauseUntil, env.now),
-                    checked = settings.serviceEnabled,
-                    onCheckedChange = { env.onMonitorSwitch(it, onShowDialog) },
-                    onClick = { onOpen(SettingsPage.MONITOR) },
-                    selected = selected == SettingsPage.MONITOR,
-                )
-                1 -> NavSwitchRow(
-                    title = stringResource(R.string.boot_start),
-                    shape = shape,
-                    icon = Icons.Filled.RestartAlt,
-                    subtitle = bootSubtitle(settings, bootDelay),
-                    checked = settings.bootStart && settings.serviceEnabled,
-                    onCheckedChange = { on -> env.actions.edit { updateBootStart(on) } },
-                    onClick = { onOpen(SettingsPage.BOOT) },
-                    selected = selected == SettingsPage.BOOT,
-                    switchEnabled = settings.serviceEnabled,
-                )
-                2 -> NavRow(
-                    title = stringResource(R.string.pg_sources),
-                    shape = shape,
-                    icon = Icons.Filled.Public,
-                    subtitle = formats.sourcesSummary(settings.enabledSources),
-                    onClick = { onOpen(SettingsPage.SOURCES) },
-                    selected = selected == SettingsPage.SOURCES,
-                )
-                else -> NavRow(
-                    title = stringResource(R.string.pg_pause),
-                    shape = shape,
-                    icon = Icons.Filled.Pause,
-                    subtitle = when {
-                        !settings.serviceEnabled -> stringResource(R.string.boot_start_unavailable)
-                        paused -> stringResource(R.string.pg_pause_until_short, formats.clockWithDay(env.pauseUntil, env.now))
-                        else -> stringResource(R.string.pg_not_paused)
-                    },
-                    enabled = settings.serviceEnabled,
-                    onClick = { onShowDialog(SettingsDialog.PAUSE) },
-                    trailing = null,
-                )
-            }
+    SettingsGroup(stringResource(R.string.pg_group_monitor)) {
+        row {
+            NavSwitchRow(
+                title = stringResource(R.string.pg_monitor),
+                subtitle = stringResource(R.string.rs_root_monitor_sub, texts.short, settings.enabledSources.size),
+                checked = settings.serviceEnabled,
+                onCheckedChange = { env.onMonitorSwitch(it, onShowDialog) },
+                onClick = { onOpen(SettingsPage.MONITOR) },
+                selected = selected == SettingsPage.MONITOR,
+                singleLine = true,
+            )
+        }
+        row {
+            NavSwitchRow(
+                title = stringResource(R.string.boot_start),
+                subtitle = bootSubtitle(settings, bootDelay),
+                checked = settings.bootStart && settings.serviceEnabled,
+                onCheckedChange = { on -> env.actions.edit { updateBootStart(on) } },
+                onClick = { onOpen(SettingsPage.BOOT) },
+                selected = selected == SettingsPage.BOOT,
+                switchEnabled = settings.serviceEnabled,
+                singleLine = true,
+            )
+        }
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_sources),
+                subtitle = env.formats.sourcesSummary(settings.enabledSources),
+                onClick = { onOpen(SettingsPage.SOURCES) },
+                selected = selected == SettingsPage.SOURCES,
+                singleLine = true,
+                trailing = { RowChevron() },
+            )
         }
     }
 }
 
+/** "≥ 3 度提醒 · ≥ 5 度全屏" (redesign remindLbl). */
 @Composable
-private fun AlertGroup(env: SettingsEnv, selected: SettingsPage?, onOpen: (SettingsPage) -> Unit) {
-    val settings = env.settings
-    val actions = env.actions
-    val dndMissing = DeliveryRequirement.DND_ACCESS in env.missing
-    Column {
-        Subhead(stringResource(R.string.pg_group_alerts))
-        SegmentedGroup(5) { index, shape ->
-            when (index) {
-                0 -> NavRow(
-                    title = stringResource(R.string.pg_alert_thresholds),
-                    shape = shape,
-                    icon = Icons.Filled.Tune,
-                    subtitle = alertThresholdSummary(settings),
-                    onClick = { onOpen(SettingsPage.ALERTS) },
-                    selected = selected == SettingsPage.ALERTS,
-                )
-                1 -> NavRow(
-                    title = stringResource(R.string.pg_strong_threshold),
-                    shape = shape,
-                    icon = Icons.Filled.CrisisAlert,
-                    subtitle = stringResource(R.string.pg_strong_summary, settings.intenseThreshold),
-                    onClick = { onOpen(SettingsPage.ALERTS) },
-                )
-                2 -> SwitchRow(
-                    title = stringResource(R.string.pg_bypass_dnd),
-                    shape = shape,
-                    icon = Icons.Filled.DoNotDisturbOn,
-                    subtitle = stringResource(if (settings.alarmBypassDnd && dndMissing) R.string.pg_bypass_dnd_needs else R.string.pg_bypass_dnd_desc),
-                    checked = settings.alarmBypassDnd,
-                    onCheckedChange = { on ->
-                        actions.edit { updateAlarmBypassDnd(on) }
-                        if (on && dndMissing) actions.fix(DeliveryRequirement.DND_ACCESS)
-                    },
-                )
-                3 -> SwitchRow(
-                    title = stringResource(R.string.pg_tts),
-                    shape = shape,
-                    icon = Icons.Filled.GraphicEq,
-                    subtitle = stringResource(R.string.pg_tts_desc),
-                    checked = settings.ttsEnabled,
-                    onCheckedChange = { on -> actions.edit { updateTtsEnabled(on) } },
-                )
-                else -> SwitchRow(
-                    title = stringResource(R.string.pg_back_dismiss),
-                    shape = shape,
-                    icon = Icons.Filled.KeyboardReturn,
-                    subtitle = stringResource(R.string.pg_back_dismiss_desc),
-                    checked = settings.allowDismissWithBack,
-                    onCheckedChange = { on -> actions.edit { updateAllowDismissWithBack(on) } },
-                )
-            }
+internal fun thresholdsSummary(settings: UserSettings): String {
+    val remind = if (settings.actionMinIntensity <= 0) {
+        stringResource(R.string.rs_thr_remind_any)
+    } else {
+        stringResource(R.string.rs_thr_remind_min, settings.actionMinIntensity)
+    }
+    return stringResource(R.string.rs_thr_summary, remind, settings.intenseThreshold)
+}
+
+/** "预置警报音 · 语音播报 · 越过勿扰". */
+@Composable
+internal fun soundSummary(settings: UserSettings): String = buildList {
+    add(stringResource(if (settings.alertSound == AlertSound.SYSTEM) R.string.pg_alert_sound_system else R.string.pg_alert_sound_preset))
+    if (settings.ttsEnabled) add(stringResource(R.string.pg_tts))
+    if (settings.alarmBypassDnd) add(stringResource(R.string.rs_sound_dnd))
+}.joinToString(" · ")
+
+@Composable
+private fun AlertGroup(settings: UserSettings, selected: SettingsPage?, onOpen: (SettingsPage) -> Unit) {
+    SettingsGroup(stringResource(R.string.pg_group_alerts)) {
+        row {
+            SettingsRow(
+                title = stringResource(R.string.rs_thresholds),
+                subtitle = thresholdsSummary(settings),
+                onClick = { onOpen(SettingsPage.THRESHOLDS) },
+                selected = selected == SettingsPage.THRESHOLDS,
+                singleLine = true,
+                trailing = { RowChevron() },
+            )
+        }
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_group_sound),
+                subtitle = soundSummary(settings),
+                onClick = { onOpen(SettingsPage.SOUND) },
+                selected = selected == SettingsPage.SOUND,
+                singleLine = true,
+                trailing = { RowChevron() },
+            )
         }
     }
 }
@@ -226,82 +187,86 @@ private fun AlertGroup(env: SettingsEnv, selected: SettingsPage?, onOpen: (Setti
 private fun DisplayGroup(env: SettingsEnv, selected: SettingsPage?, onOpen: (SettingsPage) -> Unit, onShowDialog: (SettingsDialog) -> Unit) {
     val settings = env.settings
     val session by SessionLayout.override.collectAsStateWithLifecycle()
-    Column {
-        Subhead(stringResource(R.string.pg_group_display))
-        SegmentedGroup(2) { index, shape ->
-            when (index) {
-                0 -> NavRow(
-                    title = stringResource(R.string.pg_theme),
-                    shape = shape,
-                    icon = Icons.Filled.DarkMode,
-                    subtitle = themeLabel(settings.themeMode),
-                    onClick = { onShowDialog(SettingsDialog.THEME) },
-                    trailing = null,
-                )
-                else -> NavRow(
-                    title = stringResource(R.string.pg_layout),
-                    shape = shape,
-                    icon = Icons.Filled.Dashboard,
-                    subtitle = layoutSummary(settings, env.layout, session),
-                    onClick = { onOpen(SettingsPage.LAYOUT) },
-                    selected = selected == SettingsPage.LAYOUT,
-                )
-            }
+    val offline = rememberOfflineMapState()
+    SettingsGroup(stringResource(R.string.pg_group_display)) {
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_theme),
+                onClick = { onShowDialog(SettingsDialog.THEME) },
+                trailing = { RowValue(themeLabel(settings.themeMode)) },
+            )
         }
-        // 地图样式 and 离线地图 as their own block of the group.
-        Spacer(Modifier.height(12.dp))
-        MapRows(env, onShowDialog)
-    }
-}
-
-@Composable
-private fun LocationGroup(env: SettingsEnv, selected: SettingsPage?, onOpen: (SettingsPage) -> Unit) {
-    Column {
-        Subhead(stringResource(R.string.pg_group_location))
-        SegmentedGroup(1) { _, shape ->
-            NavRow(
-                title = stringResource(R.string.pg_location_source),
-                shape = shape,
-                icon = Icons.Filled.MyLocation,
-                subtitle = locationSummary(env.settings, env.metrics),
-                onClick = { onOpen(SettingsPage.LOCATION) },
-                selected = selected == SettingsPage.LOCATION,
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_layout),
+                subtitle = layoutSummary(settings, env.layout, session),
+                onClick = { onOpen(SettingsPage.LAYOUT) },
+                selected = selected == SettingsPage.LAYOUT,
+                singleLine = true,
+                trailing = { RowChevron() },
+            )
+        }
+        row {
+            SettingsRow(
+                title = stringResource(R.string.rs_mapset),
+                subtitle = mapSettingsSummary(env, offline.status),
+                onClick = { onOpen(SettingsPage.MAPSET) },
+                selected = selected == SettingsPage.MAPSET,
+                singleLine = true,
+                trailing = { RowChevron() },
             )
         }
     }
 }
 
+/** "高德标准 · 已缓存 7.6 MB" (redesign 地图与离线地图 row). */
 @Composable
-private fun ToolsGroup(env: SettingsEnv, onOpenDiagnostics: () -> Unit, onShowDialog: (SettingsDialog) -> Unit) {
-    val phase = displayPhase(env.monitor, env.settings, env.now)
-    Column {
-        Subhead(stringResource(R.string.pg_group_tools))
-        SegmentedGroup(3) { index, shape ->
-            when (index) {
-                0 -> NavRow(
-                    title = stringResource(R.string.pg_drill_title),
-                    shape = shape,
-                    icon = Icons.Filled.Science,
-                    subtitle = stringResource(R.string.pg_drill_summary),
-                    onClick = { onShowDialog(SettingsDialog.DRILL) },
-                    trailing = null,
-                )
-                1 -> NavRow(
-                    title = stringResource(R.string.pg_diagnostics),
-                    shape = shape,
-                    icon = Icons.Filled.MonitorHeart,
-                    subtitle = diagnosticsSummary(phase, env.formats.phaseShort(phase, env.pauseUntil, env.now)),
-                    onClick = onOpenDiagnostics,
-                )
-                else -> NavRow(
-                    title = stringResource(R.string.pg_export),
-                    shape = shape,
-                    icon = Icons.Filled.IosShare,
-                    subtitle = stringResource(R.string.pg_export_desc),
-                    onClick = env.actions::exportDiagnostics,
-                    trailing = null,
-                )
-            }
+private fun mapSettingsSummary(env: SettingsEnv, status: OfflineMapStatus?): String {
+    val context = LocalContext.current
+    val offline = when (status) {
+        null -> null
+        OfflineMapStatus.Unsupported -> stringResource(R.string.rs_map_sum_osm)
+        is OfflineMapStatus.Running -> stringResource(R.string.rs_map_sum_running)
+        OfflineMapStatus.Waiting -> stringResource(R.string.rs_map_sum_waiting)
+        is OfflineMapStatus.Cached -> stringResource(R.string.rs_map_sum_cached, Formatter.formatShortFileSize(context, status.area.bytes))
+        is OfflineMapStatus.NotCached -> stringResource(R.string.rs_map_sum_none)
+    }
+    val style = mapStyleLabel(env.settings.mapStyle)
+    return if (offline != null) "$style · $offline" else style
+}
+
+@Composable
+private fun ToolsGroup(env: SettingsEnv, onOpenDiagnostics: () -> Unit) {
+    val navigator = LocalShellNavigator.current
+    val phase = effectivePhase(env.monitor, env.settings, env.now)
+    val texts = monitorTexts(phase, env.monitor, env.settings, env.now)
+    SettingsGroup(stringResource(R.string.pg_group_tools)) {
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_drill_title),
+                subtitle = stringResource(R.string.pg_drill_summary),
+                onClick = navigator.openDrill,
+                singleLine = true,
+                trailing = { RowActionIcon(Icons.Filled.PlayArrow) },
+            )
+        }
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_diagnostics),
+                subtitle = if (phase == MonitorPhase.MONITORING) stringResource(R.string.pg_diag_ok) else texts.title,
+                onClick = onOpenDiagnostics,
+                singleLine = true,
+                trailing = { RowChevron() },
+            )
+        }
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_export),
+                subtitle = stringResource(R.string.pg_export_desc),
+                onClick = env.actions::exportDiagnostics,
+                singleLine = true,
+                trailing = { RowActionIcon(Icons.Filled.IosShare) },
+            )
         }
     }
 }
@@ -313,43 +278,37 @@ private fun AboutGroup(env: SettingsEnv, selected: SettingsPage?, onOpen: (Setti
     val newVersion = (state as? AboutViewModel.UpdateState.Available)?.updateInfo?.let { displayVersion(it.versionName, it.versionCode) }
         ?: known?.let { displayVersion(it.versionName, it.versionCode) }
     val currentVersion = displayVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toLong())
-    Column {
-        Subhead(stringResource(R.string.pg_group_about))
-        SegmentedGroup(2) { index, shape ->
-            if (index == 0) {
-                NavRow(
-                    title = stringResource(R.string.pg_about_update),
-                    shape = shape,
-                    icon = Icons.Filled.SystemUpdate,
-                    subtitle = if (newVersion != null) {
-                        stringResource(R.string.pg_about_version_new, currentVersion, newVersion)
-                    } else {
-                        stringResource(R.string.pg_about_version_current, currentVersion)
-                    },
-                    onClick = { onOpen(SettingsPage.UPDATE) },
-                    selected = selected == SettingsPage.UPDATE,
-                    badge = if (newVersion != null) {
-                        {
-                            Pill(
-                                stringResource(R.string.pg_update_badge),
-                                MaterialTheme.colorScheme.errorContainer,
-                                MaterialTheme.colorScheme.onErrorContainer,
-                            )
+    SettingsGroup(stringResource(R.string.pg_group_about)) {
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_about_update),
+                subtitle = if (newVersion != null) {
+                    stringResource(R.string.pg_about_version_new, currentVersion, newVersion)
+                } else {
+                    stringResource(R.string.rs_about_version_latest, currentVersion)
+                },
+                onClick = { onOpen(SettingsPage.UPDATE) },
+                selected = selected == SettingsPage.UPDATE,
+                singleLine = true,
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (newVersion != null) {
+                            RowPill(stringResource(R.string.pg_update_badge), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
                         }
-                    } else {
-                        null
-                    },
-                )
-            } else {
-                NavRow(
-                    title = stringResource(R.string.pg_about_licenses_sources),
-                    shape = shape,
-                    icon = Icons.Filled.Info,
-                    subtitle = stringResource(R.string.pg_about_licenses_desc),
-                    onClick = { onOpen(SettingsPage.ABOUT) },
-                    selected = selected == SettingsPage.ABOUT,
-                )
-            }
+                        RowChevron()
+                    }
+                },
+            )
+        }
+        row {
+            SettingsRow(
+                title = stringResource(R.string.pg_about_licenses_sources),
+                subtitle = stringResource(R.string.pg_about_licenses_desc),
+                onClick = { onOpen(SettingsPage.ABOUT) },
+                selected = selected == SettingsPage.ABOUT,
+                singleLine = true,
+                trailing = { RowChevron() },
+            )
         }
     }
 }

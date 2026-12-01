@@ -203,9 +203,9 @@
     <string name="pg_back_dismiss_desc">When off, only the on-screen buttons close it</string>
     <string name="pg_alert_sound">Alert sound</string>
     <string name="pg_alert_sound_preset">Built-in alert tone</string>
-    <string name="pg_alert_sound_preset_desc">A four-note alert repeated every second, at full level from the first note</string>
+    <string name="pg_alert_sound_preset_desc">Four rising notes, once a second, at full volume from the first note</string>
     <string name="pg_alert_sound_system">System alarm ringtone</string>
-    <string name="pg_alert_sound_system_desc">Uses your alarm ringtone; one that fades in delays the warning</string>
+    <string name="pg_alert_sound_system_desc">Follows the system alarm; a default ringtone that fades in is heard later</string>
     <string name="pg_alert_sound_preview">Preview</string>
     <string name="pg_theme">Theme</string>
     <string name="pg_theme_system">System default</string>
@@ -333,7 +333,7 @@
 
     <!-- 数据源与阈值 -->
     <string name="pg_sources_min">Keep at least one source</string>
-    <string name="pg_sources_note">Reports are de-duplicated by event, so several sources never alert twice. CENC covers the whole country; Sichuan, Fujian and Chongqing are provincial networks.</string>
+    <string name="pg_sources_note">Reports are de-duplicated by event. CENC covers the whole country; Sichuan, Fujian and Chongqing are provincial networks; the Taiwan CWA covers Taiwan and its waters.</string>
     <string name="pg_source_unsubscribed">Not subscribed</string>
     <string name="pg_link_connected">Connected</string>
     <string name="pg_link_connected_latency">Connected · latency %1$s s</string>

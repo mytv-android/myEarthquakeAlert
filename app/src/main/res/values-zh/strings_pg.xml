@@ -203,9 +203,9 @@
     <string name="pg_back_dismiss_desc">关闭后只能用屏幕上的按钮关闭预警</string>
     <string name="pg_alert_sound">警报音</string>
     <string name="pg_alert_sound_preset">预置警报音</string>
-    <string name="pg_alert_sound_preset_desc">内置四音警报，每秒重复一次，一响起就是满幅，不由弱渐强</string>
+    <string name="pg_alert_sound_preset_desc">上扬四音，每秒一次，一响就是满音量</string>
     <string name="pg_alert_sound_system">系统闹钟铃声</string>
-    <string name="pg_alert_sound_system_desc">跟随系统闹钟铃声；若默认铃声由弱渐强，听到预警会偏晚</string>
+    <string name="pg_alert_sound_system_desc">跟随系统闹钟；默认铃声若由弱渐强，会听到得晚一些</string>
     <string name="pg_alert_sound_preview">试听</string>
     <string name="pg_theme">主题</string>
     <string name="pg_theme_system">跟随系统</string>
@@ -333,7 +333,7 @@
 
     <!-- 数据源与阈值 -->
     <string name="pg_sources_min">至少保留一路数据源</string>
-    <string name="pg_sources_note">报文按事件去重，订阅多路不会重复预警。中国地震台网覆盖全国，四川、福建、重庆为省级预警网。</string>
+    <string name="pg_sources_note">报文按事件去重。中国地震台网覆盖全国，四川、福建、重庆为省级预警网，台湾气象署覆盖台湾及近海。</string>
     <string name="pg_source_unsubscribed">未订阅</string>
     <string name="pg_link_connected">已连接</string>
     <string name="pg_link_connected_latency">已连接 · 延迟 %1$s s</string>

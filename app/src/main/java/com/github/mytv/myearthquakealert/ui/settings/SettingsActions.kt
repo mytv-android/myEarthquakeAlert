@@ -6,7 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Stable
 import com.github.mytv.myearthquakealert.MyEarthQuakeAlertApp
 import com.github.mytv.myearthquakealert.R
@@ -25,14 +25,21 @@ internal enum class SettingsPage(val key: String) {
     MONITOR("monitor"),
     BOOT("boot"),
     SOURCES("sources"),
-    ALERTS("alerts"),
+    /** 预警条件: the merged 预警阈值 + 强震阈值 page ("alerts" still opens it). */
+    THRESHOLDS("thresholds"),
+    /** 声音与操作: alert sound, 越过勿扰, 语音播报, 返回键关闭. */
+    SOUND("sound"),
+    /** 地图与离线地图: style thumbnails, offline map, 仅 Wi-Fi, 清除缓存 ("map" still opens it). */
+    MAPSET("mapset"),
     LOCATION("location"),
     LAYOUT("layout"),
     UPDATE("update"),
     ABOUT("about");
 
     companion object {
-        fun fromKey(key: String?): SettingsPage? = entries.firstOrNull { it.key == key }
+        private val aliases = mapOf("alerts" to THRESHOLDS, "map" to MAPSET)
+
+        fun fromKey(key: String?): SettingsPage? = entries.firstOrNull { it.key == key } ?: aliases[key]
     }
 }
 
@@ -46,6 +53,8 @@ internal class SettingsActions(
     private val scope: CoroutineScope,
     private val requestNotificationPermission: () -> Unit,
     private val requestLocationPermission: () -> Unit,
+    /** The settings snackbar: every bottom notice of settings goes through [notice]. */
+    val notices: SnackbarHostState = SnackbarHostState(),
 ) {
     private val app = context.applicationContext as MyEarthQuakeAlertApp
     val repository: SettingsRepository get() = app.settingsRepository
@@ -64,7 +73,7 @@ internal class SettingsActions(
                 EewMonitorService.start(context)
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Cannot start monitoring", e)
-                toast(R.string.pg_start_failed)
+                notice(R.string.pg_start_failed)
             }
         }
     }
@@ -82,24 +91,24 @@ internal class SettingsActions(
     fun pause(untilMs: Long) {
         scope.launch {
             repository.updatePauseUntil(untilMs)
-            if (!EewMonitorService.pause(context, untilMs)) toast(R.string.pg_command_failed)
+            if (!EewMonitorService.pause(context, untilMs)) notice(R.string.pg_command_failed)
         }
     }
 
     fun resume() {
         scope.launch {
             repository.updatePauseUntil(0L)
-            if (!EewMonitorService.resume(context)) toast(R.string.pg_command_failed)
+            if (!EewMonitorService.resume(context)) notice(R.string.pg_command_failed)
         }
     }
 
     fun drill(scenario: DrillScenario.Scenario) {
         if (!Settings.canDrawOverlays(context)) {
-            toast(R.string.overlay_permission_required)
+            notice(R.string.overlay_permission_required)
             DeliveryChecks.fix(context, DeliveryRequirement.OVERLAY)
             return
         }
-        if (!EewMonitorService.drill(context, scenario)) toast(R.string.drill_failed)
+        if (!EewMonitorService.drill(context, scenario)) notice(R.string.drill_failed)
     }
 
     fun exportDiagnostics() {
@@ -107,7 +116,7 @@ internal class SettingsActions(
             DiagnosticsExport.share(context)
         } catch (e: Exception) {
             Log.w(TAG, "Diagnostics export failed", e)
-            toast(R.string.pg_export_failed)
+            notice(R.string.pg_export_failed)
         }
     }
 
@@ -116,7 +125,7 @@ internal class SettingsActions(
         when (requirement) {
             DeliveryRequirement.LOCATION -> requestLocationPermission()
             DeliveryRequirement.NOTIFICATIONS -> if (!DeliveryChecks.fix(context, requirement)) requestNotificationPermission()
-            else -> if (!DeliveryChecks.fix(context, requirement)) toast(R.string.pg_open_settings_failed)
+            else -> if (!DeliveryChecks.fix(context, requirement)) notice(R.string.pg_open_settings_failed)
         }
     }
 
@@ -124,12 +133,20 @@ internal class SettingsActions(
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
-            toast(R.string.pg_no_browser)
+            notice(R.string.pg_no_browser)
         }
     }
 
-    fun toast(message: Int) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    /**
+     * One bottom notice (至少保留一路、位置已保存、已清除地图缓存 …): the redesign's single
+     * snackbar treatment instead of system toasts. A newer notice replaces the shown one.
+     */
+    fun notice(message: Int) {
+        val text = context.getString(message)
+        scope.launch {
+            notices.currentSnackbarData?.dismiss()
+            notices.showSnackbar(text)
+        }
     }
 
     companion object {
@@ -138,7 +155,7 @@ internal class SettingsActions(
         /** 暂停 1 小时. */
         fun oneHourFrom(now: Long): Long = now + 60 * 60 * 1000L
 
-        /** 暂停到明天 08:00 (today 08:00 when it is still before then). */
+        /** 暂停到 08:00: today when it is still before eight, otherwise tomorrow. */
         fun nextMorning(now: Long): Long {
             val cal = Calendar.getInstance().apply {
                 timeInMillis = now

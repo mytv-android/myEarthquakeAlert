@@ -1,50 +1,39 @@
 package com.github.mytv.myearthquakealert.ui.settings.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.ui.components.StatusShape
-import com.github.mytv.myearthquakealert.ui.theme.status
-
-/** Container / content colours of the monitoring card for each phase (prototype `.mon.*`). */
-@Composable
-fun phaseContainer(phase: MonitorPhase): Pair<Color, Color> {
-    val c = MaterialTheme.colorScheme
-    val s = MaterialTheme.status
-    return when (phase) {
-        MonitorPhase.MONITORING -> s.okContainer to s.onOkContainer
-        MonitorPhase.CONNECTING -> c.primaryContainer to c.onPrimaryContainer
-        MonitorPhase.RECONNECTING, MonitorPhase.DEGRADED, MonitorPhase.PAUSED -> s.warnContainer to s.onWarnContainer
-        MonitorPhase.LIMITED -> c.errorContainer to c.onErrorContainer
-        MonitorPhase.OFF -> c.surfaceContainerHigh to c.onSurface
-    }
-}
+import com.github.mytv.myearthquakealert.ui.components.phaseStyle
+import com.github.mytv.myearthquakealert.ui.theme.Spacing
 
 /**
- * The monitoring card: status shape, phase title and subtitle, the 后台持续监测 switch and
- * an optional meta line (pills or an explanation) underneath.
+ * The status card of 后台监测 (redesign .stbig): the phase shape, the phase title with its
+ * explanation, the 后台持续监测 switch, then either a row of text pills (心跳 · 延迟 · 时钟)
+ * or a paragraph. Tinted 14 % with the phase colour.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MonitorCard(
     phase: MonitorPhase,
@@ -53,39 +42,72 @@ fun MonitorCard(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    shapeSize: Dp = 52.dp,
-    meta: (@Composable () -> Unit)? = null,
+    pills: List<String> = emptyList(),
+    note: String? = null,
 ) {
-    val (container, content) = phaseContainer(phase)
-    val animated by animateColorAsState(container, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "monitorCard")
-    Surface(shape = RoundedCornerShape(28.dp), color = animated, contentColor = content, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                StatusShape(phase, size = shapeSize)
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.82f))
-                }
-                SettingSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    val colors = MaterialTheme.colorScheme
+    val tint = phaseStyle(phase).container
+    val target = if (phase == MonitorPhase.OFF) colors.surfaceContainerLow else tint.copy(alpha = 0.14f).compositeOver(colors.surfaceContainerLow)
+    val container by animateColorAsState(target, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "monitorCard")
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.board, end = Spacing.board, bottom = Spacing.section)
+            .clip(RoundedCornerShape(28.dp))
+            .background(container)
+            .padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            StatusShape(phase, size = 56.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.Medium),
+                    color = colors.onSurface,
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 21.sp),
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
-            meta?.invoke()
+            SettingSwitch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+        if (pills.isNotEmpty()) {
+            FlowRow(
+                Modifier.padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                pills.forEach { CardPill(it) }
+            }
+        } else if (!note.isNullOrEmpty()) {
+            Text(
+                note,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 24.sp),
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 14.dp),
+            )
         }
     }
 }
 
-/** Translucent pill on a coloured card ("心跳 18 秒前"). */
 @Composable
-fun MetaPill(icon: ImageVector, text: String) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(text, style = MaterialTheme.typography.labelMedium)
-        }
+private fun CardPill(text: String) {
+    Box(
+        Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun MetaPills(content: @Composable () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
 }

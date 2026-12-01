@@ -10,40 +10,44 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Downloading
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SignalWifiOff
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,11 +59,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -78,6 +85,8 @@ import com.github.mytv.myearthquakealert.ui.components.rememberAnimationsEnabled
 import com.github.mytv.myearthquakealert.ui.settings.components.Pill
 import com.github.mytv.myearthquakealert.ui.settings.components.focusHighlight
 import com.github.mytv.myearthquakealert.ui.settings.components.rememberFormats
+import com.github.mytv.myearthquakealert.ui.theme.Numerals
+import com.github.mytv.myearthquakealert.ui.theme.Spacing
 import com.github.mytv.myearthquakealert.ui.theme.status
 import com.github.mytv.myearthquakealert.update.SessionInstaller
 import com.github.mytv.myearthquakealert.update.UpdateFailure
@@ -90,44 +99,65 @@ fun channelLabel(channel: UpdateChannel): String = when (channel) {
     UpdateChannel.PREVIEW -> stringResource(R.string.pg_channel_preview)
 }
 
-/** App identity: cookie-shaped mark, name and "版本 1.0（1）· 稳定版 · GitHub Releases". */
+/**
+ * App identity (redesign .ident): the cookie-shaped mark, the app name and
+ * "版本 1.0（116）· 稳定版", centred; [description] adds the one-line app description.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppIdentity(channel: UpdateChannel, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+fun AppIdentity(channel: UpdateChannel, modifier: Modifier = Modifier, description: String? = null) {
+    Column(
+        modifier.fillMaxWidth().padding(start = Spacing.page, end = Spacing.page, top = 8.dp, bottom = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(
             Modifier
-                .size(60.dp)
+                .size(84.dp)
                 .clip(MaterialShapes.Cookie12Sided.toShape())
                 .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_pg_earthquake), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp))
+            Icon(painterResource(R.drawable.ic_pg_earthquake), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(40.dp))
         }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
+        )
+        Text(
+            stringResource(R.string.pg_version_line, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, channelLabel(channel)),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!description.isNullOrEmpty()) {
             Text(
-                stringResource(R.string.pg_version_line, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, channelLabel(channel)),
-                style = MaterialTheme.typography.bodyMedium,
+                description,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 24.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 14.dp).widthIn(max = 300.dp),
             )
         }
     }
 }
 
-/** Actions of the update card, bound to [AboutViewModel]. */
-private class CardActions(
-    val viewModel: AboutViewModel,
-    val startDownload: (UpdateInfo) -> Unit,
-    val primaryFocus: FocusRequester,
+/** Tone of the update card (redesign .uc / .uc.ok / .uc.err). */
+private enum class CardTone { INFO, OK, ERROR }
+
+/** One button of the card's action row (.uc-a): equal widths, the primary one filled. */
+private class CardAction(
+    val label: String,
+    val onClick: () -> Unit,
+    val primary: Boolean = false,
+    val enabled: Boolean = true,
+    val icon: ImageVector? = null,
 )
 
 /**
- * The state card of 关于与更新 (prototype scrUpdate): 已是最新 / 发现新版本 / 下载中 (wavy
- * progress) / 校验中 / 待安装 / 失败, plus waiting for Wi-Fi, paused, the 安装未知应用
- * explanation and the running installation. On TV the primary action takes the focus and
- * the download progress moves to the bottom-right overlay ([UpdateProgressOverlay]).
+ * The state card of 关于与更新 (redesign UC, 17 states): 已是最新 / 尚未检查 / 检查中 / 已知有新版 /
+ * 可更新 / 移动数据 / 等待 Wi-Fi / 等待网络 / 连接中断 / 下载中 / 已暂停 / 校验中 / 可安装 /
+ * 预警进行中 / 需要安装权限 / 安装中 / 失败. On TV the primary action takes the focus and the
+ * download progress moves to the bottom-right overlay ([UpdateProgressOverlay]).
  */
 @Composable
 fun UpdateStateCard(
@@ -150,316 +180,250 @@ fun UpdateStateCard(
     LaunchedEffect(tv, focusKey, state::class) {
         if (tv && focusKey) runCatching { primaryFocus.requestFocus() }
     }
-
-    val actions = CardActions(
-        viewModel = viewModel,
-        startDownload = { info -> if (wifiOnly && isMetered(context)) meteredConfirm = info else viewModel.downloadUpdate(info) },
-        primaryFocus = primaryFocus,
-    )
+    val startDownload: (UpdateInfo) -> Unit = { info -> if (wifiOnly && isMetered(context)) meteredConfirm = info else viewModel.downloadUpdate(info) }
+    val cancel = stringResource(R.string.cancel)
+    val cancelDownload = stringResource(R.string.pg_update_cancel_download)
+    val frame: @Composable (CardTone, ImageVector, String, List<CardAction>, @Composable ColumnScope.() -> Unit) -> Unit =
+        { tone, icon, heading, actions, body -> UpdateCard(tone, icon, heading, actions, primaryFocus, modifier, body) }
 
     when (val s = state) {
-        UpdateState.Idle, UpdateState.UpToDate -> IdleCard(viewModel, s, channel, actions, modifier)
-        UpdateState.Checking -> UpdateCard(icon = Icons.Filled.SystemUpdate, heading = stringResource(R.string.update_checking), modifier = modifier) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Loading()
-                Spacer(Modifier.width(12.dp))
-                CardText(stringResource(R.string.pg_update_checking_desc))
-            }
+        UpdateState.Idle, UpdateState.UpToDate -> IdleCard(viewModel, s, channel, primaryFocus, modifier)
+        UpdateState.Checking -> frame(CardTone.INFO, Icons.Filled.Sync, stringResource(R.string.update_checking), emptyList()) {
+            SpinnerText(stringResource(R.string.pg_update_checking_desc))
         }
-        is UpdateState.Available -> AvailableCard(s.updateInfo, tv, actions, modifier)
-        is UpdateState.Waiting -> WaitingCard(s, actions, modifier)
-        is UpdateState.Downloading -> DownloadingCard(s, tv, actions, modifier)
-        is UpdateState.Paused -> UpdateCard(icon = Icons.Filled.Pause, heading = stringResource(R.string.upd_paused_title), modifier = modifier) {
-            VersionLine(s.info)
-            LinearProgressIndicator(
-                progress = { s.progress / 100f },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-            )
-            CardText(stringResource(R.string.upd_paused_desc, s.progress, formatFileSize(s.downloaded), formatFileSize(s.total)))
-            CardButtons {
-                TextButton(onClick = viewModel::cancelDownload, modifier = Modifier.focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.pg_update_cancel_download))
-                }
-                Button(onClick = viewModel::resumeDownload, modifier = Modifier.focusRequester(primaryFocus).focusHighlight(PillShape)) {
-                    ButtonIcon(Icons.Filled.PlayArrow)
-                    Text(stringResource(R.string.upd_resume))
-                }
-            }
-        }
-        is UpdateState.Verifying -> UpdateCard(icon = Icons.Filled.Verified, heading = stringResource(R.string.pg_update_verifying), modifier = modifier) {
+        is UpdateState.Available -> frame(
+            CardTone.INFO,
+            Icons.Filled.NewReleases,
+            stringResource(R.string.update_available),
+            listOf(
+                CardAction(stringResource(R.string.update_later), { viewModel.dismiss(UpdateState.Available(s.updateInfo)) }),
+                CardAction(stringResource(if (tv) R.string.update_now else R.string.pg_update_download_install), { startDownload(s.updateInfo) }, primary = true),
+            ),
+        ) {
             VersionLine(s.updateInfo)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Loading()
-                Spacer(Modifier.width(12.dp))
-                CardText(stringResource(R.string.pg_update_verifying_desc))
+            CardMeta(updateMeta(s.updateInfo))
+            val notes = s.updateInfo.notes.filter { it.isNotBlank() }
+            if (notes.isNotEmpty()) {
+                Column(Modifier.padding(top = 10.dp)) {
+                    notes.forEach { Text("•  $it", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 24.sp)) }
+                }
             }
         }
-        is UpdateState.ReadyToInstall -> ReadyCard(s, alert != null, actions, modifier)
-        is UpdateState.NeedsInstallPermission -> UpdateCard(icon = Icons.Filled.InstallMobile, heading = stringResource(R.string.pg_update_permission_title), modifier = modifier) {
+        is UpdateState.Waiting -> {
+            val (icon, heading, desc) = when (s.reason) {
+                WaitReason.UNMETERED -> Triple(Icons.Filled.Wifi, R.string.upd_waiting_wifi, R.string.upd_waiting_wifi_desc)
+                WaitReason.NETWORK -> Triple(Icons.Filled.SignalWifiOff, R.string.upd_waiting_network, R.string.upd_waiting_network_desc)
+                WaitReason.RETRY -> Triple(Icons.Filled.SyncProblem, R.string.upd_waiting_retry, R.string.upd_waiting_retry_desc)
+                WaitReason.STARTING -> Triple(Icons.Filled.Downloading, R.string.upd_waiting_starting, R.string.pg_update_monitoring_continues)
+            }
+            frame(
+                CardTone.INFO,
+                icon,
+                stringResource(heading),
+                buildList {
+                    add(CardAction(cancelDownload, viewModel::cancelDownload))
+                    if (s.reason == WaitReason.UNMETERED) {
+                        add(CardAction(stringResource(R.string.pg_update_download_anyway), { viewModel.downloadUpdate(s.info, allowMetered = true) }, primary = true))
+                    }
+                },
+            ) {
+                VersionLine(s.info)
+                if (s.downloaded > 0 && s.total > 0) {
+                    val percent = (s.downloaded * 100 / s.total).toInt().coerceIn(0, 100)
+                    ProgressLine(stringResource(R.string.pg_update_progress, percent, formatFileSize(s.downloaded), formatFileSize(s.total)))
+                }
+                CardText(stringResource(desc))
+            }
+        }
+        is UpdateState.Downloading -> frame(
+            CardTone.INFO,
+            Icons.Filled.Downloading,
+            stringResource(R.string.pg_update_downloading),
+            listOf(
+                CardAction(cancelDownload, viewModel::cancelDownload),
+                CardAction(stringResource(R.string.upd_pause), viewModel::pauseDownload),
+            ),
+        ) {
+            VersionLine(s.info)
+            if (!tv) WavyBar(s.progress / 100f)
+            ProgressLine(
+                stringResource(R.string.pg_update_progress, s.progress, formatFileSize(s.downloaded), formatFileSize(s.total)),
+                if (s.speed > 0) stringResource(R.string.update_download_speed, formatFileSize(s.speed)) else null,
+            )
+            CardText(stringResource(if (tv) R.string.upd_tv_progress_hint else R.string.pg_update_monitoring_continues))
+        }
+        is UpdateState.Paused -> frame(
+            CardTone.INFO,
+            Icons.Filled.PauseCircle,
+            stringResource(R.string.upd_paused_title),
+            listOf(
+                CardAction(cancelDownload, viewModel::cancelDownload),
+                CardAction(stringResource(R.string.upd_resume), viewModel::resumeDownload, primary = true),
+            ),
+        ) {
+            VersionLine(s.info)
+            Bar(s.progress / 100f)
+            CardText(stringResource(R.string.upd_paused_desc, s.progress, formatFileSize(s.downloaded), formatFileSize(s.total)))
+        }
+        is UpdateState.Verifying -> frame(CardTone.INFO, Icons.Filled.Verified, stringResource(R.string.pg_update_verifying), emptyList()) {
+            VersionLine(s.updateInfo)
+            SpinnerText(stringResource(R.string.pg_update_verifying_desc))
+        }
+        is UpdateState.ReadyToInstall -> frame(
+            CardTone.INFO,
+            Icons.Filled.Verified,
+            stringResource(R.string.pg_update_verified),
+            buildList {
+                if (!s.deferred && alert == null) add(CardAction(stringResource(R.string.update_later), viewModel::deferInstall))
+                add(CardAction(stringResource(R.string.pg_update_install_now), viewModel::installUpdate, primary = true, enabled = alert == null))
+            },
+        ) {
+            VersionLine(s.info)
+            if (alert != null) {
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(R.string.upd_alert_active),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 24.sp),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            } else if (s.deferred) {
+                CardText(stringResource(R.string.upd_ready_deferred))
+            } else {
+                CardText(stringResource(R.string.upd_verified_detail, stringResource(R.string.pg_update_verified_desc)) + stringResource(R.string.pg_update_install_note))
+                if (!SessionInstaller.canRequestInstalls(context)) CardText(stringResource(R.string.upd_permission_first))
+            }
+        }
+        is UpdateState.NeedsInstallPermission -> frame(
+            CardTone.INFO,
+            Icons.Filled.Shield,
+            stringResource(R.string.pg_update_permission_title),
+            listOf(
+                CardAction(cancel, { viewModel.dismiss(s) }),
+                CardAction(stringResource(R.string.pg_update_grant), { openUnknownSources(context) }, primary = true),
+            ),
+        ) {
             VersionLine(s.info)
             CardText(stringResource(R.string.upd_permission_explain))
             CardText(stringResource(R.string.pg_update_permission_desc))
-            CardButtons {
-                TextButton(onClick = { viewModel.dismiss(s) }, modifier = Modifier.focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.cancel))
-                }
-                Button(onClick = { openUnknownSources(context) }, modifier = Modifier.focusRequester(primaryFocus).focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.pg_update_grant))
-                }
-            }
         }
-        is UpdateState.Installing -> UpdateCard(icon = Icons.Filled.SystemUpdate, heading = stringResource(R.string.upd_installing_title), modifier = modifier) {
+        is UpdateState.Installing -> frame(
+            CardTone.INFO,
+            Icons.Filled.InstallMobile,
+            stringResource(R.string.upd_installing_title),
+            if (s.canContinue) listOf(CardAction(stringResource(R.string.upd_continue_install), { viewModel.continueInstall(context) }, primary = true)) else emptyList(),
+        ) {
             VersionLine(s.info)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Loading()
-                Spacer(Modifier.width(12.dp))
-                CardText(stringResource(R.string.upd_installing_desc))
+            SpinnerText(stringResource(R.string.upd_installing_desc))
+        }
+        is UpdateState.Error -> {
+            val heading = when (s.stage) {
+                UpdateState.Stage.CHECK -> R.string.upd_err_title_check
+                UpdateState.Stage.DOWNLOAD -> R.string.upd_err_title_download
+                UpdateState.Stage.VERIFY -> R.string.upd_err_title_verify
+                UpdateState.Stage.INSTALL -> R.string.upd_err_title_install
             }
-            if (s.canContinue) {
-                CardButtons {
-                    Button(onClick = { viewModel.continueInstall(context) }, modifier = Modifier.focusRequester(primaryFocus).focusHighlight(PillShape)) {
-                        Text(stringResource(R.string.upd_continue_install))
-                    }
-                }
+            val reinstall = s.stage == UpdateState.Stage.INSTALL && s.failure != UpdateFailure.FILE_MISSING && s.failure != UpdateFailure.SHA256
+            frame(
+                CardTone.ERROR,
+                Icons.Filled.Error,
+                stringResource(heading),
+                listOf(
+                    CardAction(cancel, { viewModel.dismiss(s) }),
+                    CardAction(
+                        stringResource(if (reinstall) R.string.pg_update_install_again else R.string.update_retry),
+                        {
+                            when {
+                                s.stage == UpdateState.Stage.CHECK -> viewModel.checkForUpdate()
+                                reinstall -> viewModel.retryInstall()
+                                else -> s.retryInfo?.let(startDownload) ?: viewModel.checkForUpdate()
+                            }
+                        },
+                        primary = true,
+                    ),
+                ),
+            ) {
+                s.retryInfo?.let { CardMeta(displayVersion(it.versionName, it.versionCode)) }
+                CardText(failureText(s.failure, s.detail))
+                if (!s.failure.hasArgument && !s.detail.isNullOrBlank()) CardMeta(s.detail)
             }
         }
-        is UpdateState.Error -> ErrorCard(s, actions, modifier)
     }
 
     meteredConfirm?.let { info ->
-        AlertDialog(
-            onDismissRequest = { meteredConfirm = null },
-            title = { Text(stringResource(R.string.pg_update_metered_title)) },
-            text = { Text(stringResource(R.string.pg_update_metered_desc, formatFileSize(info.size))) },
-            confirmButton = {
-                Button(onClick = { meteredConfirm = null; viewModel.downloadUpdate(info, allowMetered = true) }, modifier = Modifier.focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.pg_update_download_anyway))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { meteredConfirm = null; viewModel.downloadUpdate(info, allowMetered = false) }, modifier = Modifier.focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.upd_wait_wifi))
-                }
-            },
+        MeteredDialog(
+            size = formatFileSize(info.size),
+            onWait = { meteredConfirm = null; viewModel.downloadUpdate(info, allowMetered = false) },
+            onDownload = { meteredConfirm = null; viewModel.downloadUpdate(info, allowMetered = true) },
+            onDismiss = { meteredConfirm = null },
         )
     }
 }
 
+/** 使用移动数据下载？ (redesign SHEETS.metered): 等待 Wi-Fi or 仍然下载. */
 @Composable
-private fun IdleCard(viewModel: AboutViewModel, state: UpdateState, channel: UpdateChannel, actions: CardActions, modifier: Modifier) {
+private fun MeteredDialog(size: String, onWait: () -> Unit, onDownload: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(stringResource(R.string.pg_update_metered_title)) },
+        text = {
+            Text(
+                stringResource(R.string.pg_update_metered_desc, size),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 25.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            Button(onClick = onDownload, modifier = Modifier.focusHighlight(PillShape)) {
+                Text(stringResource(R.string.pg_update_download_anyway))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onWait, modifier = Modifier.focusHighlight(PillShape)) {
+                Text(stringResource(R.string.upd_wait_wifi))
+            }
+        },
+    )
+}
+
+@Composable
+private fun IdleCard(viewModel: AboutViewModel, state: UpdateState, channel: UpdateChannel, primaryFocus: FocusRequester, modifier: Modifier) {
     val formats = rememberFormats()
     val lastCheckedAt by viewModel.lastCheckedAt.collectAsStateWithLifecycle()
     val known by viewModel.knownUpdate.collectAsStateWithLifecycle()
     val knownUpdate = known
     if (knownUpdate != null && state == UpdateState.Idle) {
-        UpdateCard(icon = Icons.Filled.NewReleases, heading = stringResource(R.string.update_available), modifier = modifier) {
-            VersionText(displayVersion(knownUpdate.versionName, knownUpdate.versionCode))
+        UpdateCard(
+            CardTone.INFO,
+            Icons.Filled.NewReleases,
+            stringResource(R.string.update_available),
+            listOf(CardAction(stringResource(R.string.pg_update_fetch), viewModel::checkForUpdate, primary = true)),
+            primaryFocus,
+            modifier,
+        ) {
+            VersionText(displayVersion(knownUpdate.versionName, knownUpdate.versionCode), prerelease = false)
             CardText(stringResource(R.string.pg_update_known_hint))
-            CardButtons {
-                Button(onClick = viewModel::checkForUpdate, modifier = Modifier.focusRequester(actions.primaryFocus).focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.pg_update_fetch))
-                }
-            }
         }
         return
     }
-    val okContainer = MaterialTheme.status.okContainer
-    val onOk = MaterialTheme.status.onOkContainer
-    Surface(shape = RoundedCornerShape(28.dp), color = okContainer, contentColor = onOk, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(if (lastCheckedAt > 0L) R.string.update_up_to_date else R.string.pg_update_never_checked),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    if (lastCheckedAt > 0L) {
-                        stringResource(R.string.pg_update_last_check, formats.dayTime(lastCheckedAt, System.currentTimeMillis(), seconds = false), channelLabel(channel))
-                    } else {
-                        stringResource(R.string.pg_update_auto_desc)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = onOk.copy(alpha = 0.8f),
-                )
+    val checked = lastCheckedAt > 0L
+    UpdateCard(
+        CardTone.OK,
+        Icons.Filled.CheckCircle,
+        stringResource(if (checked) R.string.update_up_to_date else R.string.pg_update_never_checked),
+        listOf(CardAction(stringResource(R.string.check_update), viewModel::checkForUpdate)),
+        primaryFocus,
+        modifier,
+    ) {
+        CardText(
+            if (checked) {
+                stringResource(R.string.pg_update_last_check, formats.dayTime(lastCheckedAt, System.currentTimeMillis(), seconds = false), channelLabel(channel))
+            } else {
+                stringResource(R.string.pg_update_auto_desc)
             }
-            FilledTonalButton(onClick = viewModel::checkForUpdate, modifier = Modifier.focusHighlight(PillShape)) {
-                Text(stringResource(R.string.check_update))
-            }
-        }
-    }
-}
-
-@Composable
-private fun AvailableCard(info: UpdateInfo, tv: Boolean, actions: CardActions, modifier: Modifier) {
-    UpdateCard(icon = Icons.Filled.NewReleases, heading = stringResource(R.string.update_available), modifier = modifier) {
-        VersionLine(info)
-        CardText(updateMeta(info))
-        val notes = info.notes.filter { it.isNotBlank() }
-        if (notes.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                notes.forEach { Text("•  $it", style = MaterialTheme.typography.bodyMedium) }
-            }
-        }
-        CardButtons {
-            TextButton(onClick = { actions.viewModel.dismiss(UpdateState.Available(info)) }, modifier = Modifier.focusHighlight(PillShape)) {
-                Text(stringResource(R.string.update_later))
-            }
-            Button(onClick = { actions.startDownload(info) }, modifier = Modifier.focusRequester(actions.primaryFocus).focusHighlight(PillShape)) {
-                ButtonIcon(Icons.Filled.Download)
-                Text(stringResource(if (tv) R.string.update_now else R.string.pg_update_download_install))
-            }
-        }
-    }
-}
-
-@Composable
-private fun WaitingCard(s: UpdateState.Waiting, actions: CardActions, modifier: Modifier) {
-    val (icon, heading, desc) = when (s.reason) {
-        WaitReason.UNMETERED -> Triple(Icons.Filled.Download, R.string.upd_waiting_wifi, R.string.upd_waiting_wifi_desc)
-        WaitReason.NETWORK -> Triple(Icons.Filled.CloudOff, R.string.upd_waiting_network, R.string.upd_waiting_network_desc)
-        WaitReason.RETRY -> Triple(Icons.Filled.CloudOff, R.string.upd_waiting_retry, R.string.upd_waiting_retry_desc)
-        WaitReason.STARTING -> Triple(Icons.Filled.Download, R.string.upd_waiting_starting, R.string.pg_update_monitoring_continues)
-    }
-    UpdateCard(icon = icon, heading = stringResource(heading), modifier = modifier) {
-        VersionLine(s.info)
-        if (s.downloaded > 0 && s.total > 0) {
-            val percent = (s.downloaded * 100 / s.total).toInt().coerceIn(0, 100)
-            CardText(stringResource(R.string.pg_update_progress, percent, formatFileSize(s.downloaded), formatFileSize(s.total)))
-        }
-        CardText(stringResource(desc))
-        CardButtons {
-            TextButton(onClick = actions.viewModel::cancelDownload, modifier = Modifier.focusHighlight(PillShape)) {
-                Text(stringResource(R.string.pg_update_cancel_download))
-            }
-            if (s.reason == WaitReason.UNMETERED) {
-                Button(
-                    onClick = { actions.viewModel.downloadUpdate(s.info, allowMetered = true) },
-                    modifier = Modifier.focusRequester(actions.primaryFocus).focusHighlight(PillShape),
-                ) { Text(stringResource(R.string.pg_update_download_anyway)) }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun DownloadingCard(s: UpdateState.Downloading, tv: Boolean, actions: CardActions, modifier: Modifier) {
-    UpdateCard(icon = Icons.Filled.Download, heading = stringResource(R.string.pg_update_downloading), modifier = modifier) {
-        VersionLine(s.info)
-        if (!tv) {
-            val animate = rememberAnimationsEnabled()
-            LinearWavyProgressIndicator(
-                progress = { s.progress / 100f },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                waveSpeed = if (animate) 20.dp else 0.dp,
-            )
-        }
-        Row(Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.pg_update_progress, s.progress, formatFileSize(s.downloaded), formatFileSize(s.total)),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            if (s.speed > 0) {
-                Text(stringResource(R.string.update_download_speed, formatFileSize(s.speed)), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        CardText(stringResource(if (tv) R.string.upd_tv_progress_hint else R.string.pg_update_monitoring_continues))
-        CardButtons {
-            TextButton(onClick = actions.viewModel::cancelDownload, modifier = Modifier.focusHighlight(PillShape)) {
-                Text(stringResource(R.string.pg_update_cancel_download))
-            }
-            FilledTonalButton(onClick = actions.viewModel::pauseDownload, modifier = Modifier.focusRequester(actions.primaryFocus).focusHighlight(PillShape)) {
-                ButtonIcon(Icons.Filled.Pause)
-                Text(stringResource(R.string.upd_pause))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReadyCard(s: UpdateState.ReadyToInstall, alertActive: Boolean, actions: CardActions, modifier: Modifier) {
-    val context = LocalContext.current
-    val viewModel = actions.viewModel
-    UpdateCard(icon = Icons.Filled.Verified, heading = stringResource(R.string.pg_update_verified), modifier = modifier) {
-        VersionLine(s.info)
-        if (s.deferred) {
-            CardText(stringResource(R.string.upd_ready_deferred))
-        } else {
-            CardText(stringResource(R.string.upd_verified_detail, stringResource(R.string.pg_update_verified_desc)))
-            CardText(stringResource(R.string.pg_update_install_note))
-            if (!SessionInstaller.canRequestInstalls(context)) CardText(stringResource(R.string.upd_permission_first))
-        }
-        if (alertActive) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                CardText(stringResource(R.string.upd_alert_active))
-            }
-        }
-        CardButtons {
-            if (!s.deferred) {
-                TextButton(onClick = viewModel::deferInstall, modifier = Modifier.focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.update_later))
-                }
-            }
-            Button(
-                onClick = viewModel::installUpdate,
-                enabled = !alertActive,
-                modifier = Modifier.focusRequester(actions.primaryFocus).focusHighlight(PillShape),
-            ) {
-                ButtonIcon(Icons.Filled.SystemUpdate)
-                Text(stringResource(R.string.pg_update_install_now))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ErrorCard(s: UpdateState.Error, actions: CardActions, modifier: Modifier) {
-    val viewModel = actions.viewModel
-    val c = MaterialTheme.colorScheme
-    val heading = when (s.stage) {
-        UpdateState.Stage.CHECK -> R.string.upd_err_title_check
-        UpdateState.Stage.DOWNLOAD -> R.string.upd_err_title_download
-        UpdateState.Stage.VERIFY -> R.string.upd_err_title_verify
-        UpdateState.Stage.INSTALL -> R.string.upd_err_title_install
-    }
-    val reinstall = s.stage == UpdateState.Stage.INSTALL && s.failure != UpdateFailure.FILE_MISSING && s.failure != UpdateFailure.SHA256
-    Surface(shape = RoundedCornerShape(28.dp), color = c.errorContainer, contentColor = c.onErrorContainer, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.ErrorOutline, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(heading), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            }
-            s.retryInfo?.let { Text(displayVersion(it.versionName, it.versionCode), style = MaterialTheme.typography.bodySmall) }
-            Text(failureText(s.failure, s.detail), style = MaterialTheme.typography.bodyMedium)
-            if (!s.failure.hasArgument && !s.detail.isNullOrBlank()) {
-                Text(s.detail, style = MaterialTheme.typography.bodySmall, color = c.onErrorContainer.copy(alpha = 0.8f))
-            }
-            CardButtons {
-                TextButton(onClick = { viewModel.dismiss(s) }, modifier = Modifier.focusHighlight(PillShape)) {
-                    Text(stringResource(R.string.cancel))
-                }
-                Button(
-                    onClick = {
-                        when {
-                            s.stage == UpdateState.Stage.CHECK -> viewModel.checkForUpdate()
-                            reinstall -> viewModel.retryInstall()
-                            else -> s.retryInfo?.let(actions.startDownload) ?: viewModel.checkForUpdate()
-                        }
-                    },
-                    modifier = Modifier.focusRequester(actions.primaryFocus).focusHighlight(PillShape),
-                ) { Text(stringResource(if (reinstall) R.string.pg_update_install_again else R.string.update_retry)) }
-            }
-        }
+        )
     }
 }
 
@@ -467,14 +431,21 @@ private fun ErrorCard(s: UpdateState.Error, actions: CardActions, modifier: Modi
 internal fun failureText(failure: UpdateFailure, detail: String?): String =
     if (failure.hasArgument) stringResource(failure.message, detail.orEmpty()) else stringResource(failure.message)
 
-/** "2.0.0" with the 预览版 badge for prereleases. */
+/** "1.0.17" in 40 sp condensed numerals, with the 预览版 badge for prereleases (redesign .uv). */
 @Composable
 private fun VersionLine(info: UpdateInfo) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        VersionText(displayVersion(info.versionName, info.versionCode))
-        if (info.prerelease) {
-            Spacer(Modifier.width(10.dp))
-            Pill(stringResource(R.string.pg_channel_preview), MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary)
+    VersionText(displayVersion(info.versionName, info.versionCode), info.prerelease)
+}
+
+@Composable
+private fun VersionText(version: String, prerelease: Boolean) {
+    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            version,
+            style = MaterialTheme.typography.displaySmall.copy(fontFamily = Numerals, fontSize = 40.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"),
+        )
+        if (prerelease) {
+            Pill(stringResource(R.string.pg_channel_preview), MaterialTheme.status.warn, Color(0xFF2A1900))
         }
     }
 }
@@ -491,54 +462,134 @@ private fun updateMeta(info: UpdateInfo): String {
 
 private val PillShape = RoundedCornerShape(50)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun Loading() {
-    LoadingIndicator(modifier = Modifier.size(40.dp), color = MaterialTheme.colorScheme.onPrimaryContainer)
-}
-
-@Composable
-private fun ButtonIcon(icon: ImageVector) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-    Spacer(Modifier.width(6.dp))
-}
-
+/**
+ * The card frame (redesign .uc): 28 dp corners, 20 dp padding, heading with its icon, the body,
+ * then the action row. INFO is the primary-soft container; OK and ERROR tint the surface.
+ */
 @Composable
 private fun UpdateCard(
+    tone: CardTone,
     icon: ImageVector,
     heading: String,
+    actions: List<CardAction>,
+    primaryFocus: FocusRequester,
     modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.primaryContainer,
-    content: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    body: @Composable () -> Unit,
+    body: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(shape = RoundedCornerShape(28.dp), color = container, contentColor = content, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(heading, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    val colors = MaterialTheme.colorScheme
+    val base = colors.surfaceContainerLow
+    val (container, content, iconTint) = when (tone) {
+        CardTone.INFO -> Triple(colors.secondaryContainer, colors.onSecondaryContainer, colors.onSecondaryContainer)
+        CardTone.OK -> Triple(MaterialTheme.status.ok.copy(alpha = 0.16f).compositeOver(base), colors.onSurface, MaterialTheme.status.ok)
+        CardTone.ERROR -> Triple(colors.error.copy(alpha = 0.14f).compositeOver(base), colors.onSurface, colors.error)
+    }
+    CompositionLocalProvider(LocalContentColor provides content) {
+        Column(
+            modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.board, end = Spacing.board, bottom = Spacing.section)
+                .clip(RoundedCornerShape(28.dp))
+                .background(container)
+                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
+                Text(heading, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
             }
             body()
+            if (actions.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    actions.forEach { action ->
+                        val focus = if (action.primary) Modifier.focusRequester(primaryFocus) else Modifier
+                        Button(
+                            onClick = action.onClick,
+                            enabled = action.enabled,
+                            colors = if (action.primary) {
+                                ButtonDefaults.buttonColors()
+                            } else {
+                                ButtonDefaults.buttonColors(containerColor = content.copy(alpha = 0.10f), contentColor = content)
+                            },
+                            modifier = Modifier.weight(1f).height(48.dp).then(focus).focusHighlight(PillShape),
+                        ) {
+                            action.icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 6.dp)) }
+                            Text(action.label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun VersionText(version: String) {
-    Text(version, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineMedium)
-}
-
-@Composable
 private fun CardText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium)
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 24.sp),
+        color = LocalContentColor.current.copy(alpha = 0.9f),
+        modifier = Modifier.padding(top = 10.dp),
+    )
 }
 
 @Composable
-private fun CardButtons(content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-        content()
+private fun CardMeta(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum"),
+        color = LocalContentColor.current.copy(alpha = 0.75f),
+        modifier = Modifier.padding(top = 10.dp),
+    )
+}
+
+/** "62% · 6.1 / 9.8 MB" on the left and the speed on the right (redesign .uc .pr). */
+@Composable
+private fun ProgressLine(left: String, right: String? = null) {
+    val color = LocalContentColor.current.copy(alpha = 0.85f)
+    val style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontFeatureSettings = "tnum")
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(left, style = style, color = color, modifier = Modifier.weight(1f))
+        if (right != null) Text(right, style = style, color = color)
     }
+}
+
+/** A line with the 18 dp spinner in front (redesign .spin). */
+@Composable
+private fun SpinnerText(text: String) {
+    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current.copy(alpha = 0.8f), strokeWidth = 2.5.dp)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 24.sp),
+            color = LocalContentColor.current.copy(alpha = 0.9f),
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+/** 8 dp progress track tinted with the card's content colour (redesign .uc .bar). */
+@Composable
+private fun Bar(progress: Float) {
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(8.dp),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = LocalContentColor.current.copy(alpha = 0.14f),
+        strokeCap = StrokeCap.Round,
+        drawStopIndicator = {},
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WavyBar(progress: Float) {
+    val animate = rememberAnimationsEnabled()
+    LinearWavyProgressIndicator(
+        progress = { progress },
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = LocalContentColor.current.copy(alpha = 0.14f),
+        waveSpeed = if (animate) 20.dp else 0.dp,
+    )
 }
 
 private fun isMetered(context: Context): Boolean =

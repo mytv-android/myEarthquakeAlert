@@ -8,12 +8,12 @@ import com.github.mytv.myearthquakealert.ui.about.aboutItems
 import com.github.mytv.myearthquakealert.ui.about.updateItems
 import com.github.mytv.myearthquakealert.ui.settings.components.SettingsPageScaffold
 
-/** 设置 › 关于与更新 (prototype scrUpdate). */
+/** 设置 › 关于与更新 (redesign VIEWS.update). */
 @Composable
 internal fun UpdatePage(env: SettingsEnv, onBack: (() -> Unit)?, onOpenAbout: () -> Unit) {
     val settings = env.settings
     val actions = env.actions
-    SettingsPageScaffold(title = stringResource(R.string.pg_about_update), onBack = onBack) {
+    SettingsPageScaffold(title = stringResource(R.string.pg_about_update), onBack = onBack, showHeader = false) {
         updateItems(
             viewModel = env.updateViewModel,
             preferences = UpdatePreferences(
@@ -32,10 +32,10 @@ internal fun UpdatePage(env: SettingsEnv, onBack: (() -> Unit)?, onOpenAbout: ()
     }
 }
 
-/** 设置 › 关于: identity, data sources and attribution, licences. */
+/** 设置 › 开源许可与数据来源: identity, data sources and attribution, licences. */
 @Composable
 internal fun AboutPage(env: SettingsEnv, onBack: (() -> Unit)?) {
-    SettingsPageScaffold(title = stringResource(R.string.about), onBack = onBack) {
+    SettingsPageScaffold(title = stringResource(R.string.pg_about_licenses_sources), onBack = onBack, showHeader = false) {
         aboutItems(env.settings.updateChannel, env.actions::openUrl)
     }
 }

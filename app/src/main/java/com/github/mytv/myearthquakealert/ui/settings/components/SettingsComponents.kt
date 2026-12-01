@@ -1,20 +1,27 @@
 package com.github.mytv.myearthquakealert.ui.settings.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -27,33 +34,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,22 +61,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
-import kotlin.math.roundToInt
+import com.github.mytv.myearthquakealert.ui.components.PageHeader
+import com.github.mytv.myearthquakealert.ui.theme.Spacing
+import com.github.mytv.myearthquakealert.ui.theme.status
 
 /** Widest a settings column grows; wider windows centre it (design §2 手机：内容限宽居中). */
 val SettingsMaxWidth = 720.dp
@@ -93,33 +95,37 @@ fun Modifier.focusHighlight(shape: Shape): Modifier = composed {
         .then(if (focused) Modifier.border(3.dp, color, shape) else Modifier)
 }
 
-/** Tints a list row selected in the two-pane settings layout. */
-fun Modifier.selectedTint(selected: Boolean, shape: Shape): Modifier = if (!selected) this else composed {
-    val color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-    drawWithContent {
-        drawContent()
-        drawOutline(shape.createOutline(size, layoutDirection, this), color)
-    }
-}
-
-/** Sub-page frame: small top app bar with back (hidden in two-pane mode) and a centred list. */
+/**
+ * Settings page frame (redesign .topbar + .ph): a bare top bar with back (hidden in the
+ * two-pane layout), then the 32 sp page title and an optional one-line description as the
+ * first list item. The title moves into the top bar once it scrolls away.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPageScaffold(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    /** False on pages that open with their own identity block (关于与更新, 开源许可与数据来源). */
+    showHeader: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    overlay: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrolled by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
+                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack, modifier = Modifier.focusHighlight(CircleShape)) {
@@ -129,10 +135,20 @@ fun SettingsPageScaffold(
                 },
                 actions = actions,
                 scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { padding ->
-        SettingsList(contentPadding = padding, state = listState, content = content)
+        Box(Modifier.fillMaxSize()) {
+            SettingsList(contentPadding = padding, state = listState) {
+                if (showHeader) item(key = "page-header") { PageHeader(title, subtitle = subtitle) }
+                content()
+            }
+            overlay()
+        }
     }
 }
 
@@ -149,43 +165,76 @@ fun SettingsList(
             state = state,
             modifier = Modifier.widthIn(max = SettingsMaxWidth).fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = contentPadding.calculateTopPadding() + 4.dp,
-                bottom = contentPadding.calculateBottomPadding() + 32.dp,
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding() + 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
             content = content,
         )
     }
 }
 
-/** Muted explanatory note with a leading icon (prototype `.mon-warn`). */
+/** Explanatory note with a leading primary icon (redesign .infonote), optionally titled. */
 @Composable
 fun InfoNote(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Filled.Info,
     title: String? = null,
-    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    action: (@Composable () -> Unit)? = null,
 ) {
-    Surface(shape = RoundedCornerShape(16.dp), color = container, contentColor = contentColor, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.padding(top = 1.dp).size(18.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (title != null) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                }
-                Text(text, style = MaterialTheme.typography.bodySmall)
-                if (action != null) {
-                    Spacer(Modifier.size(4.dp))
-                    action()
-                }
+    Note(text, modifier, icon, title, MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Amber warning note (redesign .warnnote). */
+@Composable
+fun WarnNote(text: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Filled.Warning) {
+    val warn = MaterialTheme.status.warn
+    Note(
+        text = text,
+        modifier = modifier,
+        icon = icon,
+        title = null,
+        container = warn.copy(alpha = 0.16f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow),
+        iconTint = warn,
+        textColor = MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+@Composable
+private fun Note(text: String, modifier: Modifier, icon: ImageVector, title: String?, container: Color, iconTint: Color, textColor: Color) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(container)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
+        Column(Modifier.weight(1f)) {
+            if (title != null) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
+            Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 24.sp), color = textColor)
         }
     }
+}
+
+/** Page-level note placement: the board inset, 28 dp below. */
+val NoteInset: Modifier = Modifier.padding(start = Spacing.board, end = Spacing.board, bottom = Spacing.section)
+
+/** Small print under the last group (redesign `p.note`, 28 dp sides). */
+@Composable
+fun PageNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 25.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, bottom = 32.dp),
+    )
 }
 
 /** Display-only switch for rows whose whole surface toggles (keeps a single D-pad target). */
@@ -204,195 +253,91 @@ fun SettingSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChange: ((
     )
 }
 
-@Composable
-fun Chevron() {
-    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** Small rounded label, e.g. the "新版本" badge or a polling badge. */
+/** Small rounded label, e.g. the 预览版 badge on the update card. */
 @Composable
 fun Pill(text: String, container: Color, content: Color, modifier: Modifier = Modifier) {
     Surface(shape = RoundedCornerShape(50), color = container, contentColor = content, modifier = modifier) {
         Text(
             text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
 }
 
-data class ChoiceOption<T>(val value: T, val title: String, val subtitle: String? = null)
-
-/** Radio-list dialog: picking an option applies it and closes (D-pad friendly). */
+/**
+ * Two or three equal segments on a sunken track (redesign .sgm): the selected one is
+ * raised. Used for 更新通道.
+ */
 @Composable
-fun <T> ChoiceDialog(
-    title: String,
-    options: List<ChoiceOption<T>>,
-    selected: T?,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
-    description: String? = null,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (description != null) {
-                    Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.size(8.dp))
-                }
-                RadioOptions(options = options, selected = selected, onSelect = onSelect)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusHighlight(RoundedCornerShape(50))) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
-}
-
-/** A selectable group of radio rows. */
-@Composable
-fun <T> RadioOptions(
-    options: List<ChoiceOption<T>>,
-    selected: T?,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    trailing: (@Composable (T) -> Unit)? = null,
-) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        options.forEach { option ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusHighlight(shape)
-                    .clip(shape)
-                    .selectable(selected = option.value == selected, role = Role.RadioButton, onClick = { onSelect(option.value) })
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = option.value == selected, onClick = null)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(option.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    if (!option.subtitle.isNullOrEmpty()) {
-                        Text(option.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                trailing?.invoke(option.value)
-            }
-        }
-    }
-}
-
-/** M3 Expressive connected button group used as a single-choice selector. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun <T> ConnectedChoice(
+fun <T> SegmentedChoice(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        options.forEachIndexed { index, (value, label) ->
-            ToggleButton(
-                checked = value == selected,
-                onCheckedChange = { onSelect(value) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                modifier = Modifier
-                    .focusHighlight(RoundedCornerShape(50))
-                    .semantics { role = Role.RadioButton },
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.surfaceContainerHighest)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            val shape = RoundedCornerShape(20.dp)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .then(if (on) Modifier.shadow(1.dp, shape) else Modifier)
+                    .focusHighlight(shape)
+                    .clip(shape)
+                    .background(if (on) colors.surface else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) }),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(label, maxLines = 1)
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.5.sp),
+                    color = if (on) colors.onSurface else colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
             }
         }
     }
 }
 
 /**
- * Slider with −/+ steppers. The steppers make the value reachable with a D-pad; the
- * slider commits on release so DataStore is not written on every drag frame.
+ * Bottom sheet of the redesign (.sheet): 20 dp sides, scrolls when tall. Compose
+ * [com.github.mytv.myearthquakealert.ui.components.SheetHeader], SheetOption rows and
+ * SheetActions inside.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StepperSlider(
-    title: String,
-    description: String,
-    valueLabel: (Float) -> String,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    step: Float,
-    onCommit: (Float) -> Unit,
-    shape: Shape,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-) {
-    var local by remember(value) { mutableFloatStateOf(value) }
-    val steps = ((valueRange.endInclusive - valueRange.start) / step).roundToInt() - 1
-    fun snap(v: Float): Float =
-        (((v - valueRange.start) / step).roundToInt() * step + valueRange.start).coerceIn(valueRange.start, valueRange.endInclusive)
-
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
-                    }
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(Modifier.width(8.dp))
-                Pill(valueLabel(local), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                FilledTonalIconButton(
-                    onClick = { local = snap(local - step); onCommit(local) },
-                    enabled = local > valueRange.start,
-                    modifier = Modifier.focusHighlight(CircleShape),
-                ) { Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.pg_decrease)) }
-                Slider(
-                    value = local,
-                    onValueChange = { local = snap(it) },
-                    onValueChangeFinished = { onCommit(local) },
-                    valueRange = valueRange,
-                    steps = steps.coerceAtLeast(0),
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                )
-                FilledTonalIconButton(
-                    onClick = { local = snap(local + step); onCommit(local) },
-                    enabled = local < valueRange.endInclusive,
-                    modifier = Modifier.focusHighlight(CircleShape),
-                ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.pg_increase)) }
-            }
+fun SettingsSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 26.dp)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            content()
+            Spacer(Modifier.height(0.dp))
         }
     }
-}
-
-/** Fills the remaining width so trailing content hugs the end of a row. */
-@Composable
-fun RowScope.Fill() = Spacer(Modifier.weight(1f))
-
-/** Full-width wrapper for a row of buttons below a group. */
-@Composable
-fun ButtonRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
 }

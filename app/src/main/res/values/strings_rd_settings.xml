@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- New copy of the settings and about redesign (docs/design/eew-ui-redesign.html · 设置). -->
+<resources>
+    <!-- Settings root -->
+    <string name="rs_root_monitor_sub">%1$s · %2$d sources</string>
+    <string name="rs_thresholds">Alert conditions</string>
+    <string name="rs_thr_summary">%1$s · full screen from %2$d</string>
+    <string name="rs_thr_remind_any">Remind when felt</string>
+    <string name="rs_thr_remind_min">Remind from %1$d</string>
+    <string name="rs_sound_dnd">Bypass Do Not Disturb</string>
+    <string name="rs_mapset">Map and offline map</string>
+    <string name="rs_map_sum_osm">Caches browsed areas only</string>
+    <string name="rs_map_sum_cached">%1$s cached</string>
+    <string name="rs_map_sum_running">Downloading</string>
+    <string name="rs_map_sum_waiting">Waiting to download</string>
+    <string name="rs_map_sum_none">Not cached</string>
+    <string name="rs_about_version_latest">Version %1$s · up to date</string>
+
+    <!-- Background monitoring · start on boot -->
+    <string name="rs_monitor_note">Closing the app or swiping it away does not stop detection; with monitoring off, opening the app does not detect either.</string>
+    <string name="rs_autostart_restricted">%1$s · may block starting on boot</string>
+    <string name="rs_pause_choose">Choose</string>
+    <string name="rs_boot_desc">Whether monitoring comes back by itself after the phone restarts.</string>
+
+    <!-- Pause · theme · start check -->
+    <string name="rs_pause_adjust">Change the pause</string>
+    <string name="rs_pause_current">Paused until %1$s.</string>
+    <string name="rs_pause_morning_today">Pause until 08:00 today</string>
+    <string name="rs_pause_morning_tomorrow">Pause until 08:00 tomorrow</string>
+    <string name="rs_theme_system_desc">Follows the system light or dark setting</string>
+    <string name="rs_start_missing_optional">Optional items missing: %1$d. Alerts get through, but the system may disconnect the service in the background.</string>
+
+    <!-- Alert conditions -->
+    <string name="rs_thr_desc">How much an alert interrupts you depends on the estimated intensity where you are.</string>
+    <string name="rs_thr_legend_record">Record only 1–%1$d</string>
+    <string name="rs_thr_legend_remind">Remind %1$d–%2$d</string>
+    <string name="rs_thr_legend_full">Full screen from %1$d</string>
+    <string name="rs_thr_remind_title">Remind from intensity</string>
+    <string name="rs_thr_remind_desc">Below this intensity quakes are only recorded.</string>
+    <string name="rs_thr_strong_title">Full screen from intensity</string>
+    <string name="rs_thr_strong_desc">Takes over the screen with the alarm and vibration.</string>
+    <string name="rs_thr_mag_title">Minimum magnitude</string>
+    <string name="rs_thr_mag_desc">Quakes below this magnitude do not remind you.</string>
+    <string name="rs_thr_desc_actual">%1$s Currently set to %2$s.</string>
+    <string name="rs_thr_example">Take the Lushan M6.1: the epicentre is %1$s km from you and the estimate here is %2$s, so with these settings the app would %3$s.</string>
+    <string name="rs_thr_example_unfelt">not felt</string>
+    <string name="rs_thr_example_noloc">Take the Lushan M6.1: once your location is known, this shows the estimated intensity where you are and what these settings would do.</string>
+    <string name="rs_thr_out_strong">take over the full screen with the alarm</string>
+    <string name="rs_thr_out_remind">show a floating card with a chime</string>
+    <string name="rs_thr_out_record_mag">only record it in the quake list, as it is below the minimum magnitude</string>
+    <string name="rs_thr_out_record">only record it in the quake list without disturbing you</string>
+
+    <!-- Sound and controls -->
+    <string name="rs_sound_desc">What you hear when an alert goes off, and how to close it.</string>
+    <string name="rs_group_strong_time">During strong quakes</string>
+    <string name="rs_sound_dnd_desc">The alarm still sounds in Do Not Disturb</string>
+    <string name="rs_group_dismiss">Closing an alert</string>
+    <string name="rs_back_on">The back key closes it</string>
+    <string name="rs_back_off">Only the on-screen buttons close it</string>
+    <string name="rs_sound_note">Reminder level: floating card and chime. Full-screen level: full screen, alarm and vibration. Neither: only recorded in the quake list.</string>
+
+    <!-- Map and offline map -->
+    <string name="rs_ofl_osm">Not downloadable</string>
+    <string name="rs_ofl_osm_sub">OpenStreetMap does not allow bulk downloads</string>
+    <string name="rs_ofl_running">Downloading %1$d%%</string>
+    <string name="rs_ofl_ready">Ready</string>
+    <string name="rs_ofl_partial">Partly cached</string>
+    <string name="rs_ofl_waiting">Waiting to download</string>
+    <string name="rs_ofl_waiting_wifi_sub">Wi-Fi only is on · downloads once on Wi-Fi</string>
+    <string name="rs_ofl_failed">Last download failed</string>
+    <string name="rs_ofl_none">Not cached</string>
+    <string name="rs_ofl_use_mobile">Download on mobile data</string>
+    <string name="rs_ofl_download">Download offline map</string>
+
+    <!-- Location · sources · layout -->
+    <string name="rs_loc_desc">Used for the distance to the epicentre, local intensity and S-wave arrival.</string>
+    <string name="rs_sources_desc">%1$d subscribed. More sources are faster and steadier, and never alert twice.</string>
+    <string name="rs_layout_session_none">No change</string>
+
+    <!-- About and updates -->
+    <string name="rs_mirror_sheet_desc">If a download fails, the routes are tried in this order.</string>
+    <string name="rs_mirror_pinned">Prefer this route; others still follow on failure</string>
+    <string name="rs_mirror_pinned_download">Speeds up the package download only; others still follow on failure</string>
+    <string name="rs_about_cwa">Taiwan earthquake early warning</string>
+</resources>

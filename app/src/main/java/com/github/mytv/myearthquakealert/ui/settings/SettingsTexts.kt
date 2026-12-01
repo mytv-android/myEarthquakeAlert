@@ -1,38 +1,17 @@
 package com.github.mytv.myearthquakealert.ui.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.CrisisAlert
-import androidx.compose.material.icons.filled.DoNotDisturbOn
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.data.model.LayoutOverride
 import com.github.mytv.myearthquakealert.data.model.LocationMode
 import com.github.mytv.myearthquakealert.data.repository.UserSettings
 import com.github.mytv.myearthquakealert.diagnostics.HealthMetrics
-import com.github.mytv.myearthquakealert.service.DeliveryRequirement
-import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.ui.adaptive.LayoutKind
 import com.github.mytv.myearthquakealert.ui.adaptive.LayoutSource
 import com.github.mytv.myearthquakealert.ui.adaptive.Posture
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
 import java.util.Locale
-
-internal fun requirementIcon(requirement: DeliveryRequirement): ImageVector = when (requirement) {
-    DeliveryRequirement.NOTIFICATIONS -> Icons.Filled.Notifications
-    DeliveryRequirement.OVERLAY -> Icons.Filled.Layers
-    DeliveryRequirement.FULL_SCREEN_INTENT -> Icons.Filled.CrisisAlert
-    DeliveryRequirement.LOCATION -> Icons.Filled.MyLocation
-    DeliveryRequirement.BATTERY_OPTIMIZATION -> Icons.Filled.BatteryFull
-    DeliveryRequirement.DND_ACCESS -> Icons.Filled.DoNotDisturbOn
-    DeliveryRequirement.AUTO_START -> Icons.Filled.RocketLaunch
-}
 
 /** 开机自动启动 subtitle (prototype bootRow). */
 @Composable
@@ -44,19 +23,6 @@ internal fun bootSubtitle(settings: UserSettings, delaySeconds: Long?): String =
 }
 
 internal fun magnitudeValue(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
-
-@Composable
-internal fun magnitudeThreshold(value: Double): String =
-    if (value <= 0.0) stringResource(R.string.pg_mag_any) else stringResource(R.string.pg_mag_min, magnitudeValue(value))
-
-@Composable
-internal fun intensityThreshold(value: Int): String =
-    if (value <= 0) stringResource(R.string.pg_int_any) else stringResource(R.string.pg_int_min, value)
-
-/** 预警阈值 subtitle: "震级 ≥ 3.0 · 本地烈度 ≥ 2 度". */
-@Composable
-internal fun alertThresholdSummary(settings: UserSettings): String =
-    magnitudeThreshold(settings.actionMinMagnitude) + " · " + intensityThreshold(settings.actionMinIntensity)
 
 @Composable
 internal fun layoutKindLabel(kind: LayoutKind): String = when (kind) {
@@ -165,8 +131,3 @@ internal fun locationSummary(settings: UserSettings, metrics: HealthMetrics): St
 
 internal fun coordinateText(latitude: Double, longitude: Double): String =
     String.format(Locale.ROOT, "%.4f, %.4f", latitude, longitude)
-
-/** 工具 › 诊断 subtitle: "服务正常" or the phase in short. */
-@Composable
-internal fun diagnosticsSummary(phase: MonitorPhase, short: String): String =
-    if (phase == MonitorPhase.MONITORING) stringResource(R.string.pg_diag_ok) else short

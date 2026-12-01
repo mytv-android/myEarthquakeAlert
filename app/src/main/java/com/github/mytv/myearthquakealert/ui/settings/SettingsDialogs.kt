@@ -1,39 +1,37 @@
 package com.github.mytv.myearthquakealert.ui.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.github.mytv.myearthquakealert.R
+import com.github.mytv.myearthquakealert.data.model.ThemeMode
 import com.github.mytv.myearthquakealert.domain.DrillScenario
-import com.github.mytv.myearthquakealert.ui.settings.components.ChoiceOption
+import com.github.mytv.myearthquakealert.ui.components.SheetActions
+import com.github.mytv.myearthquakealert.ui.components.SheetHeader
+import com.github.mytv.myearthquakealert.ui.components.SheetOption
 import com.github.mytv.myearthquakealert.ui.settings.components.Formats
-import com.github.mytv.myearthquakealert.ui.settings.components.RadioOptions
-import com.github.mytv.myearthquakealert.ui.settings.components.focusHighlight
+import com.github.mytv.myearthquakealert.ui.settings.components.SettingsSheet
+import java.util.Calendar
 
 private enum class PauseChoice { ONE_HOUR, MORNING, OFF }
 
+private fun sameDay(a: Long, b: Long): Boolean {
+    val ca = Calendar.getInstance().apply { timeInMillis = a }
+    val cb = Calendar.getInstance().apply { timeInMillis = b }
+    return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) && ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
+}
+
 /**
- * 暂停或关闭后台监测 (design §3: 关闭前先提供暂停). With [includeOff] the dialog is the
- * answer to switching monitoring off; without it, it edits the pause from the 暂停 row.
+ * 暂停后台监测 (redesign SHEETS.pause2) and, with [includeOff], 暂停或关闭后台监测？
+ * (SHEETS.pause — the answer to switching monitoring off: pausing is offered first).
+ * Already paused, it reads 调整暂停 and its second action resumes. 暂停到 08:00 names the
+ * actual day (今天 / 明天).
  */
 @Composable
-internal fun PauseDialog(
+internal fun PauseSheet(
     formats: Formats,
     now: Long,
     pausedUntil: Long,
@@ -46,94 +44,78 @@ internal fun PauseDialog(
     var choice by rememberSaveable { mutableStateOf(PauseChoice.ONE_HOUR) }
     val oneHour = SettingsActions.oneHourFrom(now)
     val morning = SettingsActions.nextMorning(now)
-    val paused = pausedUntil > now
-    val options = buildList {
-        add(ChoiceOption(PauseChoice.ONE_HOUR, stringResource(R.string.pg_pause_1h), stringResource(R.string.pg_pause_resumes_at, formats.clockWithDay(oneHour, now))))
-        add(
-            ChoiceOption(
-                PauseChoice.MORNING,
-                stringResource(R.string.pg_pause_morning),
-                stringResource(R.string.pg_pause_resumes_in, formats.duration(morning - now)),
-            )
-        )
-        if (includeOff) add(ChoiceOption(PauseChoice.OFF, stringResource(R.string.pg_turn_off_fully), stringResource(R.string.pg_turn_off_fully_desc)))
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (includeOff) R.string.pg_pause_or_off_title else R.string.pg_pause_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    if (paused) {
-                        stringResource(R.string.pg_pause_current, formats.clockWithDay(pausedUntil, now))
-                    } else {
-                        stringResource(R.string.pg_pause_desc)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.size(8.dp))
-                RadioOptions(options = options, selected = choice, onSelect = { choice = it })
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    when (choice) {
-                        PauseChoice.ONE_HOUR -> onPause(oneHour)
-                        PauseChoice.MORNING -> onPause(morning)
-                        PauseChoice.OFF -> onTurnOff()
-                    }
-                    onDismiss()
-                },
-                modifier = Modifier.focusHighlight(RoundedCornerShape(50)),
-            ) {
-                Text(stringResource(if (choice == PauseChoice.OFF) R.string.pg_turn_off_confirm else R.string.pg_pause_confirm))
-            }
-        },
-        dismissButton = {
-            if (paused) {
-                TextButton(onClick = { onResume(); onDismiss() }, modifier = Modifier.focusHighlight(RoundedCornerShape(50))) {
-                    Text(stringResource(R.string.pg_resume_now))
+    val paused = pausedUntil > now && !includeOff
+    SettingsSheet(onDismiss) {
+        SheetHeader(
+            title = stringResource(
+                when {
+                    includeOff -> R.string.pg_pause_or_off_title
+                    paused -> R.string.rs_pause_adjust
+                    else -> R.string.pg_pause_title
                 }
+            ),
+            description = if (paused) {
+                stringResource(R.string.rs_pause_current, formats.clockWithDay(pausedUntil, now))
             } else {
-                TextButton(onClick = onDismiss, modifier = Modifier.focusHighlight(RoundedCornerShape(50))) {
-                    Text(stringResource(R.string.cancel))
+                stringResource(R.string.pg_pause_desc)
+            },
+        )
+        SheetOption(
+            selected = choice == PauseChoice.ONE_HOUR,
+            title = stringResource(R.string.pg_pause_1h),
+            description = stringResource(R.string.pg_pause_resumes_at, formats.clockWithDay(oneHour, now)),
+            onClick = { choice = PauseChoice.ONE_HOUR },
+        )
+        SheetOption(
+            selected = choice == PauseChoice.MORNING,
+            title = stringResource(if (sameDay(morning, now)) R.string.rs_pause_morning_today else R.string.rs_pause_morning_tomorrow),
+            description = stringResource(R.string.pg_pause_resumes_in, formats.duration(morning - now)),
+            onClick = { choice = PauseChoice.MORNING },
+        )
+        if (includeOff) {
+            SheetOption(
+                selected = choice == PauseChoice.OFF,
+                title = stringResource(R.string.pg_turn_off_fully),
+                description = stringResource(R.string.pg_turn_off_fully_desc),
+                onClick = { choice = PauseChoice.OFF },
+            )
+        }
+        SheetActions(
+            primary = stringResource(if (choice == PauseChoice.OFF) R.string.pg_turn_off_confirm else R.string.pg_pause_confirm),
+            onPrimary = {
+                when (choice) {
+                    PauseChoice.ONE_HOUR -> onPause(oneHour)
+                    PauseChoice.MORNING -> onPause(morning)
+                    PauseChoice.OFF -> onTurnOff()
                 }
-            }
-        },
-    )
+                onDismiss()
+            },
+            secondary = stringResource(if (paused) R.string.pg_resume_now else R.string.cancel),
+            onSecondary = {
+                if (paused) onResume()
+                onDismiss()
+            },
+        )
+    }
 }
 
-/** 模拟演练: the three scenarios the service can replay. */
+/** 主题 (redesign SHEETS.theme): picking an option applies it and closes. */
 @Composable
-internal fun DrillDialog(
-    onRun: (DrillScenario.Scenario) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var choice by rememberSaveable { mutableStateOf(DrillScenario.Scenario.LUSHAN) }
-    val options = DrillScenario.Scenario.entries.map { ChoiceOption(it, drillTitle(it), drillDescription(it)) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pg_drill_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.pg_drill_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.size(8.dp))
-                RadioOptions(options = options, selected = choice, onSelect = { choice = it })
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onRun(choice); onDismiss() }, modifier = Modifier.focusHighlight(RoundedCornerShape(50))) {
-                Text(stringResource(R.string.pg_drill_run))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusHighlight(RoundedCornerShape(50))) { Text(stringResource(R.string.cancel)) }
-        },
-    )
+internal fun ThemeSheet(selected: ThemeMode, onSelect: (ThemeMode) -> Unit, onDismiss: () -> Unit) {
+    SettingsSheet(onDismiss) {
+        SheetHeader(title = stringResource(R.string.pg_theme))
+        ThemeMode.entries.forEach { mode ->
+            SheetOption(
+                selected = mode == selected,
+                title = themeLabel(mode),
+                description = if (mode == ThemeMode.SYSTEM) stringResource(R.string.rs_theme_system_desc) else null,
+                onClick = { onSelect(mode) },
+            )
+        }
+    }
 }
 
+/** Name of a drill scenario (the 模拟演练 sheet lives in the shell; kept for reuse). */
 @Composable
 internal fun drillTitle(scenario: DrillScenario.Scenario): String = when (scenario.id) {
     "lushan" -> stringResource(R.string.pg_drill_lushan)

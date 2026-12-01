@@ -6,7 +6,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -28,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -39,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.mytv.myearthquakealert.MyEarthQuakeAlertApp
 import com.github.mytv.myearthquakealert.R
-import com.github.mytv.myearthquakealert.data.model.LayoutOverride
 import com.github.mytv.myearthquakealert.data.model.ThemeMode
 import com.github.mytv.myearthquakealert.data.repository.UserSettings
 import com.github.mytv.myearthquakealert.diagnostics.Diagnostics
@@ -54,30 +64,30 @@ import com.github.mytv.myearthquakealert.ui.adaptive.LayoutKind
 import com.github.mytv.myearthquakealert.ui.adaptive.LocalResolvedLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.Posture
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
-import com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout
+import com.github.mytv.myearthquakealert.ui.main.LocalShellNavigator
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
-import com.github.mytv.myearthquakealert.ui.settings.components.ChoiceDialog
-import com.github.mytv.myearthquakealert.ui.settings.components.ChoiceOption
+import com.github.mytv.myearthquakealert.ui.navigation.Destination
 import com.github.mytv.myearthquakealert.ui.settings.components.Formats
 import com.github.mytv.myearthquakealert.ui.settings.components.pauseEnd
 import com.github.mytv.myearthquakealert.ui.settings.components.rememberFormats
 import com.github.mytv.myearthquakealert.ui.settings.components.rememberNow
 
 /**
- * 设置 destination with its own sub-pages (后台监测, 开机与锁屏, 数据源, 预警阈值, 位置,
- * 界面布局, 关于与更新, 关于). Phones show the list and push sub-pages; MEDIUM, TABLET and
- * TV layouts show the list and the open sub-page side by side.
+ * 设置 destination with its own sub-pages (后台监测, 开机自动启动, 数据源, 预警条件, 声音与操作,
+ * 地图与离线地图, 位置来源, 界面布局, 关于与更新, 开源许可与数据来源). Phones show the list and
+ * push sub-pages; MEDIUM, TABLET and TV layouts show the list and the open sub-page side by side.
  *
- * @param openPage optional sub-page to open directly: "monitor", "boot", "layout", "update"
- *   (also "sources", "alerts", "location", "about").
- * @param onOpenDiagnostics switches to the 诊断 destination (工具 › 诊断 row).
+ * @param openPage optional sub-page to open directly: "monitor", "boot", "sources",
+ *   "thresholds" ("alerts"), "sound", "mapset" ("map"), "location", "layout", "update", "about".
+ * @param onOpenDiagnostics kept for call-site compatibility; 诊断 is opened through
+ *   [LocalShellNavigator] (`open(Destination.DIAGNOSTICS)`).
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     openPage: String? = null,
-    onOpenDiagnostics: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onOpenDiagnostics: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as MyEarthQuakeAlertApp
@@ -94,9 +104,11 @@ fun SettingsScreen(
     val metrics by Diagnostics.metrics.collectAsStateWithLifecycle()
     val log by Diagnostics.log.collectAsStateWithLifecycle()
     val layout = LocalResolvedLayout.current
+    val navigator = LocalShellNavigator.current
     val formats = rememberFormats()
     val now = rememberNow()
     val scope = rememberCoroutineScope()
+    val notices = remember { SnackbarHostState() }
 
     var missing by remember { mutableStateOf(DeliveryChecks.missing(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -125,12 +137,14 @@ fun SettingsScreen(
             requestLocationPermission = {
                 locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             },
+            notices = notices,
         )
     }
     val updateViewModel: AboutViewModel = viewModel(key = "settings-update", factory = AboutViewModel.factory(context))
     LaunchedEffect(settings.updateAutoCheck) { updateViewModel.autoCheckIfDue(settings.updateAutoCheck) }
 
     val env = SettingsEnv(settings, monitor, metrics, log, missing, layout, now, formats, actions, updateViewModel)
+    val openDiagnostics: () -> Unit = { navigator.open(Destination.DIAGNOSTICS) }
 
     // Navigation: a small stack of sub-pages, saved across configuration changes.
     var stackKeys by rememberSaveable { mutableStateOf("") }
@@ -160,43 +174,67 @@ fun SettingsScreen(
 
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
 
-    ListDetailPaneScaffold(
-        directive = directive,
-        value = value,
-        modifier = modifier.fillMaxSize(),
-        listPane = {
-            AnimatedPane {
-                SettingsRoot(
-                    env = env,
-                    selected = if (twoPane) shown else null,
-                    onOpen = { setStack(listOf(it)) },
-                    onOpenDiagnostics = onOpenDiagnostics,
-                    onShowDialog = { dialog = it },
-                )
-            }
-        },
-        detailPane = {
-            AnimatedPane {
-                val page = shown
-                if (page != null) {
-                    val back: (() -> Unit)? = if (twoPane && stack.size <= 1) null else goBack
-                    val push: (SettingsPage) -> Unit = { next -> setStack((if (stack.isEmpty()) listOf(page) else stack) + next) }
-                    key(page) {
-                        SettingsPageContent(
-                            page = page,
-                            env = env,
-                            onBack = back,
-                            onOpenPage = push,
-                            onOpenDiagnostics = onOpenDiagnostics,
-                            onShowDialog = { dialog = it },
-                        )
+    Box(modifier.fillMaxSize()) {
+        ListDetailPaneScaffold(
+            directive = directive,
+            value = value,
+            modifier = Modifier.fillMaxSize(),
+            listPane = {
+                AnimatedPane {
+                    SettingsRoot(
+                        env = env,
+                        // Two-pane: the root row of the open page is selected (secondary container);
+                        // a page pushed from it (开机自动启动 from 后台监测) keeps its root row selected.
+                        selected = if (twoPane) (stack.firstOrNull() ?: shown) else null,
+                        onOpen = { setStack(listOf(it)) },
+                        onOpenDiagnostics = openDiagnostics,
+                        onShowDialog = { dialog = it },
+                    )
+                }
+            },
+            detailPane = {
+                AnimatedPane {
+                    val page = shown
+                    if (page != null) {
+                        val back: (() -> Unit)? = if (twoPane && stack.size <= 1) null else goBack
+                        val push: (SettingsPage) -> Unit = { next -> setStack((if (stack.isEmpty()) listOf(page) else stack) + next) }
+                        key(page) {
+                            SettingsPageContent(
+                                page = page,
+                                env = env,
+                                onBack = back,
+                                onOpenPage = push,
+                                onOpenDiagnostics = openDiagnostics,
+                                onShowDialog = { dialog = it },
+                            )
+                        }
                     }
                 }
-            }
-        },
-    )
+            },
+        )
+        SettingsSnackbarHost(notices, Modifier.align(Alignment.BottomCenter))
+    }
 
     SettingsDialogHost(dialog = dialog, env = env, onDismiss = { dialog = null })
+}
+
+/** The one bottom-notice treatment of settings (redesign .toast): inverse surface, 16 dp corners. */
+@Composable
+private fun SettingsSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(
+        hostState = state,
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(16.dp)
+            .widthIn(max = 600.dp),
+    ) { data ->
+        Snackbar(
+            snackbarData = data,
+            shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        )
+    }
 }
 
 /** Everything a settings page renders, collected once by [SettingsScreen]. */
@@ -216,7 +254,8 @@ internal class SettingsEnv(
     val pauseUntil: Long get() = pauseEnd(monitor, settings)
 }
 
-internal enum class SettingsDialog { START_CHECK, PAUSE_OR_OFF, PAUSE, THEME, MAP_STYLE, DRILL, SESSION_LAYOUT }
+/** Sheets settings opens over itself. */
+internal enum class SettingsDialog { START_CHECK, PAUSE_OR_OFF, PAUSE, THEME }
 
 @Composable
 private fun SettingsPageContent(
@@ -231,9 +270,11 @@ private fun SettingsPageContent(
         SettingsPage.MONITOR -> MonitorPage(env, onBack, onOpenPage, onOpenDiagnostics, onShowDialog)
         SettingsPage.BOOT -> BootPage(env, onBack)
         SettingsPage.SOURCES -> SourcesPage(env, onBack)
-        SettingsPage.ALERTS -> AlertsPage(env, onBack)
+        SettingsPage.THRESHOLDS -> ThresholdsPage(env, onBack)
+        SettingsPage.SOUND -> SoundPage(env, onBack)
+        SettingsPage.MAPSET -> MapSettingsPage(env, onBack)
         SettingsPage.LOCATION -> LocationPage(env, onBack)
-        SettingsPage.LAYOUT -> LayoutPage(env, onBack, onShowDialog)
+        SettingsPage.LAYOUT -> LayoutPage(env, onBack)
         SettingsPage.UPDATE -> UpdatePage(env, onBack, onOpenAbout = { onOpenPage(SettingsPage.ABOUT) })
         SettingsPage.ABOUT -> AboutPage(env, onBack)
     }
@@ -241,11 +282,10 @@ private fun SettingsPageContent(
 
 @Composable
 private fun SettingsDialogHost(dialog: SettingsDialog?, env: SettingsEnv, onDismiss: () -> Unit) {
-    val settings = env.settings
     val actions = env.actions
     when (dialog) {
         null -> Unit
-        SettingsDialog.PAUSE_OR_OFF, SettingsDialog.PAUSE -> PauseDialog(
+        SettingsDialog.PAUSE_OR_OFF, SettingsDialog.PAUSE -> PauseSheet(
             formats = env.formats,
             now = env.now,
             pausedUntil = env.pauseUntil,
@@ -255,38 +295,16 @@ private fun SettingsDialogHost(dialog: SettingsDialog?, env: SettingsEnv, onDism
             onTurnOff = actions::stopMonitoring,
             onDismiss = onDismiss,
         )
-        SettingsDialog.THEME -> ChoiceDialog(
-            title = stringResource(R.string.pg_theme),
-            options = ThemeMode.entries.map { ChoiceOption(it, themeLabel(it)) },
-            selected = settings.themeMode,
+        SettingsDialog.THEME -> ThemeSheet(
+            selected = env.settings.themeMode,
             onSelect = { mode -> actions.edit { updateThemeMode(mode) }; onDismiss() },
             onDismiss = onDismiss,
         )
-        SettingsDialog.MAP_STYLE -> ChoiceDialog(
-            title = stringResource(R.string.map_tile_style),
-            options = EewMapStyle.entries.map { ChoiceOption(it, mapStyleLabel(it), mapStyleDescription(it)) },
-            selected = settings.mapStyle,
-            onSelect = { style -> actions.edit { updateMapStyle(style) }; onDismiss() },
-            onDismiss = onDismiss,
-        )
-        SettingsDialog.DRILL -> DrillDialog(onRun = actions::drill, onDismiss = onDismiss)
-        SettingsDialog.START_CHECK -> StartCheckDialog(
+        SettingsDialog.START_CHECK -> StartCheckSheet(
             env = env,
             onConfirm = { actions.startMonitoring(); onDismiss() },
             onDismiss = onDismiss,
         )
-        SettingsDialog.SESSION_LAYOUT -> {
-            val session by SessionLayout.override.collectAsStateWithLifecycle()
-            ChoiceDialog(
-                title = stringResource(R.string.pg_layout_session_title),
-                description = stringResource(R.string.pg_layout_session_desc),
-                options = listOf(ChoiceOption<LayoutOverride?>(null, stringResource(R.string.pg_layout_session_none), stringResource(R.string.pg_layout_session_none_desc))) +
-                    LayoutOverride.entries.map { ChoiceOption<LayoutOverride?>(it, overrideLabel(it), overrideDescription(it)) },
-                selected = session,
-                onSelect = { SessionLayout.override.value = it; onDismiss() },
-                onDismiss = onDismiss,
-            )
-        }
     }
 }
 
