@@ -204,24 +204,6 @@ fun FullScreenMapDialog(
     )
 }
 
-/**
- * Older form without the selection card: tapping a dot calls [onQuakeClick] directly.
- * [chipText] is no longer shown (the redesign keeps the full-screen map bare).
- */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun FullScreenMapDialog(
-    style: EewMapStyle,
-    onStyleChange: (EewMapStyle) -> Unit,
-    quakes: List<QuakeMarker>,
-    userPoint: MapPoint?,
-    chipText: String?,
-    onQuakeClick: (QuakeMarker) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    FullScreenMap(style, onStyleChange, quakes, userPoint, selectedKey = null, onMarker = onQuakeClick, onDismiss = onDismiss, card = null)
-}
-
 @Composable
 private fun FullScreenMap(
     style: EewMapStyle,

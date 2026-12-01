@@ -152,7 +152,7 @@
     <string name="ui_param_local">你处估计</string>
     <string name="ui_param_source">来源</string>
     <string name="ui_local_estimate">你处估计：%s</string>
-    <string name="ui_wave_arrival">P 波 %1$d 秒 · S 波 %2$d 秒后到达</string>
+    <string name="ui_wave_arrival">震后 P 波 %1$d 秒、S 波 %2$d 秒到达你这里</string>
     <string name="ui_contour_title">估计烈度范围</string>
     <string name="ui_contour_radius">%s km 内</string>
     <string name="ui_detail_placeholder">选择一次地震查看详情</string>
@@ -165,13 +165,13 @@
     <string name="ui_sort_distance">按距离</string>
     <string name="ui_refresh_failed">刷新失败，显示的是上次的列表。</string>
     <string name="ui_quakes_empty_query">没有与“%s”匹配的地震</string>
-    <string name="ui_quakes_empty_location">位置未知，无法筛选附近的地震</string>
+    <string name="ui_quakes_empty_location">位置未知，无法筛选 500 km 内的地震</string>
     <string name="ui_quakes_empty_filter">没有符合筛选条件的地震</string>
     <string name="ui_clear_filters">清除筛选</string>
     <string name="ui_search_hint">搜索地点</string>
     <string name="ui_clear">清除</string>
     <string name="ui_filter_all">全部</string>
-    <string name="ui_filter_m4">M ≥ 4</string>
+    <string name="ui_filter_m4">M4+</string>
     <string name="ui_filter_domestic">国内</string>
     <string name="ui_filter_nearby">500 km 内</string>
     <string name="ui_dest_overview">概览</string>

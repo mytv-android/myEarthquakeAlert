@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign: earthquake list, details and diagnostics. Every name is also in the other locale. -->
+<resources>
+    <string name="rd_q_loading">Loading the earthquake catalogue…</string>
+    <string name="rd_q_set_location">Set location</string>
+    <string name="rd_q_sort_time_desc">Newest first, grouped by day</string>
+    <string name="rd_q_sort_magnitude_desc">Largest first</string>
+    <string name="rd_q_sort_distance_desc">Closest to you first</string>
+    <string name="rd_q_sort_distance_off">Needs your location</string>
+    <string name="rd_q_detail_time">Struck %1$s, %2$s</string>
+    <string name="rd_q_detail_days">%d days ago</string>
+    <string name="rd_q_ring_level">Intensity %d and above</string>
+
+    <string name="rd_diag_availability_label">24 h availability</string>
+    <string name="rd_diag_axis_cell">15 min per cell</string>
+    <string name="rd_diag_end_to_end">Report to alert on screen: %s s end to end</string>
+    <string name="rd_diag_selftest_last">Last self-test: %s</string>
+    <string name="rd_diag_selftest_again">Run again</string>
+    <string name="rd_diag_log_sub">Latest %d · newest first</string>
+    <string name="rd_diag_log_count">%d entries</string>
+</resources>

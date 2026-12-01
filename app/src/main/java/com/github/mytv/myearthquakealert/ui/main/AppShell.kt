@@ -5,33 +5,26 @@ package com.github.mytv.myearthquakealert.ui.main
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.ExperimentalMaterial3AdaptiveNavigationSuiteApi
@@ -65,7 +58,6 @@ import com.github.mytv.myearthquakealert.ui.adaptive.LayoutResolver
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.ShellArrangement
-import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
 import com.github.mytv.myearthquakealert.ui.diagnostics.DiagnosticsScreen
 import com.github.mytv.myearthquakealert.ui.kiosk.KioskScreen
 import com.github.mytv.myearthquakealert.ui.map.mapZoomButtons
@@ -455,33 +447,10 @@ private fun NavigationShell(
     }
 }
 
-/**
- * 诊断 as a sub-page: a back arrow above the diagnostics page (whose own header stays as it
- * is until 诊断 is redesigned).
- */
+/** 诊断 as a sub-page: the diagnostics page draws its own top bar with the back arrow. */
 @Composable
 private fun DiagnosticsSubPage(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .height(56.dp)
-                .padding(start = 4.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(CircleShape)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ui_back))
-            }
-        }
-        DiagnosticsScreen(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
-            compact = false,
-        )
-    }
+    DiagnosticsScreen(Modifier.fillMaxSize(), onBack = onBack)
 }
 
 /** 桌面 upper half (redesign KINDS.foldtable): the catalogue map, or the selected quake while in 地震. */

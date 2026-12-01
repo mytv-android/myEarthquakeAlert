@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign: 地震 list, details and 诊断. Every name is also in the other locale. -->
+<resources>
+    <string name="rd_q_loading">正在加载地震目录…</string>
+    <string name="rd_q_set_location">设置位置</string>
+    <string name="rd_q_sort_time_desc">最新的在上，按日期分组</string>
+    <string name="rd_q_sort_magnitude_desc">震级最大的在上</string>
+    <string name="rd_q_sort_distance_desc">离你最近的在上</string>
+    <string name="rd_q_sort_distance_off">位置未知时不可用</string>
+    <string name="rd_q_detail_time">%1$s 发震，%2$s</string>
+    <string name="rd_q_detail_days">距今 %d 天</string>
+    <string name="rd_q_ring_level">%d 度及以上</string>
+
+    <string name="rd_diag_availability_label">24 小时可用率</string>
+    <string name="rd_diag_axis_cell">每格 15 分钟</string>
+    <string name="rd_diag_end_to_end">报文到弹出预警，端到端 %s s</string>
+    <string name="rd_diag_selftest_last">上次自检：%s</string>
+    <string name="rd_diag_selftest_again">再次运行</string>
+    <string name="rd_diag_log_sub">最近 %d 条 · 新的在上</string>
+    <string name="rd_diag_log_count">%d 条</string>
+</resources>
