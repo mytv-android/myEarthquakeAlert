@@ -16,9 +16,9 @@ import com.github.mytv.myearthquakealert.service.AppNotifications
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
 
 /**
- * Notifications of 应用内更新, on their own LOW channel so they never sound: 发现新版本,
- * download progress (the worker's foreground notification), ready to install, continue
- * installing, and a failed background download. None is posted while an alert is active
+ * Notifications of 应用内更新, on their own LOW channel so they never sound (design 更新通知):
+ * 发现新版本, 正在下载 (the worker's foreground notification, 暂停), 已就绪 (安装), 继续安装 and
+ * 更新下载失败 (重试), each with its own icon. None is posted while an alert is active
  * (design §8 与监测衔接: 预警进行中不弹任何更新提示).
  */
 object UpdateNotifications {
@@ -55,7 +55,7 @@ object UpdateNotifications {
         ensureChannel(context)
         val channel = context.getString(if (info.prerelease) R.string.pg_channel_preview else R.string.pg_channel_stable)
         val text = context.getString(R.string.upd_notify_available_text, channel)
-        val notification = builder(context)
+        val notification = builder(context, R.drawable.ic_rds_update)
             .setContentTitle(context.getString(R.string.upd_notify_available_title, info.versionName))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOf(text).plus(info.notes.filter { it.isNotBlank() }.map { "• $it" }).joinToString("\n")))
@@ -70,7 +70,7 @@ object UpdateNotifications {
     fun progress(context: Context, info: UpdateInfo, downloaded: Long, total: Long, verifying: Boolean, pause: PendingIntent?): Notification {
         ensureChannel(context)
         val percent = if (total > 0) (downloaded * 100 / total).toInt().coerceIn(0, 100) else 0
-        val b = builder(context)
+        val b = builder(context, R.drawable.ic_rds_download)
             .setContentTitle(context.getString(R.string.upd_notify_downloading, info.versionName))
             .setContentIntent(openUpdatePage(context))
             .setOngoing(true)
@@ -90,7 +90,7 @@ object UpdateNotifications {
         if (alertActive) return
         ensureChannel(context)
         AppNotifications.cancel(context, ID_FAILED)
-        val notification = builder(context)
+        val notification = builder(context, R.drawable.ic_rds_verified)
             .setContentTitle(context.getString(R.string.upd_notify_ready_title, info.versionName))
             .setContentText(context.getString(R.string.upd_notify_ready_text))
             .setContentIntent(openUpdatePage(context))
@@ -103,11 +103,14 @@ object UpdateNotifications {
     fun showFailed(context: Context, info: UpdateInfo, message: String) {
         if (alertActive) return
         ensureChannel(context)
-        val notification = builder(context)
-            .setContentTitle(context.getString(R.string.upd_err_title_download))
+        val notification = builder(context, R.drawable.ic_rds_error)
+            .setContentTitle(context.getString(R.string.rds_upd_failed_title))
             .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setSubText(info.versionName)
             .setContentIntent(openUpdatePage(context))
+            // 重试 lives on the update card; the action takes the user there.
+            .addAction(R.drawable.ic_rds_sync, context.getString(R.string.update_retry), openUpdatePage(context))
             .setAutoCancel(true)
             .build()
         AppNotifications.notify(context, ID_FAILED, notification)
@@ -123,7 +126,7 @@ object UpdateNotifications {
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = builder(context)
+        val notification = builder(context, R.drawable.ic_rds_install)
             .setContentTitle(context.getString(R.string.upd_notify_confirm_title, versionName))
             .setContentText(context.getString(R.string.upd_notify_confirm_text))
             .setContentIntent(intent)
@@ -148,8 +151,8 @@ object UpdateNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-    private fun builder(context: Context): NotificationCompat.Builder =
+    private fun builder(context: Context, icon: Int): NotificationCompat.Builder =
         NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(icon)
             .setPriority(NotificationCompat.PRIORITY_LOW)
 }

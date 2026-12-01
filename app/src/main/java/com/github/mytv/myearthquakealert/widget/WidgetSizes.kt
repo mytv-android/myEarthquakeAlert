@@ -11,13 +11,13 @@ enum class WidgetBucket {
     /** 2×1: shape and short phase text side by side. */
     SMALL,
 
-    /** 4×1: status on the left, the latest earthquake on the right. */
+    /** 4×1: shape and short phase text, the latest earthquake on the same line. */
     WIDE,
 
     /** 3×2: status header and the latest earthquake. */
     MEDIUM,
 
-    /** 4×2 and taller: header, up to three recent earthquakes and 暂停 / 恢复 / 开启. */
+    /** 4×2 and taller: header, 最近地震 with 暂停 / 恢复 / 开启, and two or three earthquakes. */
     LARGE,
 }
 
@@ -39,8 +39,8 @@ object WidgetSizes {
     /** Height of one earthquake row in the large layout. */
     const val ROW_DP = 38f
 
-    /** Large layout chrome: padding, status header and the 最近预警 / action row. */
-    const val LARGE_CHROME_DP = 114f
+    /** Large layout chrome: padding, status header, divider and the 最近地震 / action row. */
+    const val LARGE_CHROME_DP = 124f
 
     fun bucket(widthDp: Float, heightDp: Float): WidgetBucket = when {
         widthDp >= LARGE.width.value && heightDp >= LARGE.height.value -> WidgetBucket.LARGE

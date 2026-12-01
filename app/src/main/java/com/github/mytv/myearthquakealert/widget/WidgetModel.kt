@@ -9,9 +9,9 @@ import com.github.mytv.myearthquakealert.domain.SeismicCalculator
 import com.github.mytv.myearthquakealert.service.EewRecord
 import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.service.MonitorState
+import com.github.mytv.myearthquakealert.service.PhaseWords
 import com.github.mytv.myearthquakealert.ui.components.formatKm
 import com.github.mytv.myearthquakealert.ui.components.formatMagnitude
-import com.github.mytv.myearthquakealert.ui.settings.components.Formats
 import com.github.mytv.myearthquakealert.ui.settings.components.displayPhase
 import com.github.mytv.myearthquakealert.ui.settings.components.pauseEnd
 import com.github.mytv.myearthquakealert.ui.theme.contentColorOn
@@ -26,19 +26,24 @@ internal data class WidgetQuake(
     val place: String,
     /** "3 分钟前 · 距你 86 km". */
     val meta: String,
+    /** "M6.1 四川雅安市芦山县 · 3 分钟前" — the 4 × 1 one-liner. */
+    val oneLine: String,
     val badge: Color,
     val onBadge: Color,
     val description: String,
 )
 
-/** Everything the widget draws, built from the service state, settings and EewHistory. */
+/**
+ * Everything the widget draws, built from the service state, settings and EewHistory. The
+ * words are the shared state words ([PhaseWords], the `ui_state_*` strings of the overview).
+ */
 internal data class WidgetModel(
     val phase: MonitorPhase,
-    /** "后台监测中" / "已暂停至 11:12". */
+    /** "正在监测" / "已暂停". */
     val title: String,
     /** "监测中" / "暂停至 11:12". */
     val short: String,
-    /** "4 路数据源已连接". */
+    /** "4 路数据源" / "到 11:12 自动恢复". */
     val subtitle: String,
     val quakes: List<WidgetQuake>,
     val action: WidgetAction,
@@ -48,7 +53,6 @@ internal data class WidgetModel(
 
         fun build(
             res: Resources,
-            formats: Formats,
             state: MonitorState,
             settings: UserSettings,
             records: List<EewRecord>,
@@ -56,27 +60,18 @@ internal data class WidgetModel(
         ): WidgetModel {
             val phase = displayPhase(state, settings, now)
             val pauseUntil = pauseEnd(state, settings)
-            val title = when (phase) {
-                MonitorPhase.MONITORING -> res.getString(R.string.pg_phase_monitoring)
-                MonitorPhase.CONNECTING -> res.getString(R.string.pg_phase_connecting)
-                MonitorPhase.RECONNECTING -> res.getString(R.string.pg_phase_reconnecting)
-                MonitorPhase.DEGRADED -> res.getString(R.string.pg_phase_degraded)
-                MonitorPhase.LIMITED -> res.getString(R.string.pg_phase_limited)
-                MonitorPhase.PAUSED -> if (pauseUntil > now) {
-                    res.getString(R.string.pg_phase_paused_until, formats.clockWithDay(pauseUntil, now))
-                } else {
-                    res.getString(R.string.pg_phase_paused)
-                }
-                MonitorPhase.OFF -> res.getString(R.string.pg_phase_off)
-            }
             // No running clocks on a widget: no uptime, no retry countdown.
             val subtitle = when (phase) {
                 MonitorPhase.MONITORING -> res.getString(
-                    R.string.pg_sub_monitoring,
+                    R.string.ui_state_on_sub,
                     state.connectedCount.takeIf { it > 0 } ?: settings.enabledSources.size,
                 )
-                MonitorPhase.RECONNECTING -> res.getString(R.string.pg_sub_reconnecting_generic)
-                else -> formats.phaseSubtitle(phase, state, settings, now)
+                MonitorPhase.CONNECTING -> res.getString(R.string.ui_state_connecting_sub, settings.enabledSources.size)
+                MonitorPhase.RECONNECTING -> res.getString(R.string.ui_state_retry_sub_generic)
+                MonitorPhase.DEGRADED -> res.getString(R.string.ui_state_degraded_sub)
+                MonitorPhase.LIMITED -> PhaseWords.limitedSub(res, state.missing)
+                MonitorPhase.PAUSED -> PhaseWords.pausedSub(res, pauseUntil, now)
+                MonitorPhase.OFF -> res.getString(R.string.ui_state_off_sub)
             }
             val action = when (phase) {
                 MonitorPhase.OFF -> WidgetAction.TURN_ON
@@ -85,8 +80,8 @@ internal data class WidgetModel(
             }
             return WidgetModel(
                 phase = phase,
-                title = title,
-                short = formats.phaseShort(phase, pauseUntil, now),
+                title = PhaseWords.title(res, phase),
+                short = PhaseWords.short(res, phase, pauseUntil, now),
                 subtitle = subtitle,
                 quakes = records.take(MAX_QUAKES).map { quake(res, it, now) },
                 action = action,
@@ -103,10 +98,12 @@ internal data class WidgetModel(
                 ?: SeismicCalculator.calcLocalIntensity(event.magnitude, event.depth ?: DEFAULT_DEPTH_KM, 0.0)
             val badge = csisColor(intensity)
             val magnitude = formatMagnitude(event.magnitude)
+            val magnitudeLabel = res.getString(R.string.wg_magnitude, magnitude)
             return WidgetQuake(
-                magnitude = res.getString(R.string.wg_magnitude, magnitude),
+                magnitude = magnitudeLabel,
                 place = event.hypocenter,
                 meta = meta,
+                oneLine = res.getString(R.string.rds_wg_quake_line, magnitudeLabel, event.hypocenter, ago),
                 badge = badge,
                 onBadge = contentColorOn(badge),
                 description = res.getString(R.string.wg_quake_cd, magnitude, event.hypocenter, meta),

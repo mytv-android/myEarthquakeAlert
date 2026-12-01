@@ -11,8 +11,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -46,9 +46,15 @@ internal object PhaseArt {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
     }
 
+    /**
+     * Same polygons as StatusShape's phaseStyle(). CONNECTING has no polygon of its own there
+     * (it is the morphing LoadingIndicator); a widget cannot animate, so it shows the
+     * indicator's first shape, the soft burst, with the sync icon standing in for the motion.
+     */
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     private fun polygon(phase: MonitorPhase): RoundedPolygon = when (phase) {
-        MonitorPhase.MONITORING, MonitorPhase.CONNECTING -> MaterialShapes.Cookie9Sided
+        MonitorPhase.MONITORING -> MaterialShapes.Cookie9Sided
+        MonitorPhase.CONNECTING -> MaterialShapes.SoftBurst
         MonitorPhase.RECONNECTING -> MaterialShapes.Clover4Leaf
         MonitorPhase.DEGRADED -> MaterialShapes.Gem
         MonitorPhase.LIMITED -> MaterialShapes.Triangle
@@ -59,9 +65,8 @@ internal object PhaseArt {
     /** The icon inside the shape, as on [com.github.mytv.myearthquakealert.ui.components.StatusShape]. */
     fun phaseIcon(phase: MonitorPhase): ImageVector? = when (phase) {
         MonitorPhase.MONITORING -> Icons.Filled.Sensors
-        MonitorPhase.CONNECTING -> null
-        MonitorPhase.RECONNECTING -> Icons.Filled.Sync
-        MonitorPhase.DEGRADED -> Icons.Filled.SyncProblem
+        MonitorPhase.CONNECTING, MonitorPhase.RECONNECTING -> Icons.Filled.Sync
+        MonitorPhase.DEGRADED -> Icons.Filled.SwapHoriz
         MonitorPhase.LIMITED -> Icons.Filled.Warning
         MonitorPhase.PAUSED -> Icons.Filled.Pause
         MonitorPhase.OFF -> Icons.Filled.PowerSettingsNew

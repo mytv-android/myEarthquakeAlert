@@ -16,10 +16,10 @@ import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
 
 /**
- * Notification channels and the notices posted outside the alert itself: "monitoring did
- * not start" after a reboot, "monitoring stopped, tap to resume" when a restart is not
- * allowed, and the silent "pause ended" notice. Alert notifications are built by
- * [AlertPresenter].
+ * Notification channels and the notices posted outside the alert itself (design 其他通知):
+ * 地震监测未启动 after a reboot (立即启动 · 设置), 监测已停止 when a restart is not allowed
+ * (恢复), and the silent 地震监测已恢复 when a pause ends. Titles answer "what is the state",
+ * texts "why / what next". Alert notifications are built by [AlertPresenter].
  *
  * Channels (importance never changes after creation, so each has one job):
  * - [CHANNEL_MONITOR] LOW — the ongoing monitoring notification.
@@ -55,13 +55,13 @@ object AppNotifications {
     fun showBootNotice(context: Context) {
         ensureChannels(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_STATUS)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_rds_warning)
             .setContentTitle(context.getString(R.string.boot_notice_title))
             .setContentText(context.getString(R.string.boot_notice_text))
             .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.boot_notice_text)))
             .setContentIntent(openAppIntent(context, Destination.SETTINGS))
             .addAction(R.drawable.ic_svc_play, context.getString(R.string.boot_notice_start), startServiceIntent(context, ID_BOOT_NOTICE, StartOrigin.NOTIFICATION))
-            .addAction(R.drawable.ic_svc_diag, context.getString(R.string.svc_action_settings), openAppIntent(context, Destination.SETTINGS))
+            .addAction(R.drawable.ic_rds_settings, context.getString(R.string.svc_action_settings), openSettingsPage(context, PAGE_BOOT))
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .build()
@@ -81,7 +81,7 @@ object AppNotifications {
         ensureChannels(context)
         val start = startServiceIntent(context, ID_STOPPED, StartOrigin.NOTIFICATION)
         val notification = NotificationCompat.Builder(context, CHANNEL_STATUS)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_rds_warning)
             .setContentTitle(context.getString(R.string.svc_stopped_title))
             .setContentText(context.getString(R.string.svc_stopped_text))
             .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.svc_stopped_text)))
@@ -97,7 +97,7 @@ object AppNotifications {
     fun showPauseEnded(context: Context) {
         ensureChannels(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_INFO)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_svc_play)
             .setContentTitle(context.getString(R.string.svc_pause_ended_title))
             .setContentText(context.getString(R.string.svc_pause_ended_text))
             .setContentIntent(openAppIntent(context, Destination.OVERVIEW))
@@ -115,6 +115,21 @@ object AppNotifications {
             REQUEST_OPEN_BASE + destination.ordinal,
             Intent(context, MainActivity::class.java)
                 .putExtra(Destination.EXTRA, destination.route)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    /**
+     * Opens 设置 at the sub-page [page] (Destination.EXTRA_PAGE), e.g. [PAGE_MONITOR] for
+     * 去授权 (送达检查 lives on 后台监测) or [PAGE_BOOT] for the boot notice's 设置.
+     */
+    fun openSettingsPage(context: Context, page: String): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            REQUEST_PAGE_BASE + PAGES.indexOf(page).coerceAtLeast(0),
+            Intent(context, MainActivity::class.java)
+                .putExtra(Destination.EXTRA, Destination.SETTINGS.route)
+                .putExtra(Destination.EXTRA_PAGE, page)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -191,4 +206,10 @@ object AppNotifications {
     }
 
     private const val REQUEST_OPEN_BASE = 100
+    private const val REQUEST_PAGE_BASE = 400
+
+    /** Settings sub-page keys of [openSettingsPage] (SettingsScreen openPage). */
+    const val PAGE_MONITOR = "monitor"
+    const val PAGE_BOOT = "boot"
+    private val PAGES = listOf("", PAGE_MONITOR, PAGE_BOOT)
 }

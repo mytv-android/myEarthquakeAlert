@@ -50,6 +50,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
+import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -62,16 +63,19 @@ import com.github.mytv.myearthquakealert.service.EewHistory
 import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.service.MonitorStatus
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
-import com.github.mytv.myearthquakealert.ui.settings.components.Formats
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 /**
- * 桌面小部件「监测状态」(design §10: Glance GlanceAppWidget, 状态 + 最近地震). Responsive from
- * 1×1 (status shape and short text) to 4×2+ (status, up to three recent early warnings and
- * 暂停 1 小时 / 恢复 / 开启). Shapes, colours and words are the ones of every other surface.
- * A tap opens the overview; an earthquake row opens 地震. Kept current by [WidgetUpdater].
+ * 桌面小部件「监测状态」(design 小部件, Glance). Every size starts from the same status shape and
+ * state words as the overview, the notification and the watch: 1 × 1 shape + short label;
+ * 2 × 1 the same in a row; 4 × 1 adds the latest earthquake on one line; 3 × 2 title,
+ * subtitle and the latest earthquake with its CSIS magnitude chip; 4 × 2 / 4 × 3 add 最近地震
+ * with the one action (暂停 1 小时 / 恢复 / 开启, never 暂停 on the lock screen) and 2–3
+ * earthquakes. If the content cannot be built, R.layout.widget_status_error says 无法显示状态 ·
+ * 点按打开应用. A tap opens the overview; an earthquake row opens 地震. Kept current by
+ * [WidgetUpdater].
  */
 class StatusWidget : GlanceAppWidget(errorUiLayout = R.layout.widget_status_error) {
 
@@ -91,9 +95,8 @@ class StatusWidget : GlanceAppWidget(errorUiLayout = R.layout.widget_status_erro
                 }
             }
             val glanceContext = LocalContext.current
-            val formats = remember(glanceContext) { Formats(glanceContext.resources) }
             val palette = remember(settings.themeMode) { WidgetPalette(settings.themeMode) }
-            val model = WidgetModel.build(glanceContext.resources, formats, monitor, settings, records, now)
+            val model = WidgetModel.build(glanceContext.resources, monitor, settings, records, now)
             GlanceTheme(colors = palette.providers) {
                 WidgetContent(model, palette)
             }
@@ -198,24 +201,25 @@ private fun SmallLayout(model: WidgetModel, palette: WidgetPalette) {
     }
 }
 
+/** 4 × 1: shape, short label and the latest earthquake on one line. */
 @Composable
 private fun WideLayout(model: WidgetModel, palette: WidgetPalette) {
     val latest = model.quakes.firstOrNull()
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         PhaseMark(model, palette, 36.dp)
         Spacer(GlanceModifier.width(10.dp))
-        Column(modifier = GlanceModifier.defaultWeight()) {
-            Text(
-                model.short,
-                style = TextStyle(color = palette.phaseText(model.phase), fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                maxLines = 1,
-            )
-            Text(
-                latest?.let { "${it.magnitude} ${it.place} · ${it.meta}" } ?: model.subtitle,
-                style = TextStyle(color = palette.onSurfaceVariant, fontSize = 12.sp),
-                maxLines = 1,
-            )
-        }
+        Text(
+            model.short,
+            style = TextStyle(color = palette.phaseText(model.phase), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1,
+        )
+        Spacer(GlanceModifier.width(10.dp))
+        Text(
+            latest?.oneLine ?: model.subtitle,
+            modifier = GlanceModifier.defaultWeight(),
+            style = TextStyle(color = palette.onSurfaceVariant, fontSize = 12.sp),
+            maxLines = 1,
+        )
     }
 }
 
@@ -233,17 +237,17 @@ private fun MediumLayout(model: WidgetModel, palette: WidgetPalette) {
 private fun LargeLayout(model: WidgetModel, palette: WidgetPalette, action: WidgetAction?, rows: Int) {
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Header(model, palette, 44.dp)
-        Spacer(GlanceModifier.height(6.dp))
-        Row(modifier = GlanceModifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(GlanceModifier.height(8.dp))
+        Box(GlanceModifier.fillMaxWidth().height(1.dp).background(palette.outlineVariant)) {}
+        Row(modifier = GlanceModifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 LocalContext.current.getString(R.string.wg_recent),
                 modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = palette.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
             if (action != null) ActionPill(action, palette)
         }
-        Spacer(GlanceModifier.height(4.dp))
         if (model.quakes.isEmpty()) {
             EmptyRecords(palette)
         } else {
@@ -313,18 +317,23 @@ private fun QuakeRow(quake: WidgetQuake, palette: WidgetPalette) {
     ) {
         Box(
             modifier = GlanceModifier
-                .width(46.dp)
-                .height(26.dp)
+                .width(50.dp)
+                .height(28.dp)
                 .background(ImageProvider(R.drawable.ic_wg_badge), colorFilter = ColorFilter.tint(ColorProvider(quake.badge))),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 quake.magnitude,
-                style = TextStyle(color = ColorProvider(quake.onBadge), fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(
+                    color = ColorProvider(quake.onBadge),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = NUMERALS,
+                ),
                 maxLines = 1,
             )
         }
-        Spacer(GlanceModifier.width(10.dp))
+        Spacer(GlanceModifier.width(12.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(quake.place, style = TextStyle(color = palette.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
             Text(quake.meta, style = TextStyle(color = palette.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
@@ -340,6 +349,9 @@ private fun EmptyRecords(palette: WidgetPalette) {
         maxLines = 2,
     )
 }
+
+/** The numerals face of the app (theme/Type.kt Numerals). */
+private val NUMERALS = FontFamily("sans-serif-condensed")
 
 /** 暂停 1 小时 / 恢复 / 开启 as a tonal pill. */
 @Composable

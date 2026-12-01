@@ -20,15 +20,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
- * 快捷设置磁贴 (design §3: 通知栏与快捷设置磁贴一键开关). Active while monitoring is on; the
- * subtitle carries the phase in the same words as every other surface. A tap switches
- * monitoring on, or off (ending a pause counts as on). Stopping from the lock screen asks
- * for an unlock first. Android 7.0+.
+ * 快捷设置磁贴 (design 常驻通知与快捷设置磁贴): label 地震监测, the subtitle is the phase's
+ * short label (监测中 / 连接中 / 重连中 / 备用通道 / 受限 / 暂停至 HH:mm / 已关闭) and the icon is
+ * the phase icon of the status shape. Active while monitoring runs or is paused. A tap: running
+ * → off, paused → resume, off → on. Stopping from the lock screen asks for an unlock first.
+ * Android 7.0+.
  */
 @RequiresApi(Build.VERSION_CODES.N)
 class MonitorTileService : TileService() {
@@ -94,21 +92,11 @@ class MonitorTileService : TileService() {
 
     private fun render(state: MonitorState) {
         val tile = qsTile ?: return
-        tile.state = if (state.phase == MonitorPhase.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
+        val phase = state.phase
+        tile.state = if (phase == MonitorPhase.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
         tile.label = getString(R.string.svc_tile_label)
-        tile.icon = Icon.createWithResource(this, R.drawable.ic_svc_tile)
-        val subtitle = when (state.phase) {
-            MonitorPhase.OFF -> getString(R.string.svc_tile_off)
-            MonitorPhase.CONNECTING -> getString(R.string.svc_phase_connecting)
-            MonitorPhase.MONITORING -> getString(R.string.svc_phase_monitoring)
-            MonitorPhase.RECONNECTING -> getString(R.string.svc_phase_reconnecting)
-            MonitorPhase.DEGRADED -> getString(R.string.svc_phase_degraded)
-            MonitorPhase.LIMITED -> getString(R.string.svc_phase_limited)
-            MonitorPhase.PAUSED -> getString(
-                R.string.svc_phase_paused,
-                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(state.pauseUntil)),
-            )
-        }
+        tile.icon = Icon.createWithResource(this, PhaseWords.icon(phase))
+        val subtitle = PhaseWords.short(resources, phase, state.pauseUntil, System.currentTimeMillis())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = subtitle
         } else {

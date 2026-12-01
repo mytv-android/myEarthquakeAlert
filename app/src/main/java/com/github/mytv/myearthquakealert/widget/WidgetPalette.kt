@@ -31,7 +31,7 @@ internal class WidgetPalette(themeMode: ThemeMode) {
     val background = of { it.surfaceContainerLow }
     val onSurface = of { it.onSurface }
     val onSurfaceVariant = of { it.onSurfaceVariant }
-    val primary = of { it.primary }
+    val outlineVariant = of { it.outlineVariant }
     val tonal = of { it.secondaryContainer }
     val onTonal = of { it.onSecondaryContainer }
 

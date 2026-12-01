@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系统界面（重设计）：常驻通知、其他通知与小部件。状态词本身取自 ui_state_*。 -->
+    <string name="rds_ntf_retry">%1$s断开，第 %2$d 次重连；其余 %3$d 路仍在工作</string>
+    <string name="rds_ntf_retry_alone">%1$s断开，第 %2$d 次重连</string>
+    <string name="rds_ntf_degraded">实时通道不可用，改用 HTTP 每 10 秒查询</string>
+    <string name="rds_ntf_limited_notifications">缺少通知权限，预警无法送达</string>
+    <string name="rds_ntf_limited_overlay">缺少悬浮窗权限，使用其他应用时弹不出预警</string>
+    <string name="rds_ntf_limited_full_screen">缺少全屏通知权限，锁屏时可能弹不出预警</string>
+    <string name="rds_action_grant">去授权</string>
+    <string name="rds_action_turn_on">开启</string>
+    <string name="rds_upd_failed_title">更新下载失败</string>
+    <string name="rds_wg_error_title">无法显示状态</string>
+    <string name="rds_wg_error_hint">点按打开应用</string>
+    <string name="rds_wg_quake_line">%1$s %2$s · %3$s</string>
+</resources>

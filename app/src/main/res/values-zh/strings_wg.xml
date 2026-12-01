@@ -4,7 +4,7 @@
     <!-- 小部件 -->
     <string name="wg_name">监测状态</string>
     <string name="wg_description">后台监测状态与最近的地震预警</string>
-    <string name="wg_recent">最近预警</string>
+    <string name="wg_recent">最近地震</string>
     <string name="wg_no_records">近 7 天没有收到预警</string>
     <string name="wg_magnitude">M%1$s</string>
     <string name="wg_quake_meta">%1$s · 距你 %2$s km</string>
@@ -17,9 +17,8 @@
     <string name="wg_turn_on">开启</string>
     <string name="wg_status_cd">地震监测：%1$s</string>
     <string name="wg_quake_cd">%1$s 级，%2$s，%3$s</string>
-    <string name="wg_error">无法显示状态，点按打开应用</string>
-    <string name="wg_preview_title">后台监测中</string>
-    <string name="wg_preview_subtitle">4 路数据源已连接</string>
+    <string name="wg_preview_title">正在监测</string>
+    <string name="wg_preview_subtitle">4 路数据源</string>
     <string name="wg_preview_magnitude">M6.1</string>
     <string name="wg_preview_place">四川雅安市芦山县</string>
     <string name="wg_preview_meta">3 分钟前 · 距你 86 km</string>

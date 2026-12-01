@@ -45,39 +45,21 @@
     <string name="svc_log_watchdog_restart">The system ended the service; the watchdog restarted it</string>
     <string name="svc_log_watchdog_denied">The system ended the service and refused a background restart; notified the user</string>
 
-    <!-- Phases (same words as the overview, tile and notification) -->
-    <string name="svc_phase_off">Monitoring is off</string>
-    <string name="svc_phase_connecting">Connecting…</string>
-    <string name="svc_phase_monitoring">Monitoring</string>
-    <string name="svc_phase_reconnecting">Reconnecting</string>
-    <string name="svc_phase_degraded">Backup channel</string>
-    <string name="svc_phase_limited">Limited</string>
-    <string name="svc_phase_paused">Paused until %1$s</string>
 
     <!-- Ongoing notification -->
     <string name="svc_notif_connecting">Connecting to %1$s</string>
     <string name="svc_notif_monitoring">Connected to %1$s</string>
     <string name="svc_notif_boot">%1$s · started %2$d s after boot</string>
-    <string name="svc_notif_reconnecting">Connection lost, reconnect #%1$d</string>
-    <string name="svc_notif_degraded">WebSocket unavailable, %1$s polled over HTTP every 10 s</string>
     <string name="svc_notif_limited">Missing: %1$s. Alerts may not be delivered</string>
-    <string name="svc_notif_paused">Resumes automatically</string>
     <string name="svc_action_pause_hour">Pause 1 hour</string>
     <string name="svc_action_resume">Resume</string>
     <string name="svc_action_diagnostics">Diagnostics</string>
     <string name="svc_action_settings">Settings</string>
     <string name="svc_list_separator">", "</string>
-    <string name="svc_req_notifications">notifications</string>
-    <string name="svc_req_overlay">display over other apps</string>
-    <string name="svc_req_full_screen">full-screen notifications</string>
-    <string name="svc_req_location">location</string>
-    <string name="svc_req_battery">battery optimization exemption</string>
-    <string name="svc_req_dnd">Do Not Disturb access</string>
-    <string name="svc_req_auto_start">auto-start</string>
 
     <!-- Other notifications -->
     <string name="svc_stopped_title">Monitoring stopped</string>
-    <string name="svc_stopped_text">The system did not let earthquake monitoring resume in the background. Tap to resume.</string>
+    <string name="svc_stopped_text">The system did not let monitoring resume in the background. Tap to resume.</string>
     <string name="svc_pause_ended_title">Earthquake monitoring resumed</string>
     <string name="svc_pause_ended_text">The pause has ended and monitoring is running again.</string>
     <string name="svc_channel_alarm">Strong alerts</string>
@@ -87,7 +69,6 @@
 
     <!-- Tile -->
     <string name="svc_tile_label">Quake monitor</string>
-    <string name="svc_tile_off">Off</string>
 
     <!-- Alert presentation -->
     <string name="svc_surface_overlay">floating card</string>

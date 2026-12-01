@@ -31,7 +31,8 @@
                 android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_svc_tile" />
+                android:src="@drawable/ic_rds_sensors"
+                android:tint="#FFFFFFFF" />
         </FrameLayout>
 
         <LinearLayout
@@ -70,15 +71,16 @@
         android:orientation="horizontal">
 
         <TextView
-            android:layout_width="44dp"
-            android:layout_height="26dp"
+            android:layout_width="50dp"
+            android:layout_height="28dp"
             android:background="@drawable/ic_wg_badge"
             android:backgroundTint="#FFE3501F"
             android:gravity="center"
             android:maxLines="1"
             android:text="@string/wg_preview_magnitude"
+            android:fontFamily="sans-serif-condensed"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <LinearLayout

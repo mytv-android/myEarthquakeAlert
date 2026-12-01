@@ -4,7 +4,7 @@
     <!-- Widget -->
     <string name="wg_name">Monitoring status</string>
     <string name="wg_description">Monitoring status and the latest earthquake warnings</string>
-    <string name="wg_recent">Recent warnings</string>
+    <string name="wg_recent">Recent earthquakes</string>
     <string name="wg_no_records">No warnings in the last 7 days</string>
     <string name="wg_magnitude">M%1$s</string>
     <string name="wg_quake_meta">%1$s · %2$s km away</string>
@@ -17,9 +17,8 @@
     <string name="wg_turn_on">Turn on</string>
     <string name="wg_status_cd">Earthquake monitoring: %1$s</string>
     <string name="wg_quake_cd">Magnitude %1$s, %2$s, %3$s</string>
-    <string name="wg_error">Cannot show the status. Tap to open the app.</string>
-    <string name="wg_preview_title">Monitoring in the background</string>
-    <string name="wg_preview_subtitle">4 sources connected</string>
+    <string name="wg_preview_title">Monitoring</string>
+    <string name="wg_preview_subtitle">4 sources</string>
     <string name="wg_preview_magnitude">M6.1</string>
     <string name="wg_preview_place">Lushan, Ya\'an, Sichuan</string>
     <string name="wg_preview_meta">3 min ago · 86 km away</string>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系统界面（重设计）：常驻通知、其他通知与小部件。状态词本身取自 ui_state_*。 -->
+    <string name="rds_ntf_retry">%1$s disconnected, reconnect #%2$d; the other %3$d still working</string>
+    <string name="rds_ntf_retry_alone">%1$s disconnected, reconnect #%2$d</string>
+    <string name="rds_ntf_degraded">Live channel unavailable, querying over HTTP every 10 s</string>
+    <string name="rds_ntf_limited_notifications">Notification permission missing, alerts cannot reach you</string>
+    <string name="rds_ntf_limited_overlay">Overlay permission missing, alerts cannot pop up over other apps</string>
+    <string name="rds_ntf_limited_full_screen">Full-screen notification permission missing, alerts may not pop up on the lock screen</string>
+    <string name="rds_action_grant">Grant</string>
+    <string name="rds_action_turn_on">Turn on</string>
+    <string name="rds_upd_failed_title">Update download failed</string>
+    <string name="rds_wg_error_title">Can\'t show the status</string>
+    <string name="rds_wg_error_hint">Tap to open the app</string>
+    <string name="rds_wg_quake_line">%1$s %2$s · %3$s</string>
+</resources>

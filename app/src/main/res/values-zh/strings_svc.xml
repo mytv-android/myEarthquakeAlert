@@ -45,39 +45,21 @@
     <string name="svc_log_watchdog_restart">服务已被系统结束，看门狗已重新启动</string>
     <string name="svc_log_watchdog_denied">服务已被系统结束，系统不允许后台重启，已发通知</string>
 
-    <!-- 状态（与概览、磁贴、通知一致） -->
-    <string name="svc_phase_off">后台监测已关闭</string>
-    <string name="svc_phase_connecting">正在连接…</string>
-    <string name="svc_phase_monitoring">后台监测中</string>
-    <string name="svc_phase_reconnecting">重连中</string>
-    <string name="svc_phase_degraded">备用通道</string>
-    <string name="svc_phase_limited">受限</string>
-    <string name="svc_phase_paused">已暂停至 %1$s</string>
 
     <!-- 常驻通知 -->
     <string name="svc_notif_connecting">正在连接 %1$s</string>
     <string name="svc_notif_monitoring">已连接 %1$s</string>
     <string name="svc_notif_boot">%1$s · 开机后 %2$d 秒自动启动</string>
-    <string name="svc_notif_reconnecting">连接中断，第 %1$d 次重连</string>
-    <string name="svc_notif_degraded">WebSocket 不可用，%1$s 改用 HTTP 每 10 秒轮询</string>
     <string name="svc_notif_limited">缺少%1$s，预警可能无法送达</string>
-    <string name="svc_notif_paused">到点自动恢复</string>
     <string name="svc_action_pause_hour">暂停 1 小时</string>
     <string name="svc_action_resume">恢复</string>
     <string name="svc_action_diagnostics">诊断</string>
     <string name="svc_action_settings">设置</string>
     <string name="svc_list_separator">、</string>
-    <string name="svc_req_notifications">通知权限</string>
-    <string name="svc_req_overlay">悬浮窗权限</string>
-    <string name="svc_req_full_screen">全屏通知权限</string>
-    <string name="svc_req_location">定位权限</string>
-    <string name="svc_req_battery">电池优化豁免</string>
-    <string name="svc_req_dnd">勿扰权限</string>
-    <string name="svc_req_auto_start">自启动</string>
 
     <!-- 其他通知 -->
     <string name="svc_stopped_title">监测已停止</string>
-    <string name="svc_stopped_text">系统没有允许地震监测在后台恢复，点按即可恢复。</string>
+    <string name="svc_stopped_text">系统没有允许监测在后台恢复，点按即可恢复。</string>
     <string name="svc_pause_ended_title">地震监测已恢复</string>
     <string name="svc_pause_ended_text">暂停已到期，后台监测重新开始。</string>
     <string name="svc_channel_alarm">强烈预警</string>
@@ -87,7 +69,6 @@
 
     <!-- 磁贴 -->
     <string name="svc_tile_label">地震监测</string>
-    <string name="svc_tile_off">已关闭</string>
 
     <!-- 预警呈现 -->
     <string name="svc_surface_overlay">浮动卡片</string>

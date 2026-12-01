@@ -2,21 +2,19 @@ package com.github.mytv.myearthquakealert.service
 
 import android.app.Notification
 import android.content.Context
-import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
- * The ongoing monitoring notification (design §3 常驻通知): title and colour by phase (the
- * same words as every other surface), what the links are doing, uptime as a chronometer,
- * and the actions 暂停 1 小时 / 恢复 and 诊断.
+ * The ongoing monitoring notification (design 常驻通知): the title is the phase's state word
+ * (正在监测 / 正在连接 / 重连中 / 备用通道 / 受限运行 / 已暂停 / 监测已关闭, as the overview), the
+ * text says why or until when, the small icon and colour are the phase's, and the actions are
+ * 暂停 1 小时 · 诊断 while running, 去授权 · 诊断 when limited, 恢复 · 诊断 when paused and 开启
+ * when off. Uptime shows as a chronometer.
  *
  * Reposted only when its content changes (phase, connected sources, pause end …) and at
  * most once per [MIN_INTERVAL_MS]; link chatter never makes it flicker. Main thread only.
@@ -28,7 +26,6 @@ internal class MonitorNotification(private val context: Context) {
         val title: String,
         val text: String,
         val since: Long?,
-        val paused: Boolean,
     )
 
     private val main = Handler(Looper.getMainLooper())
@@ -74,46 +71,62 @@ internal class MonitorNotification(private val context: Context) {
     }
 
     private fun content(state: MonitorState): Content {
+        val res = context.resources
         val phase = state.phase
-        val title = when (phase) {
-            MonitorPhase.OFF -> context.getString(R.string.svc_phase_off)
-            MonitorPhase.CONNECTING -> context.getString(R.string.svc_phase_connecting)
-            MonitorPhase.MONITORING -> context.getString(R.string.svc_phase_monitoring)
-            MonitorPhase.RECONNECTING -> context.getString(R.string.svc_phase_reconnecting)
-            MonitorPhase.DEGRADED -> context.getString(R.string.svc_phase_degraded)
-            MonitorPhase.LIMITED -> context.getString(R.string.svc_phase_limited)
-            MonitorPhase.PAUSED -> context.getString(R.string.svc_phase_paused, clock(state.pauseUntil))
-        }
-        val sep = context.getString(R.string.svc_list_separator)
-        val connected = state.sources.filter { it.link == LinkState.CONNECTED }.joinToString(sep) { it.source.label }
-        val polling = state.sources.filter { it.link == LinkState.POLLING }.joinToString(sep) { it.source.label }
-        val all = state.sources.joinToString(sep) { it.source.label }
+        val sep = res.getString(R.string.ui_list_separator)
         val text = when (phase) {
-            MonitorPhase.OFF -> ""
-            MonitorPhase.CONNECTING -> context.getString(R.string.svc_notif_connecting, all)
+            MonitorPhase.OFF -> res.getString(R.string.ui_state_off_sub)
+            MonitorPhase.CONNECTING -> res.getString(R.string.svc_notif_connecting, state.sources.joinToString(sep) { it.source.label })
             MonitorPhase.MONITORING -> {
+                val connected = state.sources.filter { it.link == LinkState.CONNECTED }.joinToString(sep) { it.source.label }
                 val bootDelay = if (state.startOrigin == StartOrigin.BOOT) BootStartRecord.delaySecondsThisBoot(context) else null
-                val base = context.getString(R.string.svc_notif_monitoring, connected)
-                if (bootDelay != null) context.getString(R.string.svc_notif_boot, base, bootDelay) else base
+                val base = res.getString(R.string.svc_notif_monitoring, connected)
+                if (bootDelay != null) res.getString(R.string.svc_notif_boot, base, bootDelay) else base
             }
-            MonitorPhase.RECONNECTING -> {
-                val attempt = state.sources.maxOfOrNull { it.reconnectAttempt } ?: 0
-                context.getString(R.string.svc_notif_reconnecting, attempt)
-            }
-            MonitorPhase.DEGRADED -> context.getString(R.string.svc_notif_degraded, polling)
-            MonitorPhase.LIMITED -> context.getString(R.string.svc_notif_limited, missingLabels(state.missing))
-            MonitorPhase.PAUSED -> context.getString(R.string.svc_notif_paused)
+            MonitorPhase.RECONNECTING -> reconnectingText(state, sep)
+            MonitorPhase.DEGRADED -> res.getString(R.string.rds_ntf_degraded)
+            MonitorPhase.LIMITED -> limitedText(state.missing)
+            MonitorPhase.PAUSED -> PhaseWords.pausedSub(res, state.pauseUntil, System.currentTimeMillis())
         }
         val since = if (phase == MonitorPhase.MONITORING || phase == MonitorPhase.DEGRADED) state.runningSince else null
-        return Content(phase, title, text, since, phase == MonitorPhase.PAUSED)
+        return Content(phase, PhaseWords.title(res, phase), text, since)
+    }
+
+    /** "四川地震局断开，第 2 次重连；其余 2 路仍在工作". */
+    private fun reconnectingText(state: MonitorState, sep: String): String {
+        val res = context.resources
+        val down = state.sources.filter { it.link != LinkState.CONNECTED && it.link != LinkState.POLLING }
+        val working = state.sources.size - down.size
+        val attempt = state.sources.maxOfOrNull { it.reconnectAttempt } ?: 0
+        val names = down.joinToString(sep) { it.source.label }
+        return when {
+            down.isEmpty() || attempt <= 0 -> res.getString(R.string.ui_state_retry_sub_generic)
+            working > 0 -> res.getString(R.string.rds_ntf_retry, names, attempt, working)
+            else -> res.getString(R.string.rds_ntf_retry_alone, names, attempt)
+        }
+    }
+
+    /** "缺少全屏通知权限，锁屏时可能弹不出预警" — what the missing permission costs. */
+    private fun limitedText(missing: Set<DeliveryRequirement>): String {
+        val res = context.resources
+        val required = missing.filter { it.required }.sortedBy { it.ordinal }
+        val single = required.singleOrNull() ?: missing.singleOrNull()
+        return when {
+            required.size > 1 -> res.getString(R.string.svc_notif_limited, PhaseWords.requirementList(res, required))
+            single == DeliveryRequirement.NOTIFICATIONS -> res.getString(R.string.rds_ntf_limited_notifications)
+            single == DeliveryRequirement.OVERLAY -> res.getString(R.string.rds_ntf_limited_overlay)
+            single == DeliveryRequirement.FULL_SCREEN_INTENT -> res.getString(R.string.rds_ntf_limited_full_screen)
+            single != null -> res.getString(R.string.svc_notif_limited, PhaseWords.requirementShort(res, single))
+            else -> res.getString(R.string.ui_state_limited_sub_generic)
+        }
     }
 
     private fun build(content: Content): Notification {
         val builder = NotificationCompat.Builder(context, AppNotifications.CHANNEL_MONITOR)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(PhaseWords.icon(content.phase))
             .setContentTitle(content.title)
             .setContentText(content.text)
-            .setColor(colorOf(content.phase))
+            .setColor(PhaseWords.color(content.phase))
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -127,13 +140,25 @@ internal class MonitorNotification(private val context: Context) {
             builder.setWhen(content.since).setUsesChronometer(true)
         }
         if (content.text.length > SHORT_TEXT) builder.setStyle(NotificationCompat.BigTextStyle().bigText(content.text))
-        if (content.paused) {
-            builder.addAction(
+        when (content.phase) {
+            // Off: the one way back is to switch monitoring on (诊断 has nothing to show).
+            MonitorPhase.OFF -> {
+                builder.addAction(
+                    R.drawable.ic_rds_power, context.getString(R.string.rds_action_turn_on),
+                    AppNotifications.startServiceIntent(context, REQUEST_START, StartOrigin.NOTIFICATION),
+                )
+                return builder.build()
+            }
+            MonitorPhase.PAUSED -> builder.addAction(
                 R.drawable.ic_svc_play, context.getString(R.string.svc_action_resume),
                 AppNotifications.serviceCommand(context, REQUEST_RESUME, EewMonitorService.commandIntent(context, EewMonitorService.ACTION_RESUME)),
             )
-        } else if (content.phase != MonitorPhase.OFF) {
-            builder.addAction(
+            // Pausing does not fix a missing permission: the action leads to 送达检查 instead.
+            MonitorPhase.LIMITED -> builder.addAction(
+                R.drawable.ic_rds_grant, context.getString(R.string.rds_action_grant),
+                AppNotifications.openSettingsPage(context, AppNotifications.PAGE_MONITOR),
+            )
+            else -> builder.addAction(
                 R.drawable.ic_svc_pause, context.getString(R.string.svc_action_pause_hour),
                 AppNotifications.serviceCommand(
                     context, REQUEST_PAUSE,
@@ -149,42 +174,12 @@ internal class MonitorNotification(private val context: Context) {
         return builder.build()
     }
 
-    private fun missingLabels(missing: Set<DeliveryRequirement>): String =
-        missing.filter { it.required }.joinToString(context.getString(R.string.svc_list_separator)) { requirementLabel(context, it) }
-
-    private fun clock(time: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(time))
-
-    private fun colorOf(phase: MonitorPhase): Int = when (phase) {
-        MonitorPhase.MONITORING -> COLOR_OK
-        MonitorPhase.RECONNECTING, MonitorPhase.DEGRADED, MonitorPhase.PAUSED -> COLOR_WARN
-        MonitorPhase.LIMITED -> COLOR_ERROR
-        MonitorPhase.CONNECTING -> COLOR_PRIMARY
-        MonitorPhase.OFF -> COLOR_OFF
-    }
-
     companion object {
         private const val MIN_INTERVAL_MS = 2_000L
         private const val SHORT_TEXT = 40
         private const val REQUEST_PAUSE = 301
         private const val REQUEST_RESUME = 302
+        private const val REQUEST_START = 303
         const val PAUSE_HOUR_MS = 3_600_000L
-        private val COLOR_OK = Color.rgb(0x2E, 0x7D, 0x32)
-        private val COLOR_WARN = Color.rgb(0xEF, 0x6C, 0x00)
-        private val COLOR_ERROR = Color.rgb(0xC6, 0x28, 0x28)
-        private val COLOR_PRIMARY = Color.rgb(0x15, 0x65, 0xC0)
-        private val COLOR_OFF = Color.rgb(0x75, 0x75, 0x75)
-
-        /** Short name of a delivery requirement (通知权限, 悬浮窗 …). */
-        fun requirementLabel(context: Context, requirement: DeliveryRequirement): String = context.getString(
-            when (requirement) {
-                DeliveryRequirement.NOTIFICATIONS -> R.string.svc_req_notifications
-                DeliveryRequirement.OVERLAY -> R.string.svc_req_overlay
-                DeliveryRequirement.FULL_SCREEN_INTENT -> R.string.svc_req_full_screen
-                DeliveryRequirement.LOCATION -> R.string.svc_req_location
-                DeliveryRequirement.BATTERY_OPTIMIZATION -> R.string.svc_req_battery
-                DeliveryRequirement.DND_ACCESS -> R.string.svc_req_dnd
-                DeliveryRequirement.AUTO_START -> R.string.svc_req_auto_start
-            }
-        )
     }
 }
