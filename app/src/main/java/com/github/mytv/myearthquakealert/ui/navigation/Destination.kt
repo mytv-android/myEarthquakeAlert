@@ -18,5 +18,12 @@ enum class Destination(val route: String) {
         const val EXTRA_PAGE = "com.github.mytv.myearthquakealert.SETTINGS_PAGE"
 
         fun fromRoute(route: String?): Destination? = entries.firstOrNull { it.route == route }
+
+        /**
+         * What the bottom bar / rail / TV tabs list (redesign: navigation holds destinations
+         * only, 4 → 3). [DIAGNOSTICS] stays routable — health row, 设置 › 工具 and the 诊断
+         * notification action open it as a sub-page with a back arrow.
+         */
+        val primary: List<Destination> = listOf(OVERVIEW, QUAKES, SETTINGS)
     }
 }

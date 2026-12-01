@@ -19,8 +19,10 @@ data class ShellNavigator(
     val searchQuakes: () -> Unit = {},
     /** Opens 设置 on a sub-page ("update" = 关于与更新). */
     val openSettingsPage: (String) -> Unit = {},
-    /** 切换布局 for this session. */
+    /** 切换布局 for this session: the one layout sheet shared by the menu, the rail, the TV Menu key and 设置. */
     val chooseLayout: () -> Unit = {},
+    /** 模拟演练: the drill sheet (scenario picker), shared by the overview menu, the rail button and 设置. */
+    val openDrill: () -> Unit = {},
 )
 
 val LocalShellNavigator = staticCompositionLocalOf { ShellNavigator() }
