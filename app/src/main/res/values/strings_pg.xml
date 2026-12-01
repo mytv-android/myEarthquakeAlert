@@ -2,8 +2,6 @@
 <resources>
     <!-- Common -->
     <string name="pg_back">Back</string>
-    <string name="pg_decrease">Decrease</string>
-    <string name="pg_increase">Increase</string>
     <string name="pg_list_separator">", "</string>
 
     <!-- Time and durations -->
@@ -93,13 +91,11 @@
     <!-- Pause -->
     <string name="pg_pause_1h">Pause for 1 hour</string>
     <string name="pg_pause_resumes_at">Resumes at %1$s</string>
-    <string name="pg_pause_morning">Pause until 08:00</string>
     <string name="pg_pause_resumes_in">Resumes in %1$s</string>
     <string name="pg_turn_off_fully">Turn off completely</string>
     <string name="pg_turn_off_fully_desc">Until you turn the switch back on</string>
     <string name="pg_pause_or_off_title">Pause or turn off background monitoring?</string>
     <string name="pg_pause_title">Pause background monitoring</string>
-    <string name="pg_pause_current">Currently paused until %1$s</string>
     <string name="pg_pause_desc">You won\'t receive any earthquake alerts in the meantime, even with the app open.</string>
     <string name="pg_turn_off_confirm">Turn off</string>
     <string name="pg_pause_confirm">Pause</string>
@@ -159,7 +155,6 @@
     <string name="pg_update_github_mirror">GitHub mirror</string>
     <string name="pg_update_github_mirror_auto">Probe every route, use the fastest</string>
     <string name="pg_update_github_mirror_direct">Direct github.com</string>
-    <string name="pg_update_github_mirror_pinned">Prefer %1$s; other routes still follow</string>
 
     <!-- About -->
     <string name="pg_about_update">About &amp; updates</string>
@@ -189,18 +184,10 @@
     <string name="pg_monitor">Background monitoring</string>
     <string name="pg_sources">Data sources</string>
     <string name="pg_pause">Pause</string>
-    <string name="pg_pause_until_short">Until %1$s</string>
-    <string name="pg_not_paused">Not paused</string>
-    <string name="pg_alert_thresholds">Alert thresholds</string>
-    <string name="pg_strong_threshold">Strong-quake threshold</string>
-    <string name="pg_strong_summary">Full screen at local intensity ≥ %1$d</string>
-    <string name="pg_bypass_dnd">Strong quakes bypass Do Not Disturb</string>
-    <string name="pg_bypass_dnd_desc">Alarm sound plays through Do Not Disturb</string>
     <string name="pg_bypass_dnd_needs">Needs Do Not Disturb access, tap to grant</string>
     <string name="pg_tts">Spoken alerts</string>
     <string name="pg_tts_desc">Read out the countdown and intensity</string>
     <string name="pg_back_dismiss">Back key closes the alert</string>
-    <string name="pg_back_dismiss_desc">When off, only the on-screen buttons close it</string>
     <string name="pg_alert_sound">Alert sound</string>
     <string name="pg_alert_sound_preset">Built-in alert tone</string>
     <string name="pg_alert_sound_preset_desc">Four rising notes, once a second, at full volume from the first note</string>
@@ -225,13 +212,8 @@
     <string name="pg_export_desc">Log, metrics and self-test results</string>
     <string name="pg_update_badge">New</string>
     <string name="pg_about_version_new">%1$s · %2$s available</string>
-    <string name="pg_about_version_current">Version %1$s</string>
     <string name="pg_about_licenses_desc">Data sources, licences and acknowledgements</string>
     <string name="pg_boot_last_auto">Started automatically %1$d s after the last boot</string>
-    <string name="pg_mag_any">Any magnitude</string>
-    <string name="pg_mag_min">Magnitude ≥ %1$s</string>
-    <string name="pg_int_any">Any intensity</string>
-    <string name="pg_int_min">Local intensity ≥ %1$d</string>
 
     <!-- 界面布局 -->
     <string name="pg_layout_auto">Automatic (recommended)</string>
@@ -275,10 +257,6 @@
     <string name="pg_layout_session">This session only</string>
     <string name="pg_layout_session_idle">Lasts until you leave the app; also in the overview menu</string>
     <string name="pg_layout_session_active">Now: %1$s · reverts when you leave the app</string>
-    <string name="pg_layout_session_title">Switch layout for this session</string>
-    <string name="pg_layout_session_desc">Lasts until you leave the app, then the layout from settings returns.</string>
-    <string name="pg_layout_session_none">No temporary layout</string>
-    <string name="pg_layout_session_none_desc">Use the layout from settings</string>
     <string name="pg_layout_reset">Reset to default</string>
     <string name="pg_layout_reset_desc">Automatic layout and default foldable options</string>
     <string name="pg_layout_alert_note">The alert screen ignores this setting and always uses the device\'s real size.</string>
@@ -343,18 +321,8 @@
     <string name="pg_link_disconnected">Disconnected</string>
     <string name="pg_value_any">Any</string>
     <string name="pg_value_intensity">%1$d</string>
-    <string name="pg_group_remind">Reminder</string>
-    <string name="pg_group_strong">Strong quakes</string>
     <string name="pg_group_sound">Sound and controls</string>
-    <string name="pg_min_mag_desc">Quakes below this magnitude don\'t alert</string>
-    <string name="pg_min_int_title">Minimum local intensity</string>
-    <string name="pg_min_int_desc">Below this estimated local intensity, quakes are only recorded</string>
-    <string name="pg_strong_title">Strong alert intensity</string>
-    <string name="pg_strong_desc">Takes over the screen and sounds the alarm</string>
     <string name="pg_csis_scale">China Seismic Intensity Scale (CSIS)</string>
-    <string name="pg_scale_remind">Remind at ≥ %1$d</string>
-    <string name="pg_scale_strong">Full screen at ≥ %1$d</string>
-    <string name="pg_alert_tiers_note">Above the reminder thresholds: floating card and chime. At the strong alert intensity: full screen, alarm and vibration. Otherwise the quake is only recorded in the list.</string>
 
     <!-- 开启检查 -->
     <string name="pg_start_check_title">Turn on background monitoring</string>
@@ -371,9 +339,7 @@
     <string name="pg_direct_boot">Works before first unlock</string>
     <string name="pg_direct_boot_desc">Alerts even before you unlock after a reboot</string>
     <string name="pg_autostart_perm">System auto-start permission</string>
-    <string name="pg_autostart_restricted">%1$s · may block auto-start, tap to allow</string>
     <string name="pg_autostart_ok">No vendor auto-start restriction found</string>
-    <string name="pg_monitor_note">Detection runs in the background service; the app only shows its status. Closing the app or swiping it away doesn\'t stop detection, and when monitoring is off, opening the app doesn\'t detect either.</string>
     <string name="pg_monitor_off_note">Detection runs in the background service, whether or not the app is open. Once on, alerts arrive about 1 s after a report is published, and monitoring resumes after a reboot.</string>
     <string name="pg_group_delivery">Delivery check</string>
     <string name="pg_delivery_pending">%1$d to fix</string>
@@ -420,14 +386,11 @@
     <string name="pg_boot_case_paused_off_desc">Same as monitoring on with start on boot off: nothing starts, a notification is shown.</string>
     <string name="pg_boot_case_off">Monitoring off</string>
     <string name="pg_boot_case_off_desc">Nothing starts and nothing is shown.</string>
-    <string name="pg_group_direct_boot">Before first unlock</string>
-    <string name="pg_direct_boot_long">The boot receiver and the service are Direct Boot aware. Both switches, the pause end and the last location live in device-protected storage, so monitoring starts before you unlock.</string>
     <string name="pg_group_system_limits">System limits</string>
     <string name="pg_watchdog_note">The watchdog checks the service every 15 minutes and only restarts it if it ran during this boot, so turning off Start on boot can\'t be bypassed by the watchdog.</string>
     <string name="pg_update_resume_note">After an in-app update installs, monitoring resumes right away. That isn\'t a boot, so Start on boot doesn\'t apply.</string>
 
     <!-- 诊断 -->
-    <string name="pg_diag_updated">Updated %1$s</string>
     <string name="pg_diag_title_connecting">Connecting</string>
     <string name="pg_diag_title_reconnecting">Reconnecting</string>
     <string name="pg_diag_title_degraded">Running on the fallback channel</string>
@@ -439,12 +402,10 @@
     <string name="pg_diag_longest">Longest outage %1$s</string>
     <string name="pg_diag_history">History below</string>
     <string name="pg_diag_paused_until">Resumes at %1$s · history below</string>
-    <string name="pg_diag_since">Since %1$s</string>
     <string name="pg_diag_running">Running for %1$s</string>
     <string name="pg_diag_origin">Started by: %1$s</string>
     <string name="pg_now">Now</string>
     <string name="pg_diag_pipeline">Data pipeline</string>
-    <string name="pg_diag_end_to_end">End to end %1$s s</string>
     <string name="pg_pipe_source">Source</string>
     <string name="pg_pipe_link">Link</string>
     <string name="pg_pipe_link_value">%1$d / %2$d</string>
@@ -471,7 +432,6 @@
     <string name="pg_metric_heartbeat">Heartbeat</string>
     <string name="pg_metric_heartbeat_expect">Expected ≤ 60 s</string>
     <string name="pg_metric_latency">Report latency</string>
-    <string name="pg_metric_latency_p95">Latency p95</string>
     <string name="pg_unit_s_p50">s p50</string>
     <string name="pg_metric_latency_detail">p95 %1$s s · %2$d today</string>
     <string name="pg_metric_reports_today">%1$d reports today</string>
@@ -505,14 +465,11 @@
     <string name="pg_selftest_warn">%1$d warnings</string>
     <string name="pg_selftest_fail">%1$d failed</string>
     <string name="pg_comma">", "</string>
-    <string name="pg_selftest_checking">Checking…</string>
     <string name="pg_selftest_waiting">Waiting</string>
-    <string name="pg_selftest_skipped">Skipped</string>
     <string name="pg_selftest_passed">Passed</string>
     <string name="pg_selftest_failed">Failed</string>
     <string name="pg_selftest_fix">Fix</string>
     <string name="pg_selftest_run">Run self test</string>
-    <string name="pg_selftest_running">Running…</string>
     <string name="pg_step_network">Network</string>
     <string name="pg_step_sources">Source connections</string>
     <string name="pg_step_clock">Clock offset</string>
@@ -521,14 +478,6 @@
     <string name="pg_step_limits">System limits</string>
     <string name="pg_step_pipeline">Parse and evaluate</string>
     <string name="pg_step_presentation">Alert presentation</string>
-    <string name="pg_step_network_desc">api.wolfx.jp reachable, DNS resolves</string>
-    <string name="pg_step_sources_desc">WebSocket handshake, heartbeat and HTTP fallback per source</string>
-    <string name="pg_step_clock_desc">Device clock against ntp.json</string>
-    <string name="pg_step_location_desc">Location source and freshness</string>
-    <string name="pg_step_permissions_desc">Notifications, overlay and full-screen alerts</string>
-    <string name="pg_step_limits_desc">Battery optimization, standby bucket and Data Saver</string>
-    <string name="pg_step_pipeline_desc">A test report goes through parse → evaluate</string>
-    <string name="pg_step_presentation_desc">Alert window and notification channel (silent)</string>
 
     <!-- 事件日志 -->
     <string name="pg_diag_log">Event log</string>

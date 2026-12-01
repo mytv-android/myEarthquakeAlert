@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Earthquake Alert</string>
-    <string name="min_magnitude">Min Magnitude</string>
-    <string name="alert_title">Earthquake Early Warning</string>
-    <string name="connection_connected">Connected</string>
-    <string name="connection_connecting">Connecting</string>
-    <string name="connection_disconnected">Disconnected</string>
     <string name="earthquake_history">Recent Earthquakes</string>
     <string name="overlay_permission_required">Overlay permission is required to show earthquake alerts</string>
     <string name="location_permission_required">Location permission is required for simulation</string>
     <string name="notification_channel_name">Earthquake Monitor</string>
 
     <!-- About Screen -->
-    <string name="about">About</string>
     <string name="app_description">An Android earthquake early warning app based on Jetpack Compose, supporting phones, tablets, and Android TV.</string>
     <string name="check_update">Check for Updates</string>
-    <string name="view_changelog">View Changelog</string>
     <string name="data_sources">Data Sources</string>
     <string name="data_source_eew">Earthquake Early Warning</string>
     <string name="data_source_map">Map Service</string>

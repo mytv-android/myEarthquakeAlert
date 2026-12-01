@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">地震速报</string>
-    <string name="min_magnitude">最低震级</string>
-    <string name="alert_title">紧急地震速报</string>
-    <string name="connection_connected">已连接</string>
-    <string name="connection_connecting">连接中</string>
-    <string name="connection_disconnected">已断开</string>
     <string name="earthquake_history">最近地震</string>
     <string name="overlay_permission_required">需要悬浮窗权限以显示地震预警</string>
     <string name="location_permission_required">需要位置权限才能使用模拟功能</string>
     <string name="notification_channel_name">地震监测</string>
 
     <!-- About Screen -->
-    <string name="about">关于</string>
     <string name="app_description">基于 Jetpack Compose 开发的 Android 地震预警应用，支持手机、平板和 Android TV。</string>
     <string name="check_update">检查更新</string>
-    <string name="view_changelog">查看更新日志</string>
     <string name="data_sources">数据来源</string>
     <string name="data_source_eew">地震预警数据</string>
     <string name="data_source_map">地图服务</string>
