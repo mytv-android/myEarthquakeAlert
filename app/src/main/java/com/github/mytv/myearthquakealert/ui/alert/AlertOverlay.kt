@@ -33,8 +33,9 @@ import com.github.mytv.myearthquakealert.ui.theme.MyEarthQuakeAlertTheme
  * the device — floating card, full screen or TV subtitle bar — and runs the countdown
  * from the origin time (corrected by the NTP offset) to the S-wave arrival.
  *
- * 静音 calls [ActiveAlertHolder.mute]; 我已安全 and 关闭 call [onDismiss]; Back dismisses
- * only when [allowBackDismiss] (it is consumed either way where a back dispatcher exists).
+ * 静音 calls [ActiveAlertHolder.mute]; 我已安全 and 关闭 (OK on TV) call [onDismiss]; Back
+ * dismisses only when [allowBackDismiss] (it is consumed either way where a back dispatcher
+ * exists).
  *
  * @param wideLayout the host window is wide (landscape overlay); a STRONG alert then takes
  *   over the full screen, otherwise it is shown as the card.
@@ -42,7 +43,7 @@ import com.github.mytv.myearthquakealert.ui.theme.MyEarthQuakeAlertTheme
  * @param layout device layout (posture, hinge, TV); defaults to [LocalResolvedLayout]
  *   with TV detection, for hosts without the app shell (the overlay service).
  * @param tabletopSplit 设置 › 桌面姿态分屏: split at a horizontal hinge in tabletop posture.
- * @param onOpenDetails 详情 / 查看详情; opens the app when null.
+ * @param onOpenDetails 查看 / 查看详情; opens the app when null.
  */
 @Composable
 fun AlertOverlay(
@@ -82,14 +83,12 @@ fun AlertOverlay(
         AlertPresentation.CARD -> {
             val focus = remember { FocusRequester() }
             val wantsFocus = resolved.isTelevision || !resolved.isTouch
+            // KINDS.float: 静音 · 关闭 · 查看 on every tier (静音 also stops the speech).
             AlertCard(
                 alert = alertData,
                 timeline = timeline,
                 muted = muted,
-                showMute = tier == AlertTier.STRONG,
-                mapStyle = mapStyle,
-                intenseThreshold = intenseThreshold,
-                onSafe = onDismiss,
+                showMute = true,
                 onClose = onDismiss,
                 onDetails = openDetails,
                 onMute = onMute,
@@ -114,6 +113,7 @@ fun AlertOverlay(
                 onDismiss()
             },
             modifier = modifier,
+            allowBackDismiss = allowBackDismiss,
         )
         AlertPresentation.TV_TICKER -> AlertTicker(
             alert = alertData,
@@ -129,7 +129,12 @@ fun AlertOverlay(
 
 // ---------------------------------------------------------------- previews
 
-private fun previewAlert(tier: AlertTier, elapsedSeconds: Double, final: Boolean = false): AlertData {
+private fun previewAlert(
+    tier: AlertTier,
+    elapsedSeconds: Double,
+    final: Boolean = false,
+    drill: Boolean = true,
+): AlertData {
     val depth = 17.0
     val distance = 110.0
     val p = SeismicCalculator.calcWaveArrival(depth, distance)
@@ -156,21 +161,35 @@ private fun previewAlert(tier: AlertTier, elapsedSeconds: Double, final: Boolean
         sWaveSeconds = p.sWaveSeconds,
         localCsis = SeismicCalculator.calcLocalIntensity(6.1, depth, distance),
         distanceKm = distance,
-        isSimulation = true,
+        isSimulation = drill,
         tier = tier,
         presentedAt = presentedAt,
     )
 }
 
-@Preview(name = "Full screen · phone", widthDp = 412, heightDp = 892)
+private val PreviewTv = ResolvedLayout(kind = LayoutKind.TV, autoKind = LayoutKind.TV, isTelevision = true, isTouch = false)
+
+@Preview(name = "Full screen · phone", widthDp = 380, heightDp = 820)
 @Composable
 private fun AlertPhonePreview() {
     MyEarthQuakeAlertTheme(darkTheme = true) {
-        AlertOverlay(previewAlert(AlertTier.STRONG, 8.0), onDismiss = {}, presentation = AlertPresentation.FULL_SCREEN)
+        AlertOverlay(previewAlert(AlertTier.STRONG, 3.0), onDismiss = {}, presentation = AlertPresentation.FULL_SCREEN)
     }
 }
 
-@Preview(name = "Full screen · arrived", widthDp = 412, heightDp = 892)
+@Preview(name = "Full screen · P wave arrived, final", widthDp = 360, heightDp = 720)
+@Composable
+private fun AlertPWavePreview() {
+    MyEarthQuakeAlertTheme(darkTheme = true) {
+        AlertOverlay(
+            previewAlert(AlertTier.STRONG, 20.0, final = true, drill = false),
+            onDismiss = {},
+            presentation = AlertPresentation.FULL_SCREEN,
+        )
+    }
+}
+
+@Preview(name = "Full screen · arrived", widthDp = 380, heightDp = 820)
 @Composable
 private fun AlertArrivedPreview() {
     MyEarthQuakeAlertTheme(darkTheme = true) {
@@ -178,7 +197,7 @@ private fun AlertArrivedPreview() {
     }
 }
 
-@Preview(name = "Full screen · summary", widthDp = 412, heightDp = 892)
+@Preview(name = "Full screen · summary", widthDp = 380, heightDp = 820)
 @Composable
 private fun AlertSummaryPreview() {
     MyEarthQuakeAlertTheme(darkTheme = true) {
@@ -199,7 +218,15 @@ private fun AlertWidePreview() {
     }
 }
 
-@Preview(name = "Full screen · tabletop", widthDp = 720, heightDp = 640)
+@Preview(name = "Full screen · landscape phone", widthDp = 892, heightDp = 412)
+@Composable
+private fun AlertLandscapePreview() {
+    MyEarthQuakeAlertTheme(darkTheme = true) {
+        AlertOverlay(previewAlert(AlertTier.STRONG, 8.0), onDismiss = {}, presentation = AlertPresentation.FULL_SCREEN)
+    }
+}
+
+@Preview(name = "Full screen · tabletop", widthDp = 724, heightDp = 864)
 @Composable
 private fun AlertTabletopPreview() {
     MyEarthQuakeAlertTheme(darkTheme = true) {
@@ -207,17 +234,40 @@ private fun AlertTabletopPreview() {
             previewAlert(AlertTier.STRONG, 8.0),
             onDismiss = {},
             presentation = AlertPresentation.FULL_SCREEN,
-            layout = ResolvedLayout(kind = LayoutKind.MEDIUM, posture = Posture.TABLETOP, widthDp = 720, heightDp = 640),
+            layout = ResolvedLayout(kind = LayoutKind.MEDIUM, posture = Posture.TABLETOP, widthDp = 724, heightDp = 864),
         )
     }
 }
 
-@Preview(name = "Card", widthDp = 412, heightDp = 420)
+@Preview(name = "Full screen · TV", widthDp = 960, heightDp = 540)
+@Composable
+private fun AlertTvPreview() {
+    MyEarthQuakeAlertTheme(darkTheme = true) {
+        AlertOverlay(
+            previewAlert(AlertTier.STRONG, 8.0),
+            onDismiss = {},
+            presentation = AlertPresentation.FULL_SCREEN,
+            layout = PreviewTv,
+        )
+    }
+}
+
+@Preview(name = "Card", widthDp = 380, heightDp = 240)
 @Composable
 private fun AlertCardPreview() {
     MyEarthQuakeAlertTheme(darkTheme = true) {
-        Box(Modifier.padding(12.dp)) {
+        Box(Modifier.padding(10.dp)) {
             AlertOverlay(previewAlert(AlertTier.REMIND, 6.0), onDismiss = {}, wideLayout = false)
+        }
+    }
+}
+
+@Preview(name = "Card · arrived", widthDp = 380, heightDp = 240)
+@Composable
+private fun AlertCardArrivedPreview() {
+    MyEarthQuakeAlertTheme(darkTheme = true) {
+        Box(Modifier.padding(10.dp)) {
+            AlertOverlay(previewAlert(AlertTier.REMIND, 40.0, drill = false), onDismiss = {}, wideLayout = false)
         }
     }
 }
@@ -230,8 +280,9 @@ private fun AlertTickerPreview() {
             AlertOverlay(
                 previewAlert(AlertTier.REMIND, 6.0),
                 onDismiss = {},
+                allowBackDismiss = false,
                 presentation = AlertPresentation.TV_TICKER,
-                layout = ResolvedLayout(kind = LayoutKind.TV, autoKind = LayoutKind.TV, isTelevision = true, isTouch = false),
+                layout = PreviewTv,
             )
         }
     }

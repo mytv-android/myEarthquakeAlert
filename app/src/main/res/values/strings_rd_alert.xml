@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 预警界面（重设计） -->
+    <string name="rd_alert_cd_label">seconds to the S wave</string>
+    <string name="rd_alert_local_intensity">Local intensity (est.)</string>
+    <string name="rd_alert_sum_lead">Warned %1$d s ahead</string>
+    <string name="rd_alert_sum_late">The waves arrived before the alert</string>
+    <string name="rd_alert_tv_ok_close">Press OK to close</string>
+    <string name="rd_alert_tv_cd_label">s to arrival</string>
+    <string name="rd_alert_fact_intensity_cd">Local intensity (est.) %1$d</string>
+    <string name="rd_alert_fact_distance_cd">%1$s km from the epicenter</string>
+</resources>

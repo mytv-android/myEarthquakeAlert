@@ -1,10 +1,13 @@
 package com.github.mytv.myearthquakealert.ui.alert
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +26,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,20 +36,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.coerceAtMost
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -51,6 +63,7 @@ import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.service.AlertData
 import com.github.mytv.myearthquakealert.ui.adaptive.Posture
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
+import com.github.mytv.myearthquakealert.ui.components.IntensityBadge
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
 import com.github.mytv.myearthquakealert.ui.settings.components.rememberFormats
 import kotlin.math.min
@@ -58,21 +71,34 @@ import kotlin.math.min
 /** Callbacks and state shared by every full-screen arrangement. */
 internal class AlertActions(
     val muted: Boolean,
+    /** 返回键关闭预警: decides the TV hint (按 OK 或返回键关闭 / 按 OK 关闭). */
+    val allowBack: Boolean,
     val onSafe: () -> Unit,
     val onMute: () -> Unit,
     val onClose: () -> Unit,
     val onDetails: () -> Unit,
-    /** Set on TV and keyboard devices: 我已安全 takes the initial focus. */
+    /** Set on TV and keyboard devices: 我已安全 (on TV the whole countdown side) takes the initial focus. */
     val focus: FocusRequester?,
 )
 
+private enum class FullScreenArrangement { SUMMARY, TV, TABLETOP, HINGE, WIDE, PHONE }
+
+/** Size of 我已安全 and the secondary buttons (prototype `.a-safe`, `.a-row button`). */
+private val SafeHeight = 58.dp
+private val RowHeight = 52.dp
+
+/** Readable white text over the map (tabletop posture). */
+private val MapTextShadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), blurRadius = 10f)
+
 /**
- * Full-screen alert (STRONG tier, lock screen, AlertActivity and wide overlay windows).
- * Arrangement follows the device: phone portrait (prototype scrAlertPhone), wide and
- * dual-screen (scrDuo: map on one side, countdown and actions on the other, split at a
- * vertical hinge), tabletop (scrTabletop: map and countdown above a horizontal hinge,
- * big buttons below) and TV (wide with large type and D-pad focus). Sixty seconds after
- * the S wave arrived it turns into the summary card.
+ * Full-screen alert (STRONG tier, lock screen, AlertActivity and wide overlay windows),
+ * fixed dark palette (redesign 预警). One large condensed countdown, local intensity and
+ * distance side by side, 我已安全 as the single primary action. Arrangement follows the
+ * device: phone portrait (KINDS.alert), landscape / tablet (KINDS.wide), a vertical hinge
+ * in book posture or on a dual screen (KINDS.foldbook / dual: map | countdown at the hinge),
+ * tabletop (KINDS.foldtable: red header strip, map and countdown above the hinge, 72dp
+ * buttons below) and TV (KINDS.tvstrong: OK closes). Sixty seconds after the S wave
+ * arrived it turns into the summary (KINDS.alertsum).
  */
 @Composable
 internal fun AlertFullScreen(
@@ -88,102 +114,94 @@ internal fun AlertFullScreen(
     onClose: () -> Unit,
     onDetails: () -> Unit,
     modifier: Modifier = Modifier,
+    allowBackDismiss: Boolean = true,
 ) {
     val wantsFocus = layout.isTelevision || !layout.isTouch
     val focus = remember { FocusRequester() }
-    val actions = AlertActions(muted, onSafe, onMute, onClose, onDetails, if (wantsFocus) focus else null)
-    val summary = timeline.summaryDue
-    val tabletop = layout.posture == Posture.TABLETOP && tabletopSplit && !layout.hingeIsVertical
+    val actions = AlertActions(muted, allowBackDismiss, onSafe, onMute, onClose, onDetails, if (wantsFocus) focus else null)
+    val title = stringResource(R.string.pg_alert_card_title)
 
-    Box(
+    BoxWithConstraints(
         modifier
             .fillMaxSize()
-            .background(AlertColors.Deep),
+            .background(AlertColors.Deep)
+            .semantics { paneTitle = title },
     ) {
-        when {
-            summary -> AlertSummary(alert, timeline, actions, layout.isTelevision)
-            tabletop -> TabletopAlert(alert, timeline, actions, mapStyle, intenseThreshold, layout)
-            else -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                val verticalHinge = layout.hingeBounds != null && layout.hingeIsVertical
-                if (layout.isTelevision || verticalHinge || maxWidth > maxHeight) {
-                    WideAlert(alert, timeline, actions, mapStyle, intenseThreshold, layout)
-                } else {
-                    PhoneAlert(alert, timeline, actions, mapStyle, intenseThreshold, maxHeight)
-                }
-            }
+        val arrangement = when {
+            timeline.summaryDue -> FullScreenArrangement.SUMMARY
+            layout.isTelevision -> FullScreenArrangement.TV
+            layout.posture == Posture.TABLETOP && tabletopSplit && !layout.hingeIsVertical -> FullScreenArrangement.TABLETOP
+            layout.hingeBounds != null && layout.hingeIsVertical -> FullScreenArrangement.HINGE
+            maxWidth > maxHeight -> FullScreenArrangement.WIDE
+            else -> FullScreenArrangement.PHONE
         }
-    }
-
-    if (wantsFocus) {
-        LaunchedEffect(summary, tabletop) {
-            // 我已安全 exists in every arrangement; it is attached once this composition applies.
-            runCatching { focus.requestFocus() }
+        when (arrangement) {
+            FullScreenArrangement.SUMMARY -> AlertSummary(alert, timeline, actions, layout.isTelevision)
+            FullScreenArrangement.TV -> TvAlert(alert, timeline, actions, mapStyle, intenseThreshold)
+            FullScreenArrangement.TABLETOP -> TabletopAlert(alert, timeline, actions, mapStyle, intenseThreshold, layout)
+            FullScreenArrangement.HINGE -> HingeAlert(alert, timeline, actions, mapStyle, intenseThreshold, layout)
+            FullScreenArrangement.WIDE -> WideAlert(alert, timeline, actions, mapStyle, intenseThreshold)
+            FullScreenArrangement.PHONE -> PhoneAlert(alert, timeline, actions, mapStyle, intenseThreshold)
+        }
+        if (wantsFocus) {
+            LaunchedEffect(arrangement) {
+                // Every arrangement attaches the requester (我已安全, or the TV countdown side).
+                runCatching { focus.requestFocus() }
+            }
         }
     }
 }
 
 // ---------------------------------------------------------------- shared pieces
 
-/** Red head with the tags line and 紧急地震速报 (prototype `.al-head`), drawn under the status bar. */
+/** 我已安全 (58dp, full width) over 静音 · 关闭 in equal halves (prototype `.al-acts`). */
 @Composable
-private fun AlertHead(alert: AlertData, modifier: Modifier = Modifier, scale: Float = 1f) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(AlertColors.Red)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (alert.isSimulation) DrillTag(height = 22.dp * scale, fontSize = 12.sp * scale)
-            Text(
-                sourceReportLabel(alert.event),
-                color = AlertColors.TagText,
-                fontSize = 13.sp * scale,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            stringResource(R.string.alert_title),
-            color = Color.White,
-            fontSize = 31.sp * scale,
-            lineHeight = 36.sp * scale,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 0.06.em,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
-}
-
-/** 我已安全 (flex) · 静音 · 关闭 (prototype `.al-act`). */
-@Composable
-private fun ActionRow(actions: AlertActions, modifier: Modifier = Modifier, height: Dp = 56.dp, fontSize: TextUnit = 16.sp) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun AlertActionStack(actions: AlertActions, modifier: Modifier = Modifier, scale: Float = 1f) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp * scale)) {
         SafeButton(
             onClick = actions.onSafe,
-            modifier = Modifier.weight(1f),
-            height = height,
-            fontSize = fontSize,
+            modifier = Modifier.fillMaxWidth(),
+            height = SafeHeight * scale,
+            fontSize = 17.sp * scale,
             focusRequester = actions.focus,
         )
-        MuteButton(muted = actions.muted, onClick = actions.onMute, size = height)
-        OutlineAlertButton(
-            label = stringResource(R.string.pg_alert_close),
-            onClick = actions.onClose,
-            height = height,
-            fontSize = fontSize,
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp * scale)) {
+            MuteAlertButton(
+                muted = actions.muted,
+                onClick = actions.onMute,
+                modifier = Modifier.weight(1f),
+                height = RowHeight * scale,
+                fontSize = 15.sp * scale,
+            )
+            SoftAlertButton(
+                label = stringResource(R.string.pg_alert_close),
+                onClick = actions.onClose,
+                modifier = Modifier.weight(1f),
+                icon = Icons.Filled.Close,
+                height = RowHeight * scale,
+                fontSize = 15.sp * scale,
+            )
+        }
     }
 }
 
-private fun ringStroke(ring: Dp): Dp = ring * (12f / 206f)
+/**
+ * Ring size for a column that also holds the head, facts and actions: the frame size when
+ * it fits, smaller (down to 156dp) when it does not. [fixed] is everything else in the
+ * column at font scale 1; [textShare] the part of it that grows with the font scale.
+ */
+@Composable
+private fun ringFor(available: Dp, fixed: Dp, textShare: Dp, max: Dp): Dp {
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    return (available - fixed - textShare * (fontScale - 1f)).coerceIn(156.dp, max)
+}
 
 // ---------------------------------------------------------------- phone portrait
 
+/**
+ * KINDS.alert: head, place and parameters, the ring centered, intensity | distance, the
+ * map in whatever height is left, and the actions in the thumb zone.
+ */
 @Composable
 private fun PhoneAlert(
     alert: AlertData,
@@ -191,54 +209,62 @@ private fun PhoneAlert(
     actions: AlertActions,
     mapStyle: EewMapStyle,
     intenseThreshold: Int,
-    height: Dp,
 ) {
-    val ring = when {
-        height < 600.dp -> 150.dp
-        height < 700.dp -> 180.dp
-        else -> 206.dp
-    }
-    Column(Modifier.fillMaxSize()) {
-        AlertHead(alert)
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        // Prototype .al: padding 6 + 16; head 40 + 12 + 31 + 2 + 20; ring margin 18;
+        // facts 18 + 12 + 17 + 6 + 46; actions 14 + 58 + 10 + 52.
+        val fixed = 22.dp + 105.dp + 18.dp + 99.dp + 134.dp
+        val ringMax = if (maxHeight >= 1000.dp && maxWidth >= 480.dp) 280.dp else 228.dp
+        val ring = ringFor(maxHeight, fixed, textShare = 90.dp, max = ringMax)
+        val showMap = maxHeight - fixed - ring >= 16.dp + 72.dp
         Column(
             Modifier
-                .weight(1f)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                CountdownRing(timeline, ring, ringStroke(ring))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    IntensityStat(alert, if (ring < 180.dp) 52.dp else 66.dp)
-                    DistanceStat(alert)
-                }
-            }
-            EpicenterRow(alert, Modifier.fillMaxWidth())
-            AlertMap(
-                alert = alert,
-                timeline = timeline,
-                style = mapStyle,
-                intenseThreshold = intenseThreshold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .heightIn(min = 100.dp),
-            )
-            GuideChips()
-        }
-        ActionRow(
-            actions,
-            Modifier
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
-        )
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 16.dp),
+        ) {
+            AlertTop(alert)
+            AlertPlace(alert)
+            CountdownRing(
+                timeline,
+                ring,
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 18.dp),
+            )
+            AlertFacts(alert, Modifier.padding(top = 18.dp))
+            if (showMap) {
+                AlertMap(
+                    alert = alert,
+                    timeline = timeline,
+                    style = mapStyle,
+                    intenseThreshold = intenseThreshold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 16.dp),
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            AlertActionStack(actions, Modifier.padding(top = 14.dp))
+        }
     }
 }
 
-// ---------------------------------------------------------------- wide, dual screen, TV
+// ---------------------------------------------------------------- landscape / tablet
 
+/**
+ * KINDS.wide: head, facts and map on the left; ring and actions on the right. The frame is
+ * the TV split zoomed 1.3× on a tablet, so sizes scale with the window (0.9 – 1.3).
+ */
 @Composable
 private fun WideAlert(
     alert: AlertData,
@@ -246,87 +272,141 @@ private fun WideAlert(
     actions: AlertActions,
     mapStyle: EewMapStyle,
     intenseThreshold: Int,
-    layout: ResolvedLayout,
 ) {
-    val tv = layout.isTelevision
-    val scale = if (tv) 1.25f else 1f
-    val density = LocalDensity.current
-    val hinge = layout.hingeBounds?.takeIf { layout.hingeIsVertical }
-    Row(Modifier.fillMaxSize()) {
-        // Map side: head + map with the guide chips over it.
-        val mapSide = if (hinge != null) {
-            Modifier.width(with(density) { hinge.left.toDp() })
-        } else {
-            Modifier.weight(1.1f)
-        }
-        Column(mapSide.fillMaxHeight()) {
-            AlertHead(alert, scale = scale)
-            Box(
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        val s = min(maxWidth / 1009.dp, maxHeight / 620.dp).coerceIn(0.9f, 1.3f)
+        Row(
+            Modifier
+                .fillMaxSize()
+                .padding(start = 40.dp * s, end = 40.dp * s, top = 20.dp * s, bottom = 24.dp * s),
+            horizontalArrangement = Arrangement.spacedBy(40.dp * s),
+        ) {
+            Column(
                 Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom))
-                    .padding(16.dp * scale),
+                    .fillMaxHeight(),
             ) {
+                AlertTop(alert, scale = s)
+                AlertPlace(alert, scale = s)
+                AlertFacts(alert, Modifier.padding(top = 18.dp * s), scale = s)
                 AlertMap(
                     alert = alert,
                     timeline = timeline,
                     style = mapStyle,
                     intenseThreshold = intenseThreshold,
-                    modifier = Modifier.fillMaxSize(),
-                    fitPaddingDp = if (tv) 72 else 56,
-                )
-                GuideChips(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(10.dp),
-                    scale = scale,
-                    background = AlertColors.Surface.copy(alpha = 0.92f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 20.dp * s),
+                    shape = RoundedCornerShape(20.dp * s),
+                    legend = true,
+                    fitPaddingDp = 56,
                 )
             }
+            BoxWithConstraints(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val buttons = s.coerceAtLeast(1f)
+                val actionsHeight = (SafeHeight + 10.dp + RowHeight) * buttons + 22.dp * s
+                val ring = (maxHeight - actionsHeight).coerceIn(140.dp, 280.dp * s).coerceAtMost(maxWidth)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CountdownRing(timeline, ring)
+                    AlertActionStack(actions, Modifier.padding(top = 22.dp * s), scale = buttons)
+                }
+            }
         }
-        if (hinge != null) Spacer(Modifier.width(with(density) { hinge.width.toDp() }))
+    }
+}
 
-        // Countdown side.
+// ---------------------------------------------------------------- vertical hinge (book, dual screen)
+
+/**
+ * KINDS.foldbook / KINDS.dual: the map fills the first pane with the head over it; the
+ * second pane holds the ring, facts and actions. The split sits exactly at the hinge.
+ */
+@Composable
+private fun HingeAlert(
+    alert: AlertData,
+    timeline: AlertTimeline,
+    actions: AlertActions,
+    mapStyle: EewMapStyle,
+    intenseThreshold: Int,
+    layout: ResolvedLayout,
+) {
+    val density = LocalDensity.current
+    val hinge = layout.hingeBounds ?: return
+    Row(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .width(with(density) { hinge.left.toDp() })
+                .fillMaxHeight(),
+        ) {
+            AlertMap(
+                alert = alert,
+                timeline = timeline,
+                style = mapStyle,
+                intenseThreshold = intenseThreshold,
+                modifier = Modifier.fillMaxSize(),
+                shape = RectangleShape,
+                legend = true,
+                fitPaddingDp = 64,
+            )
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to AlertColors.Deep.copy(alpha = 0.94f),
+                            0.6f to AlertColors.Deep.copy(alpha = 0.72f),
+                            1f to Color.Transparent,
+                        ),
+                    )
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
+                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 36.dp),
+            ) {
+                AlertTop(alert)
+                AlertPlace(alert)
+            }
+        }
+        Spacer(Modifier.width(with(density) { hinge.width.toDp() }))
         BoxWithConstraints(
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom))
-                .padding(horizontal = 22.dp * scale, vertical = 16.dp),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom)),
         ) {
-            val buttonHeight = if (tv) 64.dp else 56.dp
-            val stacked = maxHeight >= 560.dp
-            val reserved = buttonHeight + 56.dp * scale + 56.dp
-            val ring = if (stacked) {
-                min(250f, min(maxWidth.value * 0.8f, maxHeight.value * 0.45f)).dp
-            } else {
-                min(260f, min(maxWidth.value * 0.5f, (maxHeight - reserved).value)).coerceAtLeast(120f).dp
-            }
+            // Prototype pane: padding 20 + 22; ring margin 18; facts 99; actions 14 + 120.
+            val ring = ringFor(maxHeight, 42.dp + 18.dp + 99.dp + 134.dp, textShare = 30.dp, max = 250.dp)
+                .coerceAtMost(maxWidth - 64.dp)
             Column(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight),
-                verticalArrangement = Arrangement.spacedBy(if (stacked) 18.dp else 14.dp, Alignment.CenterVertically),
+                    .heightIn(min = maxHeight)
+                    .padding(start = 32.dp, end = 32.dp, top = 20.dp, bottom = 22.dp),
             ) {
-                if (stacked) {
-                    CountdownRing(timeline, ring, ringStroke(ring), Modifier.align(Alignment.CenterHorizontally))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IntensityStat(alert, 64.dp * scale, Modifier.weight(1f), scale = scale)
-                        DistanceStat(alert, scale = scale, alignEnd = true)
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        CountdownRing(timeline, ring, ringStroke(ring))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            IntensityStat(alert, (if (ring < 180.dp) 52.dp else 66.dp) * scale, scale = scale)
-                            DistanceStat(alert, scale = scale)
-                        }
-                    }
-                }
-                EpicenterRow(alert, Modifier.fillMaxWidth(), scale = scale)
-                ActionRow(actions, Modifier.fillMaxWidth(), height = buttonHeight, fontSize = 16.sp * scale)
+                CountdownRing(
+                    timeline,
+                    ring,
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 18.dp),
+                )
+                AlertFacts(alert, Modifier.padding(top = 18.dp))
+                Spacer(Modifier.weight(1f))
+                AlertActionStack(actions, Modifier.padding(top = 14.dp))
             }
         }
     }
@@ -334,6 +414,11 @@ private fun WideAlert(
 
 // ---------------------------------------------------------------- tabletop
 
+/**
+ * KINDS.foldtable: above the hinge the red header strip, the map with place and parameters
+ * over it and the 112sp countdown bottom right; below it intensity | distance and the 72dp
+ * buttons (我已安全 twice as wide as 静音 and 关闭).
+ */
 @Composable
 private fun TabletopAlert(
     alert: AlertData,
@@ -345,63 +430,57 @@ private fun TabletopAlert(
 ) {
     val density = LocalDensity.current
     val hinge = layout.hingeBounds?.takeIf { !layout.hingeIsVertical }
-    val level = csisLevel(alert.localCsis)
     Column(Modifier.fillMaxSize()) {
-        // Upper half: map + countdown panel.
         val upper = if (hinge != null) Modifier.height(with(density) { hinge.top.toDp() }) else Modifier.weight(1f)
-        Box(upper.fillMaxWidth()) {
-            Row(Modifier.fillMaxSize()) {
-                AlertMap(
-                    alert = alert,
-                    timeline = timeline,
-                    style = mapStyle,
-                    intenseThreshold = intenseThreshold,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    shape = RectangleShape,
-                    border = null,
-                    legend = false,
-                    fitPaddingDp = 40,
-                )
-                BoxWithConstraints(
-                    Modifier
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
-                        .padding(start = 8.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)
-                        .width(204.dp)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(AlertColors.Deep.copy(alpha = 0.9f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val ring = min(180f, (maxHeight - 24.dp).value).coerceAtLeast(110f).dp
-                    CountdownRing(timeline, ring, ring * (11f / 180f))
-                }
-            }
-            Row(
+        BoxWithConstraints(upper.fillMaxWidth()) {
+            AlertMap(
+                alert = alert,
+                timeline = timeline,
+                style = mapStyle,
+                intenseThreshold = intenseThreshold,
+                modifier = Modifier.fillMaxSize(),
+                shape = RectangleShape,
+                fitPaddingDp = 48,
+            )
+            Box(
                 Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
-                    .padding(start = 16.dp, top = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (alert.isSimulation) DrillTag()
-                Text(
-                    stringResource(R.string.alert_title) + " · " + reportLabel(alert.event),
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.55f)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, AlertColors.Deep.copy(alpha = 0.9f)))),
+            )
+            Column(Modifier.fillMaxWidth()) {
+                // Red header strip (落地清单: 桌面姿态补红色标头).
+                AlertTop(
+                    alert,
+                    Modifier
+                        .background(AlertColors.Red)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(horizontal = 28.dp, vertical = 2.dp),
                     color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(
-                        fontSize = 18.sp,
-                        shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 2f), blurRadius = 8f),
-                    ),
+                    secondary = Color.White.copy(alpha = 0.88f),
+                )
+                AlertPlace(
+                    alert,
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(AlertColors.Deep.copy(alpha = 0.85f), Color.Transparent)))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .padding(start = 28.dp, end = 28.dp, bottom = 32.dp),
+                    shadow = MapTextShadow,
                 )
             }
+            TabletopCountdown(
+                timeline,
+                numberSize = (maxHeight * 0.3f).coerceIn(64.dp, 112.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
+                    .padding(end = 28.dp, bottom = 26.dp),
+            )
         }
         if (hinge != null) Spacer(Modifier.height(with(density) { hinge.height.toDp() }))
 
-        // Lower half: intensity line, big buttons, guide.
         BoxWithConstraints(
             Modifier
                 .weight(1f)
@@ -413,36 +492,151 @@ private fun TabletopAlert(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
-                    .padding(horizontal = 24.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+                    .padding(start = 36.dp, end = 36.dp, top = 28.dp, bottom = 24.dp),
             ) {
+                AlertFacts(alert)
+                Spacer(Modifier.weight(1f))
                 Row(
-                    Modifier.semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    IntensityBurst(level, 60.dp)
-                    Column {
-                        Text(
-                            stringResource(R.string.pg_alert_intensity_distance, level, kmText(alert.distanceKm)),
-                            color = Color.White,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                        val detail = buildList {
-                            add(
-                                listOf(alert.event.hypocenter, magnitudeText(alert.event.magnitude))
-                                    .filter { it.isNotBlank() }
-                                    .joinToString(" ")
-                            )
-                            depthLabel(alert.event)?.let { add(it) }
-                            intensityDescription(level).takeIf { it.isNotBlank() }?.let { add(it) }
-                        }.joinToString(" · ")
-                        Text(detail, color = AlertColors.StatValue, fontSize = 14.sp)
-                    }
+                    SafeButton(
+                        onClick = actions.onSafe,
+                        modifier = Modifier.weight(2f),
+                        height = 72.dp,
+                        fontSize = 19.sp,
+                        focusRequester = actions.focus,
+                    )
+                    MuteAlertButton(actions.muted, actions.onMute, Modifier.weight(1f), height = 72.dp, fontSize = 16.sp)
+                    SoftAlertButton(
+                        label = stringResource(R.string.pg_alert_close),
+                        onClick = actions.onClose,
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Filled.Close,
+                        height = 72.dp,
+                        fontSize = 16.sp,
+                    )
                 }
-                ActionRow(actions, Modifier.fillMaxWidth(), height = 72.dp, fontSize = 19.sp)
-                GuideChips()
+            }
+        }
+    }
+}
+
+/** Right-aligned countdown over the map (prototype foldtable `[data-r=cd]`, 112 / 16). */
+@Composable
+private fun TabletopCountdown(timeline: AlertTimeline, numberSize: Dp, modifier: Modifier = Modifier) {
+    val description = countdownDescription(timeline)
+    val k = numberSize / 112.dp
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = description },
+        horizontalAlignment = Alignment.End,
+    ) {
+        if (timeline.sArrived) {
+            val big = fixedSp(56.dp * k)
+            Text(
+                stringResource(R.string.pg_alert_arrived),
+                color = Color.White,
+                fontSize = big,
+                lineHeight = big * 1.1f,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                style = LocalTextStyle.current.copy(shadow = MapTextShadow),
+            )
+            Text(guideLine(), color = AlertColors.Soft, fontSize = 16.sp, maxLines = 1)
+        } else {
+            Text(
+                timeline.sCountdown.toString(),
+                color = Color.White,
+                style = fixedNumerals(numberSize).copy(letterSpacing = (-0.03).em, shadow = MapTextShadow),
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(stringResource(R.string.rd_alert_cd_label), color = Color.White, fontSize = 16.sp, maxLines = 1)
+            pWaveLine(timeline)?.let {
+                Text(
+                    it,
+                    color = if (timeline.pArrived) AlertColors.Yellow else AlertColors.Muted,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- TV
+
+/**
+ * KINDS.tvstrong: head, facts and map on the left; the 300dp ring and the key hint on the
+ * right. There are no buttons: the countdown side holds focus and OK closes the alert (as
+ * 我已安全); Back closes it when 返回键关闭预警 is on. 已静音 shows next to the report.
+ */
+@Composable
+private fun TvAlert(
+    alert: AlertData,
+    timeline: AlertTimeline,
+    actions: AlertActions,
+    mapStyle: EewMapStyle,
+    intenseThreshold: Int,
+) {
+    // 10-foot type, as EeqTvTypography.
+    val t = 1.12f
+    val hint = stringResource(if (actions.allowBack) R.string.pg_alert_tv_keys_back else R.string.rd_alert_tv_ok_close)
+    Row(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(start = 48.dp, end = 48.dp, top = 34.dp, bottom = 30.dp),
+        horizontalArrangement = Arrangement.spacedBy(40.dp),
+    ) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        ) {
+            AlertTop(alert, scale = t, muted = actions.muted)
+            AlertPlace(alert, scale = t)
+            AlertFacts(alert, Modifier.padding(top = 18.dp), scale = t)
+            AlertMap(
+                alert = alert,
+                timeline = timeline,
+                style = mapStyle,
+                intenseThreshold = intenseThreshold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(top = 20.dp),
+                legend = true,
+                fitPaddingDp = 40,
+            )
+        }
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .optionalFocusRequester(actions.focus)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.pg_alert_safe),
+                    onClick = actions.onSafe,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            val ring = (maxHeight - 60.dp).coerceIn(160.dp, 300.dp).coerceAtMost(maxWidth)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CountdownRing(timeline, ring)
+                Text(
+                    hint,
+                    color = AlertColors.Muted,
+                    fontSize = 15.sp * t,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 18.dp),
+                )
             }
         }
     }
@@ -451,78 +645,142 @@ private fun TabletopAlert(
 // ---------------------------------------------------------------- summary
 
 /**
- * 60 s after the S wave: the summary card with the final parameters and the estimated
- * intensity, 我已安全 and 查看详情.
+ * KINDS.alertsum, 60 s after the S wave: when the waves arrived and how much warning there
+ * was, a card with the local intensity and the parameters as a two-column table, the hint,
+ * then 我已安全 and 查看详情.
  */
 @Composable
 private fun AlertSummary(alert: AlertData, timeline: AlertTimeline, actions: AlertActions, tv: Boolean) {
-    val scale = if (tv) 1.2f else 1f
+    val s = if (tv) 1.12f else 1f
     val formats = rememberFormats()
     val arrival = formats.clockSeconds(timeline.sArrivalAt)
     val lead = timeline.leadSeconds
-    Column(Modifier.fillMaxSize()) {
-        AlertHead(alert, scale = scale)
-        BoxWithConstraints(
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
             Modifier
-                .weight(1f)
+                .widthIn(max = 600.dp)
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 16.dp),
         ) {
+            AlertTop(alert, title = stringResource(R.string.pg_alert_summary_title), scale = s)
+            Text(
+                stringResource(R.string.pg_alert_summary_sub_late, arrival),
+                color = AlertColors.Text,
+                fontSize = 28.sp * s,
+                lineHeight = 36.sp * s,
+                fontWeight = FontWeight.SemiBold,
+                style = tabularStyle(),
+                modifier = Modifier
+                    .padding(top = 18.dp, bottom = 2.dp)
+                    .semantics { heading() },
+            )
+            Text(
+                if (lead > 0) stringResource(R.string.rd_alert_sum_lead, lead) else stringResource(R.string.rd_alert_sum_late),
+                color = AlertColors.Muted,
+                fontSize = 14.5.sp * s,
+                style = tabularStyle(),
+            )
+            SummaryCard(alert, s, Modifier.padding(top = 22.dp))
+            Text(
+                stringResource(R.string.pg_alert_summary_hint),
+                color = AlertColors.Muted,
+                fontSize = 14.sp * s,
+                lineHeight = 23.8.sp * s,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+            Spacer(Modifier.weight(1f))
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 16.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                    .padding(top = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
+                SafeButton(
+                    onClick = actions.onSafe,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = SafeHeight * s,
+                    fontSize = 17.sp * s,
+                    showIcon = true,
+                    focusRequester = actions.focus,
+                )
+                SoftAlertButton(
+                    label = stringResource(R.string.pg_alert_view_details),
+                    onClick = actions.onDetails,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = RowHeight * s,
+                    fontSize = 15.sp * s,
+                )
+            }
+        }
+    }
+}
+
+/** Prototype `.sumcard`: intensity badge + estimate and description, then the `dl` grid. */
+@Composable
+private fun SummaryCard(alert: AlertData, scale: Float, modifier: Modifier = Modifier) {
+    val event = alert.event
+    val level = csisLevel(alert.localCsis)
+    val formats = rememberFormats()
+    val origin = remember(event.originTime, alert.presentedAt) { displayOrigin(alert) }
+    val depth = depthText(event.depth)?.let { stringResource(R.string.pg_alert_km, it) }
+    val rows = listOfNotNull(
+        stringResource(R.string.pg_alert_sum_epicenter) to placeText(event),
+        stringResource(R.string.pg_alert_sum_magnitude) to magnitudeText(event.magnitude),
+        depth?.let { stringResource(R.string.pg_alert_sum_depth) to it },
+        stringResource(R.string.pg_alert_sum_origin) to formats.clockSeconds(origin),
+        stringResource(R.string.pg_alert_sum_distance) to stringResource(R.string.pg_alert_km, kmText(alert.distanceKm)),
+        stringResource(R.string.pg_alert_sum_report) to sourceReportLabel(event),
+    )
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(AlertColors.Panel)
+            .padding(18.dp),
+    ) {
+        Row(
+            Modifier.semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            IntensityBadge(level, size = 46.dp * scale, textStyle = fixedNumerals(28.dp * scale))
+            Column {
+                Text(
+                    stringResource(R.string.pg_alert_intensity_estimate, estimateText(alert.localCsis)),
+                    color = AlertColors.Text,
+                    fontSize = 17.sp * scale,
+                    lineHeight = 24.sp * scale,
+                    fontWeight = FontWeight.SemiBold,
+                    style = tabularStyle(),
+                )
+                val description = intensityDescription(level)
+                if (description.isNotBlank()) {
+                    Text(description, color = AlertColors.Muted, fontSize = 14.sp * scale)
+                }
+            }
+        }
+        Column(
+            Modifier
+                .padding(top = 16.dp)
+                .drawBehind { drawLine(AlertColors.Line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
+        ) {
+            rows.chunked(2).forEach { pair ->
+                Row(
                     Modifier
-                        .widthIn(max = 560.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
                 ) {
-                    Column {
-                        Text(
-                            stringResource(R.string.pg_alert_summary_title),
-                            color = Color.White,
-                            fontSize = 26.sp * scale,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                        Text(
-                            if (lead > 0) {
-                                stringResource(R.string.pg_alert_summary_sub, arrival, lead)
-                            } else {
-                                stringResource(R.string.pg_alert_summary_sub_late, arrival)
-                            },
-                            color = AlertColors.StatKey,
-                            fontSize = 14.sp * scale,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
+                    pair.forEachIndexed { index, (label, value) ->
+                        SummaryCell(label, value, scale, Modifier.weight(1f), end = if (index == 0) 12.dp else 0.dp)
                     }
-                    SummaryCard(alert, lead, scale)
-                    Text(
-                        stringResource(R.string.pg_alert_summary_hint),
-                        color = AlertColors.StatValue,
-                        fontSize = 13.sp * scale,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SafeButton(
-                            onClick = actions.onSafe,
-                            modifier = Modifier.weight(1f),
-                            height = if (tv) 64.dp else 56.dp,
-                            fontSize = 16.sp * scale,
-                            focusRequester = actions.focus,
-                        )
-                        OutlineAlertButton(
-                            label = stringResource(R.string.pg_alert_view_details),
-                            onClick = actions.onDetails,
-                            height = if (tv) 64.dp else 56.dp,
-                            fontSize = 16.sp * scale,
-                        )
-                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -530,72 +788,26 @@ private fun AlertSummary(alert: AlertData, timeline: AlertTimeline, actions: Ale
 }
 
 @Composable
-private fun SummaryCard(alert: AlertData, lead: Int, scale: Float) {
-    val event = alert.event
-    val level = csisLevel(alert.localCsis)
-    val formats = rememberFormats()
+private fun SummaryCell(label: String, value: String, scale: Float, modifier: Modifier = Modifier, end: Dp = 0.dp) {
     Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(AlertColors.Surface)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            Modifier.semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            IntensityBurst(level, 64.dp * scale)
-            Column {
-                Text(
-                    stringResource(R.string.pg_alert_intensity_estimate, estimateText(alert.localCsis)),
-                    color = AlertColors.StatKey,
-                    fontSize = 13.sp * scale,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    intensityDescription(level),
-                    color = Color.White,
-                    fontSize = 19.sp * scale,
-                    fontWeight = FontWeight.Bold,
-                )
+        modifier
+            .fillMaxHeight()
+            .drawBehind {
+                val y = size.height - 0.5.dp.toPx()
+                drawLine(AlertColors.LineSoft, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
             }
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(AlertColors.Line),
-        )
-        if (event.hypocenter.isNotBlank()) SummaryRow(stringResource(R.string.pg_alert_sum_epicenter), event.hypocenter, scale)
-        SummaryRow(stringResource(R.string.pg_alert_sum_magnitude), magnitudeText(event.magnitude), scale)
-        depthText(event.depth)?.let { SummaryRow(stringResource(R.string.pg_alert_sum_depth), stringResource(R.string.pg_alert_km, it), scale) }
-        SummaryRow(stringResource(R.string.pg_alert_sum_origin), formats.clockSeconds(displayOrigin(alert)), scale)
-        SummaryRow(stringResource(R.string.pg_alert_sum_distance), stringResource(R.string.pg_alert_km, kmText(alert.distanceKm)), scale)
-        SummaryRow(stringResource(R.string.pg_alert_sum_report), sourceReportLabel(event), scale)
-        if (lead > 0) SummaryRow(stringResource(R.string.pg_alert_sum_lead), stringResource(R.string.pg_alert_seconds_value, lead), scale)
-    }
-}
-
-@Composable
-private fun SummaryRow(label: String, value: String, scale: Float) {
-    Row(
-        Modifier
-            .fillMaxWidth()
+            .padding(top = 10.dp, bottom = 10.dp, end = end)
             .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(label, color = AlertColors.StatKey, fontSize = 14.sp * scale, fontWeight = FontWeight.SemiBold)
+        Text(label, color = AlertColors.Muted, fontSize = 12.5.sp * scale)
         Text(
             value,
-            color = Color.White,
+            color = AlertColors.Text,
             fontSize = 15.sp * scale,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
+            lineHeight = 21.sp * scale,
+            fontWeight = FontWeight.Medium,
+            style = tabularStyle(),
+            modifier = Modifier.padding(top = 2.dp),
         )
     }
 }

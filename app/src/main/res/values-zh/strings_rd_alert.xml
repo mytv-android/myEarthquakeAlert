@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 预警界面（重设计） -->
+    <string name="rd_alert_cd_label">秒后 S 波到达</string>
+    <string name="rd_alert_local_intensity">本地烈度（估计）</string>
+    <string name="rd_alert_sum_lead">预警提前 %1$d 秒</string>
+    <string name="rd_alert_sum_late">地震波先于预警到达</string>
+    <string name="rd_alert_tv_ok_close">按 OK 关闭</string>
+    <string name="rd_alert_tv_cd_label">秒后到达</string>
+    <string name="rd_alert_fact_intensity_cd">本地烈度（估计）%1$d 度</string>
+    <string name="rd_alert_fact_distance_cd">距震中 %1$s 公里</string>
+</resources>

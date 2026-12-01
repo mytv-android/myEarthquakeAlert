@@ -2,8 +2,11 @@ package com.github.mytv.myearthquakealert.ui.alert
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -12,12 +15,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,27 +31,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,31 +48,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -89,6 +81,7 @@ import com.github.mytv.myearthquakealert.data.model.EewEvent
 import com.github.mytv.myearthquakealert.data.source.EewSource
 import com.github.mytv.myearthquakealert.domain.SeismicCalculator
 import com.github.mytv.myearthquakealert.service.AlertData
+import com.github.mytv.myearthquakealert.ui.components.IntensityBadge
 import com.github.mytv.myearthquakealert.ui.components.rememberAnimationsEnabled
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMap
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMapMode
@@ -97,37 +90,44 @@ import com.github.mytv.myearthquakealert.ui.map.MapPoint
 import com.github.mytv.myearthquakealert.ui.settings.components.rememberFormats
 import com.github.mytv.myearthquakealert.ui.theme.AlertRed
 import com.github.mytv.myearthquakealert.ui.theme.CautionYellow
+import com.github.mytv.myearthquakealert.ui.theme.EeqNumerals
 import com.github.mytv.myearthquakealert.ui.theme.PWaveBlue
 import com.github.mytv.myearthquakealert.ui.theme.SWaveRed
-import com.github.mytv.myearthquakealert.ui.theme.csisColor
-import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Alert palette (prototype tokens --alert, --al-deep, --al-surf, --al-line, --al-yel). */
+/** Alert palette (redesign `.al`, `.fc`, `.tvcap`): fixed dark, independent of the app theme. */
 internal object AlertColors {
+    /** Brand red: the tabletop header strip. */
     val Red = AlertRed
-    val Deep = Color(0xFF1A0A0B)
-    val Surface = Color(0xFF2B1416)
-    val Line = Color(0xFF5A2A2D)
+    /** Page background (#150A0C). */
+    val Deep = Color(0xFF150A0C)
+    /** Floating card (#1C0E10). */
+    val Card = Color(0xFF1C0E10)
+    /** Primary text (#F6EEEE). */
+    val Text = Color(0xFFF6EEEE)
+    /** Report, parameters and labels (#CDB7B9). */
+    val Muted = Color(0xFFCDB7B9)
+    /** Text under the countdown and units (#E9D7D8). */
+    val Soft = Color(0xFFE9D7D8)
+    /** Countdown ring (#FF3B30). */
+    val Ring = Color(0xFFFF3B30)
+    val Track = Color.White.copy(alpha = 0.10f)
+    val Line = Color.White.copy(alpha = 0.12f)
+    val LineSoft = Color.White.copy(alpha = 0.08f)
+    /** Secondary buttons (`.a-row button`, `.fc-a button`). */
+    val Button = Color.White.copy(alpha = 0.10f)
+    /** Summary card (`.sumcard`). */
+    val Panel = Color.White.copy(alpha = 0.06f)
+    /** Text on the white primary button. */
+    val OnWhite = Color(0xFF1A0A0B)
     val Yellow = CautionYellow
-    val OnYellow = Color(0xFF1A1300)
-    val TagText = Color(0xFFFFE3E1)
-    val CountdownLabel = Color(0xFFFFD7D3)
-    val StatKey = Color(0xFFFFC9C4)
-    val StatValue = Color(0xFFF6DCD9)
-    val Soft = Color(0xFFFFE9E7)
-    val CardLabel = Color(0xFFFFD0CB)
-    val CardText = Color(0xFFFFE3E0)
-    val SWaveLight = Color(0xFFFF6B5E)
-    val Track = Color.White.copy(alpha = 0.16f)
-    val LineTrack = Color.White.copy(alpha = 0.2f)
-    val Outline = Color.White.copy(alpha = 0.6f)
-    val DarkText = Color(0xFF1A1C1E)
-    val TvInkSoft = Color(0xFF4B545E)
-    val TvFooter = Color(0xFFD9DDE2)
+    val OnYellow = Color(0xFF1A1400)
+    /** TV subtitle bar (`.tvcap`) and its countdown block. */
+    val TickerBar = Color(0xFFB0000E)
+    val TickerCount = Color(0xFF7A0009)
     val MapPlaceholder = Color(0xFF2A2F36)
 }
 
@@ -138,6 +138,14 @@ internal fun tabularStyle(): TextStyle = LocalTextStyle.current.copy(fontFeature
 /** A text size that ignores the font scale, for numbers drawn inside fixed-size shapes. */
 @Composable
 internal fun fixedSp(size: Dp): TextUnit = with(LocalDensity.current) { size.toSp() }
+
+/** Condensed numerals (redesign 规则 6) that follow the font scale. */
+internal fun numerals(size: TextUnit, weight: FontWeight = FontWeight.Bold): TextStyle =
+    EeqNumerals.countdown.copy(fontSize = size, lineHeight = size, fontWeight = weight)
+
+/** Condensed numerals sized in dp, for numbers inside fixed shapes (ring, badge, card). */
+@Composable
+internal fun fixedNumerals(size: Dp, weight: FontWeight = FontWeight.Bold): TextStyle = numerals(fixedSp(size), weight)
 
 // ---------------------------------------------------------------- texts
 
@@ -178,21 +186,57 @@ internal fun intensityDescription(level: Int): String = stringArrayResource(R.ar
 @Composable
 internal fun depthLabel(event: EewEvent): String? = depthText(event.depth)?.let { stringResource(R.string.pg_alert_depth, it) }
 
-/** "芦山 · M6.0 · 深 17 km · 17:00:08 发震" with the magnitude emphasised. */
+/** The place line: the hypocenter, or the source name when the report has none. */
 @Composable
-internal fun epicenterText(event: EewEvent, originAt: Long?, emphasis: Color = Color.White): AnnotatedString {
+internal fun placeText(event: EewEvent): String = event.hypocenter.ifBlank { sourceLabel(event) }
+
+/** "四川雅安市芦山县 M6.1" (floating card, TV subtitle bar). */
+@Composable
+internal fun placeMagnitudeText(event: EewEvent): String =
+    listOf(event.hypocenter, magnitudeText(event.magnitude)).filter { it.isNotBlank() }.joinToString(" ")
+
+/** "M6.1 · 深 17 km · 17:00:08 发震" (prototype `.al-meta`). */
+@Composable
+internal fun alertMetaText(alert: AlertData): String {
     val formats = rememberFormats()
-    val depth = depthLabel(event)
-    val origin = originAt?.let { stringResource(R.string.pg_alert_origin, formats.clockSeconds(it)) }
-    return buildAnnotatedString {
-        if (event.hypocenter.isNotBlank()) {
-            append(event.hypocenter)
-            append(" · ")
-        }
-        withStyle(SpanStyle(color = emphasis, fontWeight = FontWeight.Bold)) { append(magnitudeText(event.magnitude)) }
-        depth?.let { append(" · "); append(it) }
-        origin?.let { append(" · "); append(it) }
+    val origin = remember(alert.event.originTime, alert.presentedAt) { displayOrigin(alert) }
+    return listOfNotNull(
+        magnitudeText(alert.event.magnitude),
+        depthLabel(alert.event),
+        stringResource(R.string.pg_alert_origin, formats.clockSeconds(origin)),
+    ).joinToString(" · ")
+}
+
+/** "本地烈度 4 度 · 距震中 110 km". */
+@Composable
+internal fun intensityDistanceText(alert: AlertData): String =
+    stringResource(R.string.pg_alert_intensity_distance, csisLevel(alert.localCsis), kmText(alert.distanceKm))
+
+/** 伏地 · 遮挡 · 手抓牢: the cover instruction once the waves have arrived. */
+@Composable
+internal fun guideLine(): String = listOf(
+    stringResource(R.string.pg_guide_drop),
+    stringResource(R.string.pg_guide_cover),
+    stringResource(R.string.pg_guide_hold),
+).joinToString(" · ")
+
+/** "P 波 3 秒后" / "P 波已到达"; null once the S wave arrived. */
+@Composable
+internal fun pWaveLine(timeline: AlertTimeline): String? = when {
+    timeline.sArrived -> null
+    timeline.pArrived -> stringResource(R.string.pg_alert_p_arrived)
+    else -> stringResource(R.string.pg_alert_p_in, timeline.pCountdown)
+}
+
+/** What a screen reader says for the countdown: S wave, then the P-wave state. */
+@Composable
+internal fun countdownDescription(timeline: AlertTimeline): String {
+    val s = if (timeline.sArrived) {
+        stringResource(R.string.pg_alert_arrived_desc)
+    } else {
+        stringResource(R.string.pg_alert_countdown_desc, timeline.sCountdown)
     }
+    return listOfNotNull(s, pWaveLine(timeline)).joinToString(", ")
 }
 
 /** Origin time to show: the parsed report time, or the presentation time for drills. */
@@ -209,315 +253,286 @@ internal fun openAppFromAlert(context: Context) {
     }
 }
 
-// ---------------------------------------------------------------- shapes and badges
+// ---------------------------------------------------------------- head
 
-/** CSIS badge: a soft burst filled with the intensity colour (prototype burst()). */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Yellow 演练 tag (prototype `.drill`). */
 @Composable
-internal fun IntensityBurst(level: Int, size: Dp, modifier: Modifier = Modifier) {
-    val animations = rememberAnimationsEnabled()
-    val target = csisColor(level.toDouble())
-    val color by animateColorAsState(target, animationSpec = if (animations) tween(400) else snap(), label = "burst")
-    val onColor = if (target.luminance() > 0.33f) AlertColors.DarkText else Color.White
-    val textSize = fixedSp(size * 0.5f)
+internal fun DrillTag(modifier: Modifier = Modifier, scale: Float = 1f) {
+    val size = 12.5.sp * scale
     Box(
         modifier
-            .size(size)
-            .clip(MaterialShapes.SoftBurst.toShape())
-            .background(color),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            level.toString(),
-            color = onColor,
-            fontSize = textSize,
-            lineHeight = textSize,
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
-        )
-    }
-}
-
-/** Yellow 演练 tag (prototype `.tag.yel`). */
-@Composable
-internal fun DrillTag(modifier: Modifier = Modifier, height: Dp = 22.dp, fontSize: TextUnit = 12.sp) {
-    Box(
-        modifier
-            .heightIn(min = height)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(6.dp * scale))
             .background(AlertColors.Yellow)
-            .padding(horizontal = 9.dp),
+            .padding(horizontal = 8.dp * scale, vertical = 5.dp * scale),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             stringResource(R.string.pg_alert_drill),
             color = AlertColors.OnYellow,
-            fontSize = fontSize,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.04.em,
+            fontSize = size,
+            lineHeight = size,
+            fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
     }
 }
 
-/** Toggles every half second while [enabled] (CSS `blink 1s steps(2)`); constantly on otherwise. */
+/** 已静音 next to the report where the screen has no 静音 button (TV). */
 @Composable
-internal fun rememberBlink(enabled: Boolean): Boolean {
-    var on by remember { mutableStateOf(true) }
-    LaunchedEffect(enabled) {
-        on = true
-        if (!enabled) return@LaunchedEffect
-        while (true) {
-            delay(500)
-            on = !on
-        }
+private fun MutedTag(scale: Float, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp * scale)) {
+        Icon(
+            Icons.AutoMirrored.Filled.VolumeOff,
+            contentDescription = null,
+            tint = AlertColors.Yellow,
+            modifier = Modifier.size(16.dp * scale),
+        )
+        Text(stringResource(R.string.pg_alert_muted), color = color, fontSize = 13.sp * scale, maxLines = 1)
     }
-    return on
 }
 
-// ---------------------------------------------------------------- countdown
-
-/**
- * S-wave countdown ring (prototype ringSvg): a wavy yellow indicator that depletes from the
- * moment the alert was shown to the S-wave arrival. When the S wave has arrived the track
- * turns light red and blinks, and the centre reads 地震波 / 已到达 / 注意避险.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** 演练 · 地震预警 ………… 第 3 报 · 终报 (prototype `.al-top`, 40dp). */
 @Composable
-internal fun CountdownRing(
-    timeline: AlertTimeline,
-    size: Dp,
-    strokeWidth: Dp,
+internal fun AlertTop(
+    alert: AlertData,
     modifier: Modifier = Modifier,
+    title: String = stringResource(R.string.pg_alert_card_title),
+    scale: Float = 1f,
+    muted: Boolean = false,
+    color: Color = AlertColors.Text,
+    secondary: Color = AlertColors.Muted,
 ) {
-    val animations = rememberAnimationsEnabled()
-    val arrived = timeline.sArrived
-    val blinkOn = rememberBlink(arrived && animations)
-    val density = LocalDensity.current
-    val stroke = remember(strokeWidth, density) { Stroke(width = with(density) { strokeWidth.toPx() }, cap = StrokeCap.Round) }
-    val trackStroke = remember(strokeWidth, density) { Stroke(width = with(density) { strokeWidth.toPx() } * 0.5f, cap = StrokeCap.Round) }
-    val trackColor = when {
-        !arrived -> AlertColors.Track
-        blinkOn -> AlertColors.SWaveLight
-        else -> AlertColors.SWaveLight.copy(alpha = 0.35f)
-    }
-    val description = if (arrived) {
-        stringResource(R.string.pg_alert_arrived_desc)
-    } else {
-        stringResource(R.string.pg_alert_countdown_desc, timeline.sCountdown)
-    }
-    Box(
+    Row(
         modifier
-            .size(size)
-            .clearAndSetSemantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
+            .fillMaxWidth()
+            .heightIn(min = 40.dp * scale),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp * scale),
     ) {
-        CircularWavyProgressIndicator(
-            progress = { timeline.fraction },
-            modifier = Modifier.fillMaxSize(),
-            color = AlertColors.Yellow,
-            trackColor = trackColor,
-            stroke = stroke,
-            trackStroke = trackStroke,
-            gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
-            amplitude = if (animations) WavyProgressIndicatorDefaults.indicatorAmplitude else { _ -> 0f },
-            wavelength = WavyProgressIndicatorDefaults.CircularWavelength,
-            waveSpeed = if (animations) WavyProgressIndicatorDefaults.CircularWavelength else 0.dp,
-        )
-        CountdownTexts(
-            timeline = timeline,
-            numberSize = size * 0.447f,
-            arrivedSize = size * 0.165f,
-            labelSize = (size * 0.063f).coerceAtLeast(11.dp),
-        )
-    }
-}
-
-/** Label, number and P-wave line in the middle of the ring (fixed sizes: the ring does not scale with fonts). */
-@Composable
-private fun CountdownTexts(timeline: AlertTimeline, numberSize: Dp, arrivedSize: Dp, labelSize: Dp) {
-    val arrived = timeline.sArrived
-    val label = fixedSp(labelSize)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (alert.isSimulation) DrillTag(scale = scale)
         Text(
-            stringResource(if (arrived) R.string.pg_alert_waves else R.string.pg_alert_s_arrival),
-            color = AlertColors.CountdownLabel,
-            fontSize = label,
-            lineHeight = label * 1.3f,
+            title,
+            color = color,
+            fontSize = 15.sp * scale,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
-        if (arrived) {
-            val text = fixedSp(arrivedSize)
-            Text(
-                stringResource(R.string.pg_alert_arrived),
-                color = Color.White,
-                fontSize = text,
-                lineHeight = text * 1.2f,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.02.em,
-                maxLines = 1,
-            )
-        } else {
-            CountdownNumber(timeline.sCountdown, numberSize, numberSize * 0.196f, Color.White)
-        }
+        if (muted) MutedTag(scale, secondary)
         Text(
-            when {
-                arrived -> stringResource(R.string.pg_alert_take_cover)
-                timeline.pArrived -> stringResource(R.string.pg_alert_p_arrived)
-                else -> stringResource(R.string.pg_alert_p_in, timeline.pCountdown)
-            },
-            color = AlertColors.CountdownLabel,
-            fontSize = fixedSp(labelSize * 0.92f),
-            fontWeight = if (arrived) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-    }
-}
-
-/** "19秒": tabular digits with a small unit (prototype `.al-num small`). */
-@Composable
-internal fun CountdownNumber(seconds: Int, numberSize: Dp, unitSize: Dp, color: Color, modifier: Modifier = Modifier) {
-    val number = fixedSp(numberSize)
-    val unit = fixedSp(unitSize)
-    val suffix = stringResource(R.string.pg_alert_seconds)
-    Text(
-        buildAnnotatedString {
-            append(seconds.toString())
-            withStyle(SpanStyle(fontSize = unit, fontWeight = FontWeight.Bold, letterSpacing = 0.sp)) {
-                append(' ')
-                append(suffix)
-            }
-        },
-        color = color,
-        fontSize = number,
-        lineHeight = number * 0.98f,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.03).em,
-        style = tabularStyle(),
-        maxLines = 1,
-        modifier = modifier,
-    )
-}
-
-/** Countdown label for the compact surfaces (card, TV ticker). */
-@Composable
-internal fun countdownLabel(timeline: AlertTimeline): String =
-    stringResource(if (timeline.sArrived) R.string.pg_alert_waves else R.string.pg_alert_s_arrival)
-
-/** "P 波已到达" / "P 波 3 秒后" / "注意避险". */
-@Composable
-internal fun pWaveLabel(timeline: AlertTimeline): String = when {
-    timeline.sArrived -> stringResource(R.string.pg_alert_take_cover)
-    timeline.pArrived -> stringResource(R.string.pg_alert_p_arrived)
-    else -> stringResource(R.string.pg_alert_p_in, timeline.pCountdown)
-}
-
-// ---------------------------------------------------------------- side stats
-
-/** Burst + "本地烈度 · 估计 4.1" + description (prototype `.al-stat`). */
-@Composable
-internal fun IntensityStat(alert: AlertData, burstSize: Dp, modifier: Modifier = Modifier, scale: Float = 1f) {
-    val level = csisLevel(alert.localCsis)
-    Column(modifier.semantics(mergeDescendants = true) {}) {
-        IntensityBurst(level, burstSize)
-        Text(
-            stringResource(R.string.pg_alert_intensity_estimate, estimateText(alert.localCsis)),
-            color = AlertColors.StatKey,
-            fontSize = 12.sp * scale,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        Text(intensityDescription(level), color = AlertColors.StatValue, fontSize = 12.sp * scale)
-    }
-}
-
-/** "110 km" + 距震中 (prototype `.al-big`). */
-@Composable
-internal fun DistanceStat(alert: AlertData, modifier: Modifier = Modifier, scale: Float = 1f, alignEnd: Boolean = false) {
-    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
-        Text(
-            buildAnnotatedString {
-                append(kmText(alert.distanceKm))
-                withStyle(SpanStyle(fontSize = 15.sp * scale, fontWeight = FontWeight.Bold)) {
-                    append(' ')
-                    append("km")
-                }
-            },
-            color = Color.White,
-            fontSize = 40.sp * scale,
-            lineHeight = 42.sp * scale,
-            fontWeight = FontWeight.ExtraBold,
+            reportLabel(alert.event),
+            color = secondary,
+            fontSize = 13.sp * scale,
             style = tabularStyle(),
             maxLines = 1,
         )
-        Text(
-            stringResource(R.string.pg_alert_from_epicenter),
-            color = AlertColors.StatKey,
-            fontSize = 12.sp * scale,
-            fontWeight = FontWeight.SemiBold,
-        )
     }
 }
 
-/** Epicenter line on the surface colour (prototype `.al-epi`). */
+/** Place (24sp) and the parameters line under it (prototype `.al-place` + `.al-meta`). */
 @Composable
-internal fun EpicenterRow(alert: AlertData, modifier: Modifier = Modifier, scale: Float = 1f, showOrigin: Boolean = true) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(AlertColors.Surface)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_pg_earthquake),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(20.dp * scale),
+internal fun AlertPlace(
+    alert: AlertData,
+    modifier: Modifier = Modifier,
+    scale: Float = 1f,
+    color: Color = AlertColors.Text,
+    secondary: Color = AlertColors.Muted,
+    shadow: Shadow? = null,
+) {
+    Column(modifier) {
+        Text(
+            placeText(alert.event),
+            color = color,
+            fontSize = 24.sp * scale,
+            lineHeight = 31.sp * scale,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = LocalTextStyle.current.copy(shadow = shadow),
+            modifier = Modifier.padding(top = 12.dp * scale, bottom = 2.dp * scale),
         )
         Text(
-            epicenterText(alert.event, if (showOrigin) remember(alert.event.originTime, alert.presentedAt) { displayOrigin(alert) } else null),
-            color = AlertColors.Soft,
-            fontSize = 13.5.sp * scale,
+            alertMetaText(alert),
+            color = secondary,
+            fontSize = 14.5.sp * scale,
+            lineHeight = 20.sp * scale,
+            style = tabularStyle().copy(shadow = shadow),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** 伏地 · 遮挡 · 手抓牢 · 远离窗户 (prototype `.al-guide`). */
-@OptIn(ExperimentalLayoutApi::class)
+// ---------------------------------------------------------------- countdown
+
+/** Ring opacity: 1 → 0.3 → 1 each second once the waves arrived (CSS `blink 1s ease-in-out`). */
 @Composable
-internal fun GuideChips(modifier: Modifier = Modifier, scale: Float = 1f, background: Color = AlertColors.Surface) {
-    val items = listOf(
-        Icons.Filled.HealthAndSafety to R.string.pg_guide_drop,
-        Icons.Filled.Shield to R.string.pg_guide_cover,
-        Icons.Filled.BackHand to R.string.pg_guide_hold,
-        Icons.Filled.Warning to R.string.pg_guide_windows,
+private fun rememberPulse(enabled: Boolean): State<Float> {
+    if (!enabled) return remember { mutableFloatStateOf(1f) }
+    val transition = rememberInfiniteTransition(label = "ring")
+    return transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(tween(500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "ring-alpha",
     )
-    FlowRow(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+}
+
+/**
+ * S-wave countdown (prototype `.ring`): a red ring that depletes from the moment the alert
+ * was shown to the S-wave arrival around one condensed number (112sp at the 228dp phone
+ * size; every size inside scales with [diameter], since the ring does not follow the font
+ * scale). Under the number: 秒后 S 波到达 and the P-wave state. When the waves arrived the
+ * ring is full and pulses, and the centre reads 已到达 / 伏地 · 遮挡 · 手抓牢.
+ */
+@Composable
+internal fun CountdownRing(timeline: AlertTimeline, diameter: Dp, modifier: Modifier = Modifier) {
+    val animations = rememberAnimationsEnabled()
+    val arrived = timeline.sArrived
+    val pulse = rememberPulse(arrived && animations)
+    val description = countdownDescription(timeline)
+    val fraction = if (arrived) 1f else timeline.fraction
+    Box(
+        modifier
+            .size(diameter)
+            .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        items.forEach { (icon, label) ->
-            Row(
-                Modifier
-                    .heightIn(min = 32.dp * scale)
-                    .clip(RoundedCornerShape(50))
-                    .background(background)
-                    .padding(horizontal = 12.dp * scale),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Icon(icon, contentDescription = null, tint = AlertColors.Soft, modifier = Modifier.size(18.dp * scale))
-                Text(stringResource(label), color = AlertColors.Soft, fontSize = 13.sp * scale, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = size.minDimension * (10f / 240f)
+            val radius = size.minDimension * (110f / 240f)
+            drawCircle(AlertColors.Track, radius, style = Stroke(stroke))
+            if (fraction > 0f) {
+                drawArc(
+                    color = AlertColors.Ring,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    topLeft = center - Offset(radius, radius),
+                    size = Size(radius * 2, radius * 2),
+                    alpha = pulse.value,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                )
+            }
+        }
+        RingCenter(timeline, diameter)
+    }
+}
+
+@Composable
+private fun RingCenter(timeline: AlertTimeline, diameter: Dp) {
+    val k = diameter / 228.dp
+    Column(
+        Modifier.padding(horizontal = diameter * 0.09f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (timeline.sArrived) {
+            val big = fixedSp(44.dp * k)
+            Text(
+                stringResource(R.string.pg_alert_arrived),
+                color = AlertColors.Text,
+                fontSize = big,
+                lineHeight = big * 1.1f,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+            )
+            RingLabel(guideLine(), 15.dp * k, AlertColors.Soft, 4.dp * k)
+        } else {
+            Text(
+                timeline.sCountdown.toString(),
+                color = AlertColors.Text,
+                style = fixedNumerals(112.dp * k).copy(letterSpacing = (-0.03).em),
+                maxLines = 1,
+                softWrap = false,
+            )
+            RingLabel(stringResource(R.string.rd_alert_cd_label), 15.dp * k, AlertColors.Soft, 4.dp * k)
+            pWaveLine(timeline)?.let {
+                RingLabel(it, 13.dp * k, if (timeline.pArrived) AlertColors.Yellow else AlertColors.Muted, 2.dp * k)
             }
         }
     }
+}
+
+@Composable
+private fun RingLabel(text: String, size: Dp, color: Color, top: Dp) {
+    val sp = fixedSp(size.coerceAtLeast(11.dp))
+    Text(
+        text,
+        color = color,
+        fontSize = sp,
+        lineHeight = sp * 1.3f,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = top),
+    )
+}
+
+// ---------------------------------------------------------------- facts
+
+/** 本地烈度（估计）[4] 度 | 距震中 110 km, two columns under a hairline (prototype `.al-facts`). */
+@Composable
+internal fun AlertFacts(alert: AlertData, modifier: Modifier = Modifier, scale: Float = 1f) {
+    val level = csisLevel(alert.localCsis)
+    val km = kmText(alert.distanceKm)
+    val unit = stringResource(R.string.ui_degree)
+    val intensityDescription = stringResource(R.string.rd_alert_fact_intensity_cd, level)
+    val distanceDescription = stringResource(R.string.rd_alert_fact_distance_cd, km)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .drawBehind { drawLine(AlertColors.Line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) },
+    ) {
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(top = 12.dp * scale)
+                .clearAndSetSemantics { contentDescription = intensityDescription },
+        ) {
+            FactLabel(stringResource(R.string.rd_alert_local_intensity), scale)
+            Row(
+                Modifier.padding(top = 6.dp * scale),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp * scale),
+            ) {
+                IntensityBadge(level, size = 46.dp * scale, textStyle = fixedNumerals(28.dp * scale))
+                if (unit.isNotBlank()) Text(unit, color = AlertColors.Soft, fontSize = 15.sp * scale)
+            }
+        }
+        Box(
+            Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(AlertColors.Line),
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = 20.dp * scale, top = 12.dp * scale)
+                .clearAndSetSemantics { contentDescription = distanceDescription },
+        ) {
+            FactLabel(stringResource(R.string.pg_alert_from_epicenter), scale)
+            Row(
+                Modifier
+                    .padding(top = 6.dp * scale)
+                    .heightIn(min = 46.dp * scale),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp * scale),
+            ) {
+                Text(km, color = AlertColors.Text, style = numerals(40.sp * scale, FontWeight.SemiBold), maxLines = 1)
+                Text("km", color = AlertColors.Soft, fontSize = 15.sp * scale)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FactLabel(text: String, scale: Float) {
+    Text(text, color = AlertColors.Muted, fontSize = 13.sp * scale, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 // ---------------------------------------------------------------- map
@@ -533,9 +548,10 @@ internal fun AlertMap(
     style: EewMapStyle,
     intenseThreshold: Int,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
-    border: BorderStroke? = BorderStroke(1.dp, AlertColors.Line),
-    legend: Boolean = true,
+    shape: Shape = RoundedCornerShape(20.dp),
+    border: BorderStroke? = null,
+    legend: Boolean = false,
+    legendAlignment: Alignment = Alignment.BottomStart,
     showAttribution: Boolean = true,
     fitPaddingDp: Int = 48,
 ) {
@@ -574,7 +590,7 @@ internal fun AlertMap(
             )
         }
         if (legend) {
-            MapLegend(zone != null, intenseThreshold, Modifier.align(Alignment.TopStart).padding(8.dp))
+            MapLegend(zone != null, intenseThreshold, Modifier.align(legendAlignment).padding(10.dp))
         }
     }
 }
@@ -622,7 +638,7 @@ private fun MapPreviewPlaceholder(pRadius: Double?, sRadius: Double?, zone: Doub
 
 // ---------------------------------------------------------------- buttons
 
-/** Yellow focus ring for D-pad and keyboard focus on the red and dark alert surfaces. */
+/** Yellow focus ring for D-pad and keyboard focus on the dark alert surfaces. */
 internal fun Modifier.alertFocus(shape: Shape, color: Color = AlertColors.Yellow): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
     this
@@ -630,18 +646,18 @@ internal fun Modifier.alertFocus(shape: Shape, color: Color = AlertColors.Yellow
         .then(if (focused) Modifier.border(3.dp, color, shape) else Modifier)
 }
 
-private fun Modifier.optionalFocusRequester(requester: FocusRequester?): Modifier =
+internal fun Modifier.optionalFocusRequester(requester: FocusRequester?): Modifier =
     if (requester == null) this else focusRequester(requester)
 
-/** 我已安全: white with red text (prototype `.btn.w`). */
+/** White pill, the one primary action of a surface (prototype `.a-safe`, `.fc-a .pri`). */
 @Composable
-internal fun SafeButton(
+internal fun PrimaryAlertButton(
+    label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 56.dp,
-    fontSize: TextUnit = 16.sp,
-    label: Int = R.string.pg_alert_safe,
-    showIcon: Boolean = true,
+    height: Dp = 58.dp,
+    fontSize: TextUnit = 17.sp,
+    icon: ImageVector? = null,
     focusRequester: FocusRequester? = null,
 ) {
     val shape = RoundedCornerShape(50)
@@ -652,62 +668,94 @@ internal fun SafeButton(
             .optionalFocusRequester(focusRequester)
             .alertFocus(shape),
         shape = shape,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AlertColors.Red),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = AlertColors.OnWhite),
+        contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
-        if (showIcon) {
-            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(20.dp))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(stringResource(label), fontSize = fontSize, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** 关闭 / 详情: outlined white (prototype `.btn.wo`). */
+/** 我已安全: 58dp, white, full width wherever it appears. */
 @Composable
-internal fun OutlineAlertButton(
+internal fun SafeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 58.dp,
+    fontSize: TextUnit = 17.sp,
+    showIcon: Boolean = false,
+    focusRequester: FocusRequester? = null,
+) {
+    PrimaryAlertButton(
+        label = stringResource(R.string.pg_alert_safe),
+        onClick = onClick,
+        modifier = modifier,
+        height = height,
+        fontSize = fontSize,
+        icon = if (showIcon) Icons.Filled.Check else null,
+        focusRequester = focusRequester,
+    )
+}
+
+/** Quiet secondary pill on 10 % white (prototype `.a-row button`, `.fc-a button`). */
+@Composable
+internal fun SoftAlertButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 56.dp,
-    fontSize: TextUnit = 16.sp,
+    icon: ImageVector? = null,
+    height: Dp = 52.dp,
+    fontSize: TextUnit = 15.sp,
+    enabled: Boolean = true,
+    iconTint: Color = AlertColors.Text,
     focusRequester: FocusRequester? = null,
 ) {
     val shape = RoundedCornerShape(50)
-    OutlinedButton(
+    Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .heightIn(min = height)
             .optionalFocusRequester(focusRequester)
             .alertFocus(shape),
         shape = shape,
-        border = BorderStroke(1.5.dp, AlertColors.Outline),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-        contentPadding = PaddingValues(horizontal = 22.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = AlertColors.Button,
+            contentColor = AlertColors.Text,
+            disabledContainerColor = AlertColors.Button,
+            disabledContentColor = AlertColors.Soft,
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp),
     ) {
-        Text(label, fontSize = fontSize, fontWeight = FontWeight.SemiBold, maxLines = 1, textAlign = TextAlign.Center)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(label, fontSize = fontSize, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** 静音: stops the alarm sound, vibration and speech; shows 已静音 afterwards. */
+/** 静音, then 已静音 (disabled: the service has stopped the alarm sound, vibration and speech). */
 @Composable
-internal fun MuteButton(muted: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 56.dp) {
-    val description = stringResource(if (muted) R.string.pg_alert_muted else R.string.pg_alert_mute)
-    FilledIconButton(
+internal fun MuteAlertButton(
+    muted: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 52.dp,
+    fontSize: TextUnit = 15.sp,
+    showIcon: Boolean = true,
+) {
+    SoftAlertButton(
+        label = stringResource(if (muted) R.string.pg_alert_muted else R.string.pg_alert_mute),
         onClick = onClick,
+        modifier = modifier,
+        icon = if (showIcon) Icons.AutoMirrored.Filled.VolumeOff else null,
+        height = height,
+        fontSize = fontSize,
         enabled = !muted,
-        modifier = modifier
-            .size(size)
-            .alertFocus(CircleShape)
-            .semantics { contentDescription = description },
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = AlertColors.Surface,
-            contentColor = Color.White,
-            disabledContainerColor = AlertColors.Surface,
-            disabledContentColor = AlertColors.Yellow,
-        ),
-    ) {
-        Icon(Icons.AutoMirrored.Filled.VolumeOff, contentDescription = null, modifier = Modifier.size(size * 0.43f))
-    }
+        iconTint = if (muted) AlertColors.Yellow else AlertColors.Text,
+    )
 }
