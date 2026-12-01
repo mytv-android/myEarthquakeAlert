@@ -23,9 +23,11 @@ import com.github.mytv.myearthquakealert.wear.presentation.PhaseText
 import com.github.mytv.myearthquakealert.wear.ui.MainActivity
 
 /**
- * Watch-face complication: SHORT_TEXT (state + latest magnitude), RANGED_VALUE (latest
- * magnitude on a 0–9 arc) and MONOCHROMATIC_IMAGE (the phase icon). During an alert all
- * three show the alert and open the countdown screen.
+ * Watch-face complications (design wface): SHORT_TEXT (phase icon + latest magnitude + short
+ * state), RANGED_VALUE (latest magnitude as a share of 0–9, with the magnitude and short
+ * state) and MONOCHROMATIC_IMAGE (the phase icon). The short state is the word table's
+ * (监测中 / 连接中 / 重连中 / 备用通道 / 受限 / 已暂停 / 已关闭 / 未连接 / 独立 / 同步中). During an
+ * alert all three show the alert and open the countdown screen.
  */
 class StatusComplicationService : SuspendingComplicationDataSourceService() {
 
@@ -46,7 +48,13 @@ class StatusComplicationService : SuspendingComplicationDataSourceService() {
 
     private fun current(context: Context, preview: Boolean): View {
         if (preview) {
-            return View(context.getString(R.string.tiny_monitoring), 6.0, R.drawable.ic_sensors, context.getString(R.string.phase_monitoring), false)
+            return View(
+                PhaseText.tiny(context, WatchPhase.MONITORING),
+                6.0,
+                PhaseText.icon(WatchPhase.MONITORING),
+                PhaseText.title(context, WatchPhase.MONITORING),
+                false,
+            )
         }
         val now = System.currentTimeMillis()
         val alert = WatchStore.alert.value?.takeIf { Countdown.snapshot(it, now).stage != Countdown.Stage.EXPIRED }
@@ -61,7 +69,7 @@ class StatusComplicationService : SuspendingComplicationDataSourceService() {
         }
         val phase: WatchPhase = WatchStore.phase(now)
         val quake = WatchStore.quakes.value.firstOrNull()
-        val stateText = PhaseText.short(context, phase, WatchStore.status.value)
+        val stateText = PhaseText.title(context, phase)
         return View(
             label = PhaseText.tiny(context, phase),
             magnitude = quake?.magnitude,

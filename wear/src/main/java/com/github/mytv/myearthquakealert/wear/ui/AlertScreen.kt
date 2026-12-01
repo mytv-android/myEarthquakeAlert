@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -44,7 +45,8 @@ import com.github.mytv.myearthquakealert.wear.R
 import com.github.mytv.myearthquakealert.wear.data.WatchAlert
 import com.github.mytv.myearthquakealert.wear.domain.Countdown
 import com.github.mytv.myearthquakealert.wear.presentation.PhaseText
-import com.github.mytv.myearthquakealert.wear.ui.theme.IntensityBurst
+import com.github.mytv.myearthquakealert.wear.ui.theme.IntensityChip
+import com.github.mytv.myearthquakealert.wear.ui.theme.Numerals
 import com.github.mytv.myearthquakealert.wear.ui.theme.WatchColors
 import kotlin.math.PI
 import kotlin.math.cos
@@ -53,10 +55,11 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * 手表 › 预警 (design scrWAlert): the wavy countdown ring along the screen edge (yellow, full
- * when presented, empty when the S wave arrives; then a blinking red ring), the seconds, the
- * local intensity burst and distance, the place and magnitude (演练 for drills), and the
- * red 我已安全 edge button. Tapping the middle opens the map.
+ * 手表 › 预警 (design walert): the wavy countdown ring along the screen edge (yellow, full
+ * when presented, empty when the S wave arrives; then a blinking red ring), the seconds in
+ * the condensed numerals face, the local intensity chip and distance side by side, the place
+ * and magnitude (演练 for drills), and the red 我已安全 edge button. Tapping the middle opens
+ * the map.
  */
 @Composable
 fun AlertScreen(alert: WatchAlert, onSafe: () -> Unit, onMap: () -> Unit, onExpired: () -> Unit) {
@@ -97,21 +100,22 @@ fun AlertScreen(alert: WatchAlert, onSafe: () -> Unit, onMap: () -> Unit, onExpi
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         snap.sSeconds.toString(),
-                        color = WatchColors.Text,
-                        fontSize = 52.sp,
+                        color = Color.White,
+                        fontSize = 56.sp,
+                        fontFamily = Numerals,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
                     Text(
                         stringResource(R.string.alert_seconds),
-                        color = WatchColors.Text,
-                        fontSize = 16.sp,
+                        color = WatchColors.AlertLabel,
+                        fontSize = 15.sp,
                         modifier = Modifier.padding(start = 2.dp, bottom = 10.dp),
                     )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IntensityBurst(alert.localCsis, 26.dp)
+                IntensityChip(alert.localCsis)
                 Text(
                     stringResource(R.string.alert_intensity_distance, alert.localCsis.roundToInt().coerceIn(0, 12), alert.distanceKm.roundToInt()),
                     color = WatchColors.Text,

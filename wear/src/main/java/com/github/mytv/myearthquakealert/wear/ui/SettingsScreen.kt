@@ -33,8 +33,6 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.ConfirmationDialog
-import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
@@ -59,8 +57,9 @@ import com.github.mytv.myearthquakealert.wear.ui.theme.WatchColors
 import kotlinx.coroutines.launch
 
 /**
- * 手表 › 设置: 独立监测 and its data source, the permissions the watch needs, the version and
- * 「在手机上查看更新」 (opens 设置 of the phone app, where updates are checked).
+ * 手表 › 设置 (design wset): 独立监测 (its data source choice only appears once it is on),
+ * 权限 only while something is missing, then 关于 with the version and 「在手机上查看更新」
+ * (opens 设置 of the phone app, where updates are checked).
  */
 @Composable
 fun SettingsScreen() {
@@ -185,8 +184,7 @@ fun SettingsScreen() {
                     transformation = SurfaceTransformation(spec),
                     colors = ButtonDefaults.filledTonalButtonColors(),
                     icon = { Icon(painterResource(R.drawable.ic_phone_update), contentDescription = null) },
-                    secondaryLabel = { Text(stringResource(R.string.settings_update_desc), maxLines = 2) },
-                    label = { Text(stringResource(R.string.settings_update)) },
+                    label = { Text(stringResource(R.string.settings_update), maxLines = 2) },
                 )
             }
         }
@@ -199,14 +197,13 @@ fun SettingsScreen() {
         onDismissRequest = { openedOnPhone = false },
         curvedText = { openOnPhoneDialogCurvedText(continueText, phoneStyle) },
     )
-    ConfirmationDialog(
+    FailureDialog(
         visible = phoneFailed,
         onDismissRequest = { phoneFailed = false },
-        text = { Text(stringResource(R.string.err_no_phone), textAlign = TextAlign.Center) },
-        colors = ConfirmationDialogDefaults.failureColors(),
-    ) {
-        ConfirmationDialogDefaults.ConnectionFailureIcon()
-    }
+        title = stringResource(R.string.err_no_phone),
+        next = stringResource(R.string.next_no_phone),
+        noPhone = true,
+    )
 }
 
 @Composable

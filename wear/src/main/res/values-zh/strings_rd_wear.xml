@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 手表（重设计）：状态大标题（短标签见 phase_*），操作失败时的下一步 -->
+    <string name="title_monitoring">正在监测</string>
+    <string name="title_connecting">正在连接</string>
+    <string name="title_reconnecting">重连中</string>
+    <string name="title_degraded">备用通道</string>
+    <string name="title_limited">受限运行</string>
+    <string name="title_paused">已暂停</string>
+    <string name="title_off">监测已关闭</string>
+    <string name="title_disconnected">手机未连接</string>
+    <string name="title_standalone">独立监测</string>
+    <string name="title_waiting">等待同步</string>
+
+    <string name="next_no_phone">靠近手机或打开蓝牙后再试</string>
+    <string name="next_no_reply">在手机上打开地震速报后再试</string>
+    <string name="next_off">先点「开启」打开监测</string>
+    <string name="next_background">在手机上打开应用后再试</string>
+    <string name="next_later">稍后再试</string>
+
+    <string name="quake_meta">%1$s · %2$s</string>
+</resources>

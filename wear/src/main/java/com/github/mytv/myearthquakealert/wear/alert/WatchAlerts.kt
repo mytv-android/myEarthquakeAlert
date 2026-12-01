@@ -35,6 +35,10 @@ import kotlin.math.roundToInt
  *   watch face, plus a repeating strong vibration until shortly after the S wave.
  * - REMIND: a heads-up notification and a short vibration; tapping it opens the countdown.
  *
+ * The notification body counts down with the alert screen (「17 秒后 S 波抵达 · 烈度 4 · 110 km」):
+ * it is reposted silently whenever the whole seconds change, then once more as 「地震波已到达」,
+ * and stops as soon as the notification is gone (swiped, tapped, 我已安全, expired).
+ *
  * The same entry points serve the phone's forwarded alerts and standalone monitoring.
  */
 object WatchAlerts {
@@ -48,6 +52,7 @@ object WatchAlerts {
     private val main = Handler(Looper.getMainLooper())
     private val stopVibration = Runnable { vibratorOrNull?.cancel() }
     private val expire = Runnable { expireIfDone() }
+    private val tick = Runnable { tickNotification() }
     @Volatile private var vibratorOrNull: Vibrator? = null
     @Volatile private var appContext: Context? = null
 
@@ -140,6 +145,7 @@ object WatchAlerts {
     }
 
     private fun close(context: Context, eventId: String) {
+        main.removeCallbacks(tick)
         main.removeCallbacks(stopVibration)
         vibratorOrNull?.cancel()
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ALERT)
@@ -150,6 +156,7 @@ object WatchAlerts {
     fun expireIfDone() {
         val current = WatchStore.alert.value ?: return
         if (Countdown.snapshot(current, System.currentTimeMillis()).stage == Countdown.Stage.EXPIRED) {
+            main.removeCallbacks(tick)
             appContext?.let { NotificationManagerCompat.from(it).cancel(NOTIFICATION_ALERT) }
             WatchStore.clearAlert(current.eventId)
         }
@@ -161,7 +168,28 @@ object WatchAlerts {
         main.postDelayed(expire, at.coerceAtLeast(0L) + 500L)
     }
 
-    private fun notify(context: Context, alert: WatchAlert, alertAgain: Boolean) {
+    /** Reposts the alert notification with the current seconds while it is still shown. */
+    private fun tickNotification() {
+        val context = appContext ?: return
+        val alert = WatchStore.alert.value ?: return
+        if (Countdown.snapshot(alert, System.currentTimeMillis()).stage == Countdown.Stage.EXPIRED) return
+        val shown = try {
+            context.getSystemService(NotificationManager::class.java)?.activeNotifications?.any { it.id == NOTIFICATION_ALERT } == true
+        } catch (e: Exception) {
+            false
+        }
+        if (shown) notify(context, alert, alertAgain = false, update = true)
+    }
+
+    /** Next repost when the shown whole seconds (rounded up) change; none once arrived. */
+    private fun scheduleTick(alert: WatchAlert, now: Long) {
+        main.removeCallbacks(tick)
+        val remaining = alert.sArrivalAt - now
+        if (remaining <= 0L) return
+        main.postDelayed(tick, (remaining - 1) % 1_000L + 1L + TICK_SLACK_MS)
+    }
+
+    private fun notify(context: Context, alert: WatchAlert, alertAgain: Boolean, update: Boolean = false) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -203,12 +231,15 @@ object WatchAlerts {
             .setChronometerCountDown(true)
             .setTimeoutAfter((alert.sArrivalAt + Countdown.CLOSE_AFTER_MS - now).coerceAtLeast(1_000L))
             .addAction(R.drawable.ic_check, context.getString(R.string.alert_safe), dismiss)
-        if (alert.strong) builder.setFullScreenIntent(open, true)
+        // A countdown update never re-launches the full-screen alert.
+        if (alert.strong && !update) builder.setFullScreenIntent(open, true)
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ALERT, builder.build())
         } catch (e: SecurityException) {
             Log.w(TAG, "alert notification refused", e)
+            return
         }
+        scheduleTick(alert, now)
     }
 
     private fun vibrate(context: Context, alert: WatchAlert, now: Long) {
@@ -253,6 +284,7 @@ object WatchAlerts {
 
     fun magnitude(m: Double): String = String.format(Locale.ROOT, "%.1f", m)
 
+    private const val TICK_SLACK_MS = 15L
     private const val MIN_STRONG_MS = 5_000L
     private const val MAX_STRONG_MS = 90_000L
     private val STRONG_PATTERN = longArrayOf(0, 500, 250)

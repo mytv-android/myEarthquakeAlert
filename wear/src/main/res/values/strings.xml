@@ -6,30 +6,23 @@
     <string name="phase_monitoring">Monitoring</string>
     <string name="phase_connecting">Connecting</string>
     <string name="phase_reconnecting">Reconnecting</string>
-    <string name="phase_degraded">Backup channel</string>
+    <string name="phase_degraded">Fallback channel</string>
     <string name="phase_limited">Limited</string>
     <string name="phase_paused_until">Paused until %1$s</string>
     <string name="phase_off">Off</string>
-    <string name="phase_disconnected">Phone not connected</string>
+    <string name="phase_disconnected">Not connected</string>
     <string name="phase_standalone">Standalone</string>
     <string name="phase_waiting">Syncing</string>
 
     <!-- Phases (complication size) -->
-    <string name="tiny_monitoring">On</string>
-    <string name="tiny_connecting">Link…</string>
-    <string name="tiny_degraded">Backup</string>
-    <string name="tiny_limited">Limited</string>
     <string name="tiny_paused">Paused</string>
-    <string name="tiny_off">Off</string>
-    <string name="tiny_disconnected">No phone</string>
-    <string name="tiny_standalone">Watch</string>
     <string name="tiny_alert">Alert</string>
 
     <!-- Phase sub lines -->
     <string name="sub_monitoring">%1$d sources · phone connected</string>
     <string name="sub_connecting">The phone is connecting to the sources</string>
     <string name="sub_reconnecting">Sources dropped, reconnecting</string>
-    <string name="sub_degraded">Live link down, polling over HTTP</string>
+    <string name="sub_degraded">Live link down, querying over HTTP</string>
     <string name="sub_limited">The phone is missing a permission</string>
     <string name="sub_paused">Tap Resume to monitor again now</string>
     <string name="sub_off">Monitoring is off on the phone</string>
@@ -49,7 +42,7 @@
     <string name="status_alert_active">Alert · M%1$s</string>
     <string name="distance_km">%1$d km</string>
     <string name="link_connected">Connected</string>
-    <string name="link_polling">Polling</string>
+    <string name="link_polling">Querying</string>
     <string name="link_connecting">Connecting</string>
     <string name="link_reconnecting">Reconnecting</string>
     <string name="link_disconnected">Disconnected</string>
@@ -66,7 +59,7 @@
     <string name="err_no_phone">Phone not connected</string>
     <string name="err_no_reply">The phone did not answer</string>
     <string name="err_off">Monitoring is off on the phone</string>
-    <string name="err_background">The phone could not start monitoring in the background. Open the app on the phone.</string>
+    <string name="err_background">The phone could not start monitoring in the background</string>
     <string name="err_timeout">The phone did not respond in time</string>
     <string name="err_failed">That did not work</string>
 
@@ -108,7 +101,7 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_standalone">Standalone monitoring</string>
-    <string name="settings_standalone_desc">When the phone is away, the watch connects to a data source itself</string>
+    <string name="settings_standalone_desc">When the phone is away, the watch connects to the sources itself</string>
     <string name="settings_source">Data source</string>
     <string name="settings_permissions">Permissions</string>
     <string name="perm_notifications">Allow notifications</string>
@@ -120,6 +113,5 @@
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
     <string name="settings_update">Check for updates on phone</string>
-    <string name="settings_update_desc">Opens Settings of the phone app</string>
     <string name="open_on_phone">Continue on phone</string>
 </resources>

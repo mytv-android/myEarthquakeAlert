@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,9 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -55,7 +58,8 @@ import com.github.mytv.myearthquakealert.wear.data.WireQuake
 import com.github.mytv.myearthquakealert.wear.data.WireSource
 import com.github.mytv.myearthquakealert.wear.domain.Countdown
 import com.github.mytv.myearthquakealert.wear.presentation.PhaseText
-import com.github.mytv.myearthquakealert.wear.ui.theme.MagnitudeBadge
+import com.github.mytv.myearthquakealert.wear.ui.theme.MagnitudeChip
+import com.github.mytv.myearthquakealert.wear.ui.theme.Numerals
 import com.github.mytv.myearthquakealert.wear.ui.theme.PhaseBadge
 import com.github.mytv.myearthquakealert.wear.ui.theme.StatusTones
 import com.github.mytv.myearthquakealert.wear.ui.theme.WatchColors
@@ -63,9 +67,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 手表 › 状态 (design scrWStatus): the phase shape, the state and its sub line, the latest
- * quake chip and the edge button (暂停 1 小时 / 恢复 / 开启); below, the phone's data sources
- * and the recent quakes, then 地图 and 设置.
+ * 手表 › 状态 (design wstatus): the phase shape, the state title and its sub line (the watch's
+ * word table, PhaseText) and the latest quake chip; below, the phone's data sources (not for
+ * the watch-only states or 已关闭), the three most recent quakes with CSIS magnitude chips,
+ * then 地图 and 设置. The edge button does one thing: 暂停 1 小时 / 恢复 / 开启, or 重试 in the
+ * watch-only states. While an alert runs, a red entry on top leads back to the countdown.
  */
 @Composable
 fun StatusScreen(onMap: (String?) -> Unit, onSettings: () -> Unit) {
@@ -136,7 +142,7 @@ fun StatusScreen(onMap: (String?) -> Unit, onSettings: () -> Unit) {
                 }
             }
             item {
-                Header(phase, PhaseText.short(context, phase, status), PhaseText.sub(context, phase, status, standalone), quakes.firstOrNull())
+                Header(phase, PhaseText.title(context, phase), PhaseText.sub(context, phase, status, standalone), quakes.firstOrNull(), now)
             }
             val sources = status?.sources.orEmpty()
             if (sources.isNotEmpty() && phone != false && phase != WatchPhase.OFF) {
@@ -165,7 +171,7 @@ fun StatusScreen(onMap: (String?) -> Unit, onSettings: () -> Unit) {
                     )
                 }
             }
-            items(quakes, key = { "q-" + it.eventId }) { quake ->
+            items(quakes.take(RECENT_QUAKES), key = { "q-" + it.eventId }) { quake ->
                 Card(
                     onClick = { onMap(quake.eventId) },
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
@@ -200,7 +206,7 @@ fun StatusScreen(onMap: (String?) -> Unit, onSettings: () -> Unit) {
 }
 
 @Composable
-private fun Header(phase: WatchPhase, title: String, sub: String, latest: WireQuake?) {
+private fun Header(phase: WatchPhase, title: String, sub: String, latest: WireQuake?, now: Long) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -223,14 +229,32 @@ private fun Header(phase: WatchPhase, title: String, sub: String, latest: WireQu
             overflow = TextOverflow.Ellipsis,
         )
         if (latest != null) {
-            Spacer(Modifier.height(6.dp))
-            Box(
+            // 「6.1 芦山 · 3 分钟前」: the latest quake, magnitude first in the numerals face.
+            Spacer(Modifier.height(8.dp))
+            Row(
                 Modifier
+                    .heightIn(min = 34.dp)
                     .clip(RoundedCornerShape(50))
                     .background(WatchColors.Chip)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(PhaseText.quakeChip(latest), style = MaterialTheme.typography.labelSmall, color = WatchColors.Text, maxLines = 1)
+                Text(
+                    PhaseText.magnitude(latest.magnitude),
+                    color = WatchColors.Text,
+                    fontFamily = Numerals,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    maxLines = 1,
+                )
+                Text(
+                    "${PhaseText.shortPlace(latest.place)} · ${PhaseText.ago(latest, now)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WatchColors.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -256,16 +280,15 @@ private fun SourceRow(source: WireSource, modifier: Modifier) {
     }
 }
 
+/** 「[6.1] 芦山 / 3 分钟前 · 110 km」: CSIS magnitude chip, short place, age and distance. */
 @Composable
 private fun QuakeRow(context: Context, quake: WireQuake, now: Long) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MagnitudeBadge(quake.magnitude, if (quake.distanceKm > 0) quake.localCsis else quake.maxIntensity)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MagnitudeChip(quake.magnitude, if (quake.distanceKm > 0) quake.localCsis else quake.maxIntensity)
         Column(Modifier.weight(1f)) {
-            Text(quake.place, style = MaterialTheme.typography.labelMedium, color = WatchColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val meta = buildString {
-                append(PhaseText.ago(quake, now))
-                if (quake.distanceKm > 0) append(" · ").append(PhaseText.distance(context, quake.distanceKm))
-            }
+            Text(PhaseText.shortPlace(quake.place), style = MaterialTheme.typography.labelMedium, color = WatchColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val ago = PhaseText.ago(quake, now).toString()
+            val meta = if (quake.distanceKm > 0) context.getString(R.string.quake_meta, ago, PhaseText.distance(context, quake.distanceKm)) else ago
             Text(meta, style = MaterialTheme.typography.bodyExtraSmall, color = WatchColors.Sub, maxLines = 1)
         }
     }
@@ -286,3 +309,4 @@ private fun edgeAction(phase: WatchPhase): EdgeAction = when {
 }
 
 private const val TICK_MS = 30_000L
+private const val RECENT_QUAKES = 3

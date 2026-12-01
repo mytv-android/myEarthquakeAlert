@@ -35,19 +35,24 @@ object WatchColors {
 @Immutable
 data class Tone(val container: Color, val content: Color)
 
+/**
+ * Status colours of the phases (dark scheme of the phone: ok / warn / error / primary / off).
+ * As on the phone: 受限 is always red, 已暂停 always amber, 正在连接 primary blue. Watch-only:
+ * 手机未连接 red, 独立监测 green, 等待同步 blue.
+ */
 object StatusTones {
     val Ok = Tone(Color(0xFF00391D), Color(0xFF86D8A8))
     val Warn = Tone(Color(0xFF452B00), Color(0xFFF5C25B))
     val Err = Tone(Color(0xFF601410), Color(0xFFF2B8B5))
-    val Primary = Tone(Color(0xFF174A73), Color(0xFFD2E4F7))
+    val Primary = Tone(Color(0xFF00325A), Color(0xFF9BCBF9))
     val Off = Tone(Color(0xFF2F363E), Color(0xFFC1C7CE))
 
-    /** The vivid colour of the phase shape (the content colour of its tone). */
+    /** [Tone.content] is the vivid shape colour, [Tone.container] the icon colour on it. */
     fun of(phase: WatchPhase): Tone = when (phase) {
         WatchPhase.MONITORING, WatchPhase.STANDALONE -> Ok
-        WatchPhase.CONNECTING, WatchPhase.RECONNECTING, WatchPhase.DEGRADED, WatchPhase.LIMITED, WatchPhase.WAITING -> Warn
-        WatchPhase.PAUSED -> Primary
-        WatchPhase.DISCONNECTED -> Err
+        WatchPhase.CONNECTING, WatchPhase.WAITING -> Primary
+        WatchPhase.RECONNECTING, WatchPhase.DEGRADED, WatchPhase.PAUSED -> Warn
+        WatchPhase.LIMITED, WatchPhase.DISCONNECTED -> Err
         WatchPhase.OFF -> Off
     }
 }

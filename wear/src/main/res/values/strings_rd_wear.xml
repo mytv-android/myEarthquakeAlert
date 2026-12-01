@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 手表（重设计）：状态大标题（短标签见 phase_*），操作失败时的下一步 -->
+    <string name="title_monitoring">Monitoring</string>
+    <string name="title_connecting">Connecting</string>
+    <string name="title_reconnecting">Reconnecting</string>
+    <string name="title_degraded">Fallback channel</string>
+    <string name="title_limited">Limited</string>
+    <string name="title_paused">Paused</string>
+    <string name="title_off">Monitoring is off</string>
+    <string name="title_disconnected">Phone not connected</string>
+    <string name="title_standalone">Standalone monitoring</string>
+    <string name="title_waiting">Waiting for sync</string>
+
+    <string name="next_no_phone">Move closer to the phone or turn on Bluetooth, then try again</string>
+    <string name="next_no_reply">Open the app on the phone, then try again</string>
+    <string name="next_off">Turn monitoring on, then try again</string>
+    <string name="next_background">Open the app on the phone, then try again</string>
+    <string name="next_later">Try again in a moment</string>
+
+    <string name="quake_meta">%1$s · %2$s</string>
+</resources>
