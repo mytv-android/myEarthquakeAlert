@@ -4,6 +4,9 @@ package com.github.mytv.myearthquakealert.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -199,13 +202,18 @@ fun AppShell(
             }
         }
         // What the content area shows: the 诊断 sub-page over the current destination.
+        // 诊断 is laid over the current destination rather than replacing it, so that page
+        // (e.g. an open quake detail) keeps its state and its own back handling underneath.
         val body: @Composable (DestinationSlots) -> Unit = { slots ->
-            if (diagnostics) {
-                holder.SaveableStateProvider(Destination.DIAGNOSTICS.route) {
-                    DiagnosticsSubPage(onBack = { diagnostics = false })
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().then(if (diagnostics) Modifier.clearAndSetSemantics {} else Modifier)) {
+                    destination(current, slots)
                 }
-            } else {
-                destination(current, slots)
+                if (diagnostics) {
+                    holder.SaveableStateProvider(Destination.DIAGNOSTICS.route) {
+                        DiagnosticsSubPage(onBack = { diagnostics = false })
+                    }
+                }
             }
         }
 
@@ -451,7 +459,18 @@ private fun NavigationShell(
 /** 诊断 as a sub-page: the diagnostics page draws its own top bar with the back arrow. */
 @Composable
 private fun DiagnosticsSubPage(onBack: () -> Unit) {
-    DiagnosticsScreen(Modifier.fillMaxSize(), onBack = onBack)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            // Taps on blank areas must not reach the destination underneath.
+            .pointerInput(Unit) { detectTapGestures { } },
+    ) {
+        // Registered after the destination underneath, so back closes 诊断 first; the event
+        // log page inside DiagnosticsScreen registers later still and wins over this one.
+        BackHandler(onBack = onBack)
+        DiagnosticsScreen(Modifier.fillMaxSize(), onBack = onBack)
+    }
 }
 
 /** 桌面 upper half (redesign KINDS.foldtable): the catalogue map, or the selected quake while in 地震. */
