@@ -396,11 +396,14 @@ private fun LocalEstimate(quake: QuakeUi, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
                 color = colors.onSurface,
             )
-            Text(
-                stringResource(R.string.ui_wave_arrival, arrival.pWaveSeconds.roundToInt(), arrival.sWaveSeconds.roundToInt()),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
-                color = colors.onSurfaceVariant,
-            )
+            // Arrival times only matter for shaking you would feel.
+            if (local >= 1.5) {
+                Text(
+                    stringResource(R.string.ui_wave_arrival, arrival.pWaveSeconds.roundToInt(), arrival.sWaveSeconds.roundToInt()),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 }

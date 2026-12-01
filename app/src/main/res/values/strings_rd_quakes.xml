@@ -3,9 +3,9 @@
 <resources>
     <string name="rd_q_loading">Loading the earthquake catalogue…</string>
     <string name="rd_q_set_location">Set location</string>
-    <string name="rd_q_sort_time_desc">Newest first, grouped by day</string>
-    <string name="rd_q_sort_magnitude_desc">Largest first</string>
-    <string name="rd_q_sort_distance_desc">Closest to you first</string>
+    <string name="rd_q_sort_time_desc">Grouped by day</string>
+    <string name="rd_q_sort_magnitude_desc">Strongest at the top</string>
+    <string name="rd_q_sort_distance_desc">From where you are outwards</string>
     <string name="rd_q_sort_distance_off">Needs your location</string>
     <string name="rd_q_detail_time">Struck %1$s, %2$s</string>
     <string name="rd_q_detail_days">%d days ago</string>

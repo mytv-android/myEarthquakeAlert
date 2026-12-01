@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -159,6 +161,8 @@ fun DiagnosticsScreen(
 
     var page by rememberSaveable { mutableStateOf(DiagPage.MAIN) }
     BackHandler(enabled = page == DiagPage.LOG) { page = DiagPage.MAIN }
+    // Kept here so coming back from 事件日志 returns to the same place on the page.
+    val mainList = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val notify: (Int) -> Unit = { id ->
@@ -171,7 +175,7 @@ fun DiagnosticsScreen(
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         when (page) {
-            DiagPage.MAIN -> DiagnosticsPage(data, onBack, onOpenLog = { page = DiagPage.LOG }, onExport = export, notify = notify)
+            DiagPage.MAIN -> DiagnosticsPage(data, mainList, onBack, onOpenLog = { page = DiagPage.LOG }, onExport = export, notify = notify)
             DiagPage.LOG -> EventLogPage(formats, onBack = { page = DiagPage.MAIN }, onExport = export, notify = notify)
         }
         DiagSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -198,6 +202,7 @@ internal fun diagCardSurface(): Color {
 @Composable
 private fun DiagnosticsPage(
     data: DiagnosticsData,
+    listState: LazyListState,
     onBack: (() -> Unit)?,
     onOpenLog: () -> Unit,
     onExport: () -> Unit,
@@ -216,6 +221,7 @@ private fun DiagnosticsPage(
             }
         }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(bottom = 28.dp + bottomInset),
@@ -464,7 +470,6 @@ private fun SourceRow(health: SourceHealth, data: DiagnosticsData) {
     val code = health.source.wsUrl.substringAfterLast('/')
     DiagRow {
         StatusDot(dot)
-        Spacer(Modifier.width(2.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 formats.sourceName(health.source),
