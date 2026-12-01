@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -262,7 +263,8 @@ fun OverviewMapBand(
     val chip = catalogueChipText(quakes, now)
     val openLabel = stringResource(R.string.rd_map_open)
     val user = quakes.user?.point
-    Box(modifier.fillMaxWidth().height(height)) {
+    // osmdroid draws tiles past its bounds unless the container clips.
+    Box(modifier.fillMaxWidth().height(height).clipToBounds()) {
         EarthquakeMap(
             style = style,
             mode = EarthquakeMapMode.BROWSE,
@@ -339,7 +341,7 @@ fun OverviewMapPane(
     val markers = remember(quakes.all) { quakes.all.toMarkers() }
     val chip = catalogueChipText(quakes, now, chipWithSource)
     val user = quakes.user?.point
-    Box(modifier) {
+    Box(modifier.clipToBounds()) {
         EarthquakeMap(
             style = style,
             mode = EarthquakeMapMode.BROWSE,
