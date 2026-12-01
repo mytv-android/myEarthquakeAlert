@@ -204,16 +204,10 @@
     <string name="ui_input_touch">Touch</string>
     <string name="ui_input_keyboard">Keyboard and mouse</string>
     <string name="ui_tv_set_location">Set location</string>
-    <string name="ui_tv_press_ok_on">Press OK to turn on</string>
-    <string name="ui_tv_press_ok_resume">Press OK to resume</string>
-    <string name="ui_tv_on_sub">%1$d sources · %2$s%% available</string>
+    <string name="ui_tv_on_sub">%1$d sources · %2$s%% available in 24 h</string>
     <string name="ui_tv_loading">Loading the catalogue…</string>
-    <string name="ui_tv_hint_dpad">D-pad to select</string>
-    <string name="ui_tv_hint_ok">OK for details</string>
-    <string name="ui_tv_hint_menu">Menu key to switch layout</string>
-    <string name="ui_tv_quake_sub">%1$s · %2$s km deep</string>
     <string name="ui_tv_location_title">Set your location</string>
-    <string name="ui_tv_location_desc">TVs have no GPS. Choose your city to compute the distance, local intensity and arrival times.</string>
+    <string name="ui_tv_location_desc">TVs have no GPS. Pick the city nearest to you; it is used for the distance, local intensity and arrival times.</string>
     <string name="ui_tv_location_enter">Enter coordinates</string>
     <string name="ui_tv_location_later">Later</string>
     <string name="ui_tv_location_use">Use this location</string>
@@ -221,11 +215,11 @@
     <string name="ui_latitude">Latitude</string>
     <string name="ui_longitude">Longitude</string>
     <string name="ui_place_name">Place name (optional)</string>
-    <string name="ui_coordinates_hint">Decimal degrees, e.g. 30.5728 and 104.0668. South and west are negative.</string>
+    <string name="ui_coordinates_hint">Decimal degrees; south and west are negative.</string>
     <string name="ui_kiosk_hint">Kiosk · hold back for 3 s to leave</string>
     <string name="ui_kiosk_on_sub">%1$d sources · heartbeat %2$s</string>
-    <string name="ui_kiosk_exit_title">Leave kiosk mode?</string>
-    <string name="ui_kiosk_exit_desc">The screen will no longer stay on. Background monitoring carries on.</string>
+    <string name="ui_kiosk_exit_title">Leave the board?</string>
+    <string name="ui_kiosk_exit_desc">The screen no longer stays on and the layout from Settings returns. Background monitoring is not affected.</string>
     <string name="ui_kiosk_exit">Leave</string>
     <string-array name="ui_intensity_desc">
         <item>Not felt</item>

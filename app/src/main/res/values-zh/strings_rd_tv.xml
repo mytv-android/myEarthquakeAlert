@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 电视外壳、电视各页、选城与看板的重设计（docs/design/eew-ui-redesign.html · 电视 / 看板）新增的文案。 -->
+<resources>
+    <string name="rd_tv_hint_home">方向键 选择　OK 查看详情　菜单键 切换布局</string>
+    <string name="rd_tv_hint_page">方向键 选择　OK 确认　返回 上一级　菜单键 切换布局</string>
+    <string name="rd_tv_ok_resume">恢复监测</string>
+    <string name="rd_tv_ok_diagnostics">查看诊断</string>
+    <string name="rd_tv_sources">%d 路</string>
+    <string name="rd_tv_update_new">有新版本 %s</string>
+    <string name="rd_tv_preflight_desc">下面几项决定预警能不能及时送到。电视通常只需要通知和悬浮窗。</string>
+    <string name="rd_tv_local_felt">你处约 %d 度</string>
+    <string name="rd_tv_local_none">你处无感</string>
+    <string name="rd_tv_use_city">使用%1$s</string>
+    <string name="rd_tv_coord_required">必填</string>
+    <string name="rd_tv_coord_not_number">不是数字：只能填数字、一个小数点和负号</string>
+    <string name="rd_tv_coord_lat_range">纬度要在 −90 到 90 之间，南纬填负数</string>
+    <string name="rd_tv_coord_lon_range">经度要在 −180 到 180 之间，西经填负数</string>
+    <string name="rd_tv_coord_name_hint">留空时显示坐标</string>
+    <string name="rd_kiosk_item_sub">%1$s · %2$s km</string>
+</resources>

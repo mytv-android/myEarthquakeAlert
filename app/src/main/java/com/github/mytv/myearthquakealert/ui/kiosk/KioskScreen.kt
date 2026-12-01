@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,14 +15,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,8 +41,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -50,9 +57,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -62,22 +72,24 @@ import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.ui.adaptive.findActivity
 import com.github.mytv.myearthquakealert.ui.components.StatusShape
 import com.github.mytv.myearthquakealert.ui.components.ageText
+import com.github.mytv.myearthquakealert.ui.components.agoText
 import com.github.mytv.myearthquakealert.ui.components.formatClock
+import com.github.mytv.myearthquakealert.ui.components.formatKm
+import com.github.mytv.myearthquakealert.ui.components.formatMagnitude
 import com.github.mytv.myearthquakealert.ui.components.monitorTexts
 import com.github.mytv.myearthquakealert.ui.components.rememberNow
 import com.github.mytv.myearthquakealert.ui.components.toMarkers
+import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMap
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMapMode
 import com.github.mytv.myearthquakealert.ui.overview.collectOverviewModel
+import com.github.mytv.myearthquakealert.ui.quakes.QuakeUi
 import com.github.mytv.myearthquakealert.ui.quakes.QuakesViewModel
-import com.github.mytv.myearthquakealert.ui.theme.EeqNumberStyles
-import com.github.mytv.myearthquakealert.ui.tv.TvPalette
-import com.github.mytv.myearthquakealert.ui.tv.TvQuakeCard
-import com.github.mytv.myearthquakealert.ui.tv.forTenFoot
+import com.github.mytv.myearthquakealert.ui.theme.EeqNumerals
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.delay
 
 /** Holding the screen, or the back key, this long leaves 看板. */
 private const val EXIT_HOLD_MS = 3_000L
@@ -85,13 +97,21 @@ private const val EXIT_HOLD_MS = 3_000L
 /** The catalogue is refreshed this often while the board is up. */
 private const val REFRESH_PERIOD_MS = 5 * 60_000L
 
-private val KioskCard = Color(0xD10E1217)
-private val KioskTicker = Color(0xD60E1217)
+/** The newest quakes along the bottom (.k-tick). */
+private const val TICKER_QUAKES = 5
+
+private val Ink = Color(0xFFEEF1F4)
+private val Muted = Color(0xFFAFB9C3)
+private val Hint = Color(0xFF7F8A95)
+private val Scrim = Color(0xFF070A0D)
+private val Separator = Color(0x2EFFFFFF)
 
 /**
- * 看板 (design scrKiosk): full-screen satellite map, clock, status, a hint and the newest
- * quakes along the bottom. The screen stays on and the system bars are hidden. Back asks
- * before leaving; holding back — or the screen — for 3 s leaves at once.
+ * 看板 (redesign KINDS.kiosk): a wall-mounted tablet or an idle TV. The dark catalogue map
+ * fills the screen; the clock (120 sp numerals) with the date and place top left, the
+ * status (28 sp) and its shape top right, the five newest quakes in one row along the
+ * bottom. The screen stays on, the system bars are hidden and touches do nothing. Back asks
+ * 退出看板？; holding back — or the screen — for 3 s leaves at once.
  */
 @Composable
 fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Modifier) {
@@ -122,7 +142,7 @@ fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Mo
     Box(
         modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color(0xFF0A0F14))
             .focusRequester(focus)
             .focusable()
             .onPreviewKeyEvent { event ->
@@ -167,7 +187,7 @@ fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Mo
             },
     ) {
         EarthquakeMap(
-            style = model.settings.mapStyle.forTenFoot(),
+            style = model.settings.mapStyle,
             mode = EarthquakeMapMode.BROWSE,
             modifier = Modifier.fillMaxSize(),
             userPoint = model.quakes.user?.point,
@@ -177,66 +197,93 @@ fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Mo
             fitPaddingDp = 96,
             darkTiles = true,
             touchEnabled = false,
+            showOfflineChip = false,
             attributionAlignment = Alignment.BottomEnd,
+        )
+        // .k-scrim: dark under the clock and the ticker, clear in the middle.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Scrim.copy(alpha = 0.88f),
+                    0.3f to Color.Transparent,
+                    0.7f to Color.Transparent,
+                    1f to Scrim.copy(alpha = 0.9f),
+                ),
+            ),
         )
 
         Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 28.dp, top = 24.dp, end = 28.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.fillMaxWidth().padding(start = 40.dp, end = 40.dp, top = 28.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            KioskCard {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Text(formatClock(clock), style = EeqNumberStyles.clock.copy(fontSize = 54.sp, lineHeight = 56.sp), color = TvPalette.OnCard)
-                    Text(
-                        listOfNotNull(dateLine(clock), model.quakes.user?.name?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                        fontSize = 14.sp,
-                        color = TvPalette.OnCard.copy(alpha = 0.8f),
-                        maxLines = 1,
-                    )
-                }
-            }
-            KioskCard {
-                Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatusShape(model.phase, size = 48.dp)
-                    Column {
-                        Text(texts.title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TvPalette.OnCard, maxLines = 1)
-                        Text(
-                            if (model.phase == MonitorPhase.MONITORING && model.metrics.heartbeatAgeMs != null) {
-                                stringResource(R.string.ui_kiosk_on_sub, model.monitor.sources.size.coerceAtLeast(1), ageText(model.metrics.heartbeatAgeMs!!))
-                            } else {
-                                texts.subtitle
-                            },
-                            fontSize = 13.sp,
-                            color = TvPalette.OnCard.copy(alpha = 0.8f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+            Column {
+                Text(formatClock(clock), style = EeqNumerals.clock.copy(letterSpacing = (-0.03).em), color = Ink)
+                Text(
+                    listOfNotNull(dateLine(clock), model.quakes.user?.name?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    style = TextStyle(fontSize = 18.sp, lineHeight = 24.sp),
+                    color = Muted,
+                    maxLines = 1,
+                )
             }
             Spacer(Modifier.weight(1f))
-            KioskCard {
-                Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.Fullscreen, contentDescription = null, tint = TvPalette.OnCard, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.ui_kiosk_hint), fontSize = 13.sp, color = TvPalette.OnCard)
+            Row(
+                Modifier.padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 420.dp)) {
+                    Text(
+                        texts.title,
+                        style = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium),
+                        color = Ink,
+                        maxLines = 1,
+                        textAlign = TextAlign.End,
+                    )
+                    Text(
+                        if (model.phase == MonitorPhase.MONITORING && model.metrics.heartbeatAgeMs != null) {
+                            stringResource(R.string.ui_kiosk_on_sub, model.monitor.sources.size.coerceAtLeast(1), ageText(model.metrics.heartbeatAgeMs!!))
+                        } else {
+                            texts.subtitle
+                        },
+                        style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp),
+                        color = Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.End,
+                    )
                 }
+                StatusShape(model.phase, size = 52.dp)
             }
         }
 
-        val ticker = model.quakes.all.take(4)
+        // .k-hint: tapping it asks to leave, like a single press of back.
+        Row(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 40.dp, bottom = 132.dp)
+                .pointerInput(Unit) { detectTapGestures { confirm = true } },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.Outlined.FullscreenExit, contentDescription = null, tint = Hint, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.ui_kiosk_hint), style = TextStyle(fontSize = 13.sp), color = Hint)
+        }
+
+        val ticker = model.quakes.all.take(TICKER_QUAKES)
         if (ticker.isNotEmpty()) {
             Row(
                 Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(start = 28.dp, end = 28.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .height(120.dp)
+                    .clipToBounds()
+                    .padding(horizontal = 40.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                ticker.forEach { q ->
-                    TvQuakeCard(quake = q, now = model.now, onClick = null, container = KioskTicker, modifier = Modifier.weight(1f))
+                ticker.forEachIndexed { i, q ->
+                    if (i > 0) Box(Modifier.width(1.dp).height(56.dp).background(Separator))
+                    TickerItem(q, model.now)
                 }
             }
         }
@@ -245,23 +292,44 @@ fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Mo
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            icon = { Icon(Icons.Outlined.Fullscreen, contentDescription = null) },
             title = { Text(stringResource(R.string.ui_kiosk_exit_title)) },
             text = { Text(stringResource(R.string.ui_kiosk_exit_desc)) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirm = false
-                    exit()
-                }) { Text(stringResource(R.string.ui_kiosk_exit)) }
+                Button(
+                    onClick = {
+                        confirm = false
+                        exit()
+                    },
+                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                ) { Text(stringResource(R.string.ui_kiosk_exit)) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { confirm = false }, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            shape = RoundedCornerShape(28.dp),
         )
     }
 }
 
+/** One quake of the ticker (.k-item): magnitude in 52 sp numerals, place, "2 小时前 · 86 km". */
 @Composable
-private fun KioskCard(content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), color = KioskCard, contentColor = TvPalette.OnCard) { content() }
+private fun TickerItem(quake: QuakeUi, now: Long) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(formatMagnitude(quake.magnitude), style = EeqNumerals.card.copy(fontSize = 52.sp, lineHeight = 52.sp), color = Ink)
+        Column(Modifier.widthIn(max = 220.dp)) {
+            Text(quake.location, style = TextStyle(fontSize = 18.sp, lineHeight = 24.sp), color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val age = agoText(quake.epochMillis, quake.time, now)
+            Text(
+                quake.distanceKm?.let { stringResource(R.string.rd_kiosk_item_sub, age, formatKm(it)) } ?: age,
+                style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+                color = Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 /** "11月8日 星期日" / "Sunday, Nov 8" in the device locale. */

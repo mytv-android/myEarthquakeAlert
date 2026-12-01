@@ -78,6 +78,7 @@ import com.github.mytv.myearthquakealert.ui.quakes.SelectedQuakeDetail
 import com.github.mytv.myearthquakealert.ui.quakes.SelectedQuakeMap
 import com.github.mytv.myearthquakealert.ui.settings.SettingsScreen
 import com.github.mytv.myearthquakealert.ui.tv.TvHome
+import com.github.mytv.myearthquakealert.ui.tv.TvQuakes
 import com.github.mytv.myearthquakealert.ui.tv.TvShell
 
 /**
@@ -89,7 +90,7 @@ data class DestinationRequest(val id: Long, val destination: Destination, val pa
 /**
  * The app shell: the three destinations of [Destination.primary], hosted by the navigation
  * component of the resolved layout — short navigation bar, collapsed or expanded rail, TV
- * drawer, or no chrome at all for the kiosk — and arranged around folds and hinges.
+ * tabs, or no chrome at all for the kiosk — and arranged around folds and hinges.
  *
  * 诊断 is not a destination any more: [ShellNavigator.open] with [Destination.DIAGNOSTICS]
  * (the health row, 设置 › 工具, the 诊断 notification action) shows it as a sub-page with a
@@ -218,15 +219,15 @@ fun AppShell(
             )
             layout.kind == LayoutKind.TV -> TvShell(
                 vm = vm,
-                actions = actions,
-                // TV is redesigned separately; its drawer still lists 诊断 as an entry.
+                // 诊断 is an entry of the TV 设置 tab.
                 current = if (diagnostics) Destination.DIAGNOSTICS else current,
                 onNavigate = navigator.open,
                 onChooseLayout = navigator.chooseLayout,
+                settingsPage = settingsPage,
             ) { d ->
                 destination(d, DestinationSlots(
                     overview = { TvHome(vm, actions) },
-                    quakes = { QuakesScreen(vm, QuakesMode.TWO_PANE, quakesRequest, Modifier.fillMaxSize()) },
+                    quakes = { TvQuakes(vm, quakesRequest) },
                 ))
             }
             arrangement == ShellArrangement.BOOK_SPLIT -> NavigationShell(

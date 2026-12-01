@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign: TV shell, TV pages, location picker and kiosk. Every name is also in the other locale. -->
+<resources>
+    <string name="rd_tv_hint_home">D-pad select · OK details · Menu switch layout</string>
+    <string name="rd_tv_hint_page">D-pad select · OK confirm · Back up one level · Menu switch layout</string>
+    <string name="rd_tv_ok_resume">Resume monitoring</string>
+    <string name="rd_tv_ok_diagnostics">Open diagnostics</string>
+    <string name="rd_tv_sources">%d sources</string>
+    <string name="rd_tv_update_new">Version %s available</string>
+    <string name="rd_tv_preflight_desc">These decide whether alerts reach you in time. A TV usually only needs notifications and the overlay.</string>
+    <string name="rd_tv_local_felt">about intensity %d here</string>
+    <string name="rd_tv_local_none">not felt here</string>
+    <string name="rd_tv_use_city">Use %1$s</string>
+    <string name="rd_tv_coord_required">Required</string>
+    <string name="rd_tv_coord_not_number">Not a number: use digits, one decimal point and a minus sign</string>
+    <string name="rd_tv_coord_lat_range">Latitude must be between −90 and 90; south is negative</string>
+    <string name="rd_tv_coord_lon_range">Longitude must be between −180 and 180; west is negative</string>
+    <string name="rd_tv_coord_name_hint">Coordinates when empty</string>
+    <string name="rd_kiosk_item_sub">%1$s · %2$s km</string>
+</resources>

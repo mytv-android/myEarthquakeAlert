@@ -204,16 +204,10 @@
     <string name="ui_input_touch">触摸</string>
     <string name="ui_input_keyboard">键盘鼠标</string>
     <string name="ui_tv_set_location">设置位置</string>
-    <string name="ui_tv_press_ok_on">按 OK 开启</string>
-    <string name="ui_tv_press_ok_resume">按 OK 恢复</string>
-    <string name="ui_tv_on_sub">%1$d 路数据源 · 可用率 %2$s%%</string>
+    <string name="ui_tv_on_sub">%1$d 路数据源 · 24 小时可用率 %2$s%%</string>
     <string name="ui_tv_loading">正在加载地震目录…</string>
-    <string name="ui_tv_hint_dpad">方向键 选择</string>
-    <string name="ui_tv_hint_ok">OK 查看详情</string>
-    <string name="ui_tv_hint_menu">菜单键 切换布局</string>
-    <string name="ui_tv_quake_sub">%1$s · 深 %2$s km</string>
     <string name="ui_tv_location_title">设置你的位置</string>
-    <string name="ui_tv_location_desc">电视没有 GPS。选择所在城市，用于计算震中距离、本地烈度与到达时间。</string>
+    <string name="ui_tv_location_desc">电视没有 GPS。选一个离你最近的城市，用来计算震中距离、本地烈度和到达时间。</string>
     <string name="ui_tv_location_enter">手动输入坐标</string>
     <string name="ui_tv_location_later">稍后</string>
     <string name="ui_tv_location_use">使用此位置</string>
@@ -221,11 +215,11 @@
     <string name="ui_latitude">纬度</string>
     <string name="ui_longitude">经度</string>
     <string name="ui_place_name">地名（可选）</string>
-    <string name="ui_coordinates_hint">十进制度数，例如 30.5728、104.0668；南纬、西经为负数。</string>
+    <string name="ui_coordinates_hint">十进制度数；南纬、西经填负数。</string>
     <string name="ui_kiosk_hint">看板模式 · 长按返回 3 秒退出</string>
     <string name="ui_kiosk_on_sub">%1$d 路数据源 · 心跳 %2$s</string>
-    <string name="ui_kiosk_exit_title">退出看板模式？</string>
-    <string name="ui_kiosk_exit_desc">屏幕将不再常亮，后台监测照常运行。</string>
+    <string name="ui_kiosk_exit_title">退出看板？</string>
+    <string name="ui_kiosk_exit_desc">屏幕不再常亮，回到设置中的布局。后台监测不受影响。</string>
     <string name="ui_kiosk_exit">退出</string>
     <string-array name="ui_intensity_desc">
         <item>无感</item>
