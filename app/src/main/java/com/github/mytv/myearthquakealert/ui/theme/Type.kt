@@ -1,5 +1,6 @@
 package com.github.mytv.myearthquakealert.ui.theme
 
+import android.graphics.Typeface
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -135,6 +136,36 @@ object EeqNumberStyles {
     /** Large clock of the kiosk / TV header. */
     val clock = EeqTypography.displayMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = TABULAR)
     val tabular = EeqTypography.bodyMedium.copy(fontFeatureSettings = TABULAR)
+}
+
+/**
+ * Narrow numerals for magnitudes, countdowns and metric values (redesign 规则 6). This is the
+ * system's sans-serif-condensed, so nothing is bundled; it falls back to the default family
+ * on devices without it.
+ */
+val Numerals: FontFamily = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
+
+/** Number styles of the redesign: one large condensed number per element. */
+object EeqNumerals {
+    private const val TABULAR = "tnum"
+    private fun n(size: Int, weight: FontWeight, line: Float = 1.0f) =
+        TextStyle(fontFamily = Numerals, fontWeight = weight, fontSize = size.sp, lineHeight = (size * line).sp, fontFeatureSettings = TABULAR)
+    /** Magnitude in a quake row (32sp). */
+    val row = n(32, FontWeight.Normal)
+    /** Magnitude on the map card / TV card (38sp). */
+    val card = n(38, FontWeight.Normal)
+    /** Parameter values in detail facts and metrics (30sp). */
+    val fact = n(30, FontWeight.Normal, 1.2f)
+    /** 24-hour availability on diagnostics (78sp light). */
+    val big = n(78, FontWeight.Light)
+    /** Magnitude on the quake detail (86sp light). */
+    val magnitude = n(86, FontWeight.Light, 0.95f)
+    /** The alert countdown (112sp bold). */
+    val countdown = n(112, FontWeight.Bold)
+    /** Kiosk / TV clocks. */
+    val clock = n(120, FontWeight.Light, 0.9f)
+    /** Small values next to labels (20sp). */
+    val small = n(20, FontWeight.Normal, 1.2f)
 }
 
 /** Scales every size of [this] typography (10-foot TV type is ~12 % larger). */

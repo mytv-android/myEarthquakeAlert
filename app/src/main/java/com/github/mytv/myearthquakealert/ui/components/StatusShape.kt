@@ -17,7 +17,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.SyncProblem
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -65,7 +65,7 @@ fun phaseStyle(phase: MonitorPhase): PhaseStyle {
         MonitorPhase.MONITORING -> PhaseStyle(MaterialShapes.Cookie9Sided, s.ok, s.onOk, Icons.Filled.Sensors, spinning = true, loading = false)
         MonitorPhase.CONNECTING -> PhaseStyle(MaterialShapes.Cookie9Sided, c.primary, c.onPrimary, null, spinning = false, loading = true)
         MonitorPhase.RECONNECTING -> PhaseStyle(MaterialShapes.Clover4Leaf, s.warn, s.onWarn, Icons.Filled.Sync, spinning = false, loading = true)
-        MonitorPhase.DEGRADED -> PhaseStyle(MaterialShapes.Gem, s.warn, s.onWarn, Icons.Filled.SyncProblem, spinning = false, loading = false)
+        MonitorPhase.DEGRADED -> PhaseStyle(MaterialShapes.Gem, s.warn, s.onWarn, Icons.Filled.SwapHoriz, spinning = false, loading = false)
         MonitorPhase.LIMITED -> PhaseStyle(MaterialShapes.Triangle, c.error, c.onError, Icons.Filled.Warning, spinning = false, loading = false)
         MonitorPhase.PAUSED -> PhaseStyle(MaterialShapes.Pill, s.warn, s.onWarn, Icons.Filled.Pause, spinning = false, loading = false)
         MonitorPhase.OFF -> PhaseStyle(MaterialShapes.Square, c.surfaceContainerHighest, c.onSurfaceVariant, Icons.Filled.PowerSettingsNew, spinning = false, loading = false)

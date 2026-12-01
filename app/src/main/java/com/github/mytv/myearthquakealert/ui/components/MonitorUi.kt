@@ -83,14 +83,14 @@ fun monitorTexts(phase: MonitorPhase, state: MonitorState, settings: UserSetting
                 } else {
                     stringResource(R.string.ui_state_limited_sub, required.map { requirementShort(it) }.joinToString(stringResource(R.string.ui_list_separator)))
                 },
-                short = stringResource(R.string.ui_state_limited),
+                short = stringResource(R.string.ui_state_limited_short),
             )
         }
         MonitorPhase.PAUSED -> {
             val until = untilText(settings.pauseUntil.takeIf { it > 0 } ?: state.pauseUntil, now)
             MonitorTexts(
-                title = stringResource(R.string.ui_state_paused, until),
-                subtitle = stringResource(R.string.ui_state_paused_sub),
+                title = stringResource(R.string.ui_state_paused_title),
+                subtitle = stringResource(R.string.ui_state_paused_until_sub, until),
                 short = stringResource(R.string.ui_state_paused_short, until),
             )
         }

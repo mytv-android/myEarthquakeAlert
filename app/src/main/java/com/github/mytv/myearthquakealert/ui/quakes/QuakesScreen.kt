@@ -393,12 +393,12 @@ private fun QuakeList(
             itemsIndexed(items, key = { _, q -> q.key }) { i, q ->
                 QuakeRow(
                     quake = q,
-                    shape = SegmentedDefaults.shape(i, items.size),
                     now = now,
                     selected = highlightSelection && q.key == state.selectedKey,
                     timeOnly = daysAgo >= 0,
+                    showDivider = i < items.lastIndex,
                     onClick = { onOpen(q.key) },
-                    modifier = Modifier.padding(bottom = SegmentedDefaults.Gap).animateItem(),
+                    modifier = Modifier.animateItem(),
                 )
             }
         }

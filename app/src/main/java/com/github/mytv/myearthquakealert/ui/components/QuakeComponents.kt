@@ -1,6 +1,14 @@
 package com.github.mytv.myearthquakealert.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import com.github.mytv.myearthquakealert.ui.theme.EeqNumerals
+import com.github.mytv.myearthquakealert.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -69,57 +75,83 @@ fun quakeSubtitle(quake: QuakeUi, now: Long, timeOnly: Boolean = false): String 
         ?: stringResource(R.string.ui_quake_sub_nodist, time, depth)
 }
 
+/** "{time} · 距你 86 km" — the one-line meta of a quake row (no depth: one number per row). */
+@Composable
+fun quakeRowMeta(quake: QuakeUi, now: Long, timeOnly: Boolean = false): String {
+    val time = if (timeOnly) QuakeCatalog.hhmm(quake.time) else agoText(quake.epochMillis, quake.time, now)
+    return quake.distanceKm?.let { stringResource(R.string.ui_quake_row_sub, time, formatKm(it)) } ?: time
+}
+
 /**
- * One earthquake in a segmented list (design .row + qrow): intensity badge, place, time /
- * depth / distance and the magnitude on the right. [selected] uses the secondary container.
+ * One earthquake in a flat list (redesign .q): the magnitude is the only number, set in
+ * condensed numerals with a short CSIS-coloured bar under it; place and "time · 距你" on the
+ * right. 76 dp tall, 24 dp side padding, hairline divider aligned with the text column.
  */
 @Composable
 fun QuakeRow(
     quake: QuakeUi,
-    shape: Shape,
     now: Long,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     timeOnly: Boolean = false,
+    showDivider: Boolean = true,
+    horizontalPadding: Dp = Spacing.page,
     onClick: (() -> Unit)? = null,
 ) {
-    val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
-    val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-    val body: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            IntensityBadge(quake.intensity)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    quake.location,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    quakeSubtitle(quake, now, timeOnly),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                    color = if (selected) content.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            MagnitudeLabel(quake.magnitude, subdued = if (selected) content.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            shape = shape,
-            color = container,
-            contentColor = content,
-            modifier = modifier.fillMaxWidth().tvFocusHighlight(shape),
-        ) { body() }
+    val colors = MaterialTheme.colorScheme
+    val background = if (selected) colors.secondaryContainer else Color.Transparent
+    val content = if (selected) colors.onSecondaryContainer else colors.onSurface
+    val meta = if (selected) content.copy(alpha = 0.8f) else colors.onSurfaceVariant
+    val divider = colors.outlineVariant.copy(alpha = 0.6f)
+    val clickModifier = if (onClick != null) {
+        Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick)
     } else {
-        Surface(shape = shape, color = container, contentColor = content, modifier = modifier.fillMaxWidth()) { body() }
+        Modifier
+    }
+    val dividerStart = horizontalPadding + 60.dp + 14.dp
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(clickModifier)
+            .background(background)
+            .drawBehind {
+                if (showDivider) {
+                    val y = size.height - 0.5.dp.toPx()
+                    drawLine(divider, Offset(dividerStart.toPx(), y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+            }
+            .heightIn(min = Spacing.listRow)
+            .padding(horizontal = horizontalPadding, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        val intensityLabel = stringResource(R.string.ui_intensity_cd, quake.intensity)
+        Column(Modifier.width(60.dp).semantics { contentDescription = intensityLabel }) {
+            Text(formatMagnitude(quake.magnitude), style = EeqNumerals.row, color = content, maxLines = 1)
+            Box(
+                Modifier
+                    .padding(top = 8.dp)
+                    .size(width = 26.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(csisColor(quake.intensity))
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                quake.location,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.5.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                quakeRowMeta(quake, now, timeOnly),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp, fontFeatureSettings = "tnum"),
+                color = meta,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -128,7 +160,7 @@ fun QuakeRow(
 fun MagnitudeLabel(
     magnitude: Double,
     modifier: Modifier = Modifier,
-    subdued: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    subdued: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     valueStyle: TextStyle = EeqNumberStyles.value.copy(fontSize = 20.sp, lineHeight = 22.sp),
 ) {
     Column(modifier, horizontalAlignment = Alignment.End) {

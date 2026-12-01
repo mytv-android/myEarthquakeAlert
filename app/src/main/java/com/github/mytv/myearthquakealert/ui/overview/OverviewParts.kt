@@ -290,9 +290,10 @@ fun RecentQuakesSection(
         SectionHeader(title, link = stringResource(R.string.ui_show_all), onLink = onShowAll)
         val recent = quakes.all.take(count)
         when {
-            recent.isNotEmpty() -> SegmentedGroup(recent.size) { i, shape ->
-                val q = recent[i]
-                QuakeRow(q, shape, now, onClick = { onOpenQuake(q.key) })
+            recent.isNotEmpty() -> Column {
+                recent.forEachIndexed { i, q ->
+                    QuakeRow(q, now, showDivider = i < recent.lastIndex, onClick = { onOpenQuake(q.key) })
+                }
             }
             quakes.loading -> Box(Modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
                 LoadingIndicator()

@@ -19,11 +19,12 @@
     <string name="ui_intensity_cd">Intensity %d</string>
     <string name="ui_quake_sub">%1$s · %2$s km deep · %3$s km away</string>
     <string name="ui_quake_sub_nodist">%1$s · %2$s km deep</string>
-    <string name="ui_state_on">Monitoring in the background</string>
+    <string name="ui_quake_row_sub">%1$s · %2$s km away</string>
+    <string name="ui_state_on">Monitoring</string>
     <string name="ui_state_on_sub_running">%1$d sources · running for %2$s</string>
     <string name="ui_state_on_sub">%d sources</string>
     <string name="ui_state_on_short">Monitoring</string>
-    <string name="ui_state_connecting">Connecting…</string>
+    <string name="ui_state_connecting">Connecting</string>
     <string name="ui_state_connecting_sub">Handshaking with %d sources</string>
     <string name="ui_state_connecting_short">Connecting</string>
     <string name="ui_state_retry">Reconnecting</string>
@@ -33,6 +34,7 @@
     <string name="ui_state_degraded">Fallback channel</string>
     <string name="ui_state_degraded_sub">HTTP query every 10 s</string>
     <string name="ui_state_limited">Limited</string>
+    <string name="ui_state_limited_short">Limited</string>
     <string name="ui_state_limited_sub">Missing %s</string>
     <string name="ui_state_limited_sub_generic">Some alerts may not reach you</string>
     <string name="ui_state_limited_note">Missing %s. Alerts may arrive late or fail to pop up on the lock screen.</string>
@@ -40,7 +42,10 @@
     <string name="ui_state_paused">Paused until %s</string>
     <string name="ui_state_paused_sub">Monitoring resumes on its own</string>
     <string name="ui_state_paused_short">Paused until %s</string>
-    <string name="ui_state_off">Background monitoring is off</string>
+    <string name="ui_state_paused_title">Paused</string>
+    <string name="ui_state_paused_until_sub">Resumes at %s</string>
+    <string name="ui_state_paused_short_plain">Paused</string>
+    <string name="ui_state_off">Monitoring is off</string>
     <string name="ui_state_off_sub">You will not receive any earthquake alerts</string>
     <string name="ui_state_off_short">Off</string>
     <string name="ui_state_off_note">Detection runs in a background service, whether or not the app is open. Once on, alerts arrive within about a second of a report, and monitoring comes back after a restart.</string>
