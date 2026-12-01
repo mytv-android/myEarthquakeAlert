@@ -30,12 +30,18 @@ internal class MonitorNotification(private val context: Context) {
 
     private val main = Handler(Looper.getMainLooper())
     private var posted: Content? = null
+    /** What the last [build] call produced (it is handed to startForeground right after). */
+    private var built: Content? = null
     private var pending: MonitorState? = null
     private var lastPostAt = 0L
     private val flush = Runnable { pending?.let { pending = null; post(it) } }
 
     /** The notification for [state], e.g. for startForeground. */
-    fun build(state: MonitorState): Notification = build(content(state))
+    fun build(state: MonitorState): Notification {
+        val content = content(state)
+        built = content
+        return build(content)
+    }
 
     /** Reposts the notification if [state] changes what it shows. */
     fun update(state: MonitorState) {
@@ -51,10 +57,16 @@ internal class MonitorNotification(private val context: Context) {
         post(state)
     }
 
-    /** Marks [state] as shown (it was just passed to startForeground). */
+    /**
+     * The notification from the last [build] was just passed to startForeground. A (re)start
+     * shows 正在连接 as a placeholder; when monitoring already runs in another phase ([state]),
+     * the real phase is posted right away instead of waiting for its next change.
+     */
     fun markPosted(state: MonitorState) {
-        posted = content(state)
+        posted = built ?: content(state)
+        built = null
         lastPostAt = SystemClock.elapsedRealtime()
+        if (state.phase != MonitorPhase.OFF && content(state).phase != posted?.phase) post(state)
     }
 
     fun cancelPending() {
