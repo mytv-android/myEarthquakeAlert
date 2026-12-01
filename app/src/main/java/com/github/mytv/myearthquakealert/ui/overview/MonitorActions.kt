@@ -45,7 +45,8 @@ class MonitorActions internal constructor(
     private val scope: CoroutineScope,
     private val app: MyEarthQuakeAlertApp?,
     private val requestNotifications: () -> Unit,
-    private val requestLocation: (thenDrill: Boolean) -> Unit,
+    /** Asks for the location permission; [thenDrill] runs that scenario once it is granted. */
+    private val requestLocation: (thenDrill: DrillScenario.Scenario?) -> Unit,
 ) {
     /**
      * 开启监测: allowed with missing permissions — the service then reports LIMITED. The
@@ -91,7 +92,7 @@ class MonitorActions internal constructor(
     /** 修复: the runtime prompt for LOCATION / NOTIFICATIONS, the system screen otherwise. */
     fun fix(requirement: DeliveryRequirement) {
         when {
-            requirement == DeliveryRequirement.LOCATION -> requestLocation(false)
+            requirement == DeliveryRequirement.LOCATION -> requestLocation(null)
             requirement == DeliveryRequirement.NOTIFICATIONS && Build.VERSION.SDK_INT >= 33 &&
                 !granted(Manifest.permission.POST_NOTIFICATIONS) -> requestNotifications()
             else -> if (!DeliveryChecks.fix(context, requirement)) openAppDetails(context)
@@ -101,6 +102,7 @@ class MonitorActions internal constructor(
     /**
      * 模拟演练: runs in the service through the real alert path. Needs the overlay (the
      * alert is drawn over other apps) and the location (distance and local intensity).
+     * The 模拟演练 sheet ([com.github.mytv.myearthquakealert.ui.main.DrillSheet]) calls this.
      */
     fun drill(scenario: DrillScenario.Scenario = DrillScenario.Scenario.LUSHAN) {
         if (!Settings.canDrawOverlays(context)) {
@@ -109,7 +111,7 @@ class MonitorActions internal constructor(
             return
         }
         if (!granted(Manifest.permission.ACCESS_COARSE_LOCATION) && !granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
-            requestLocation(true)
+            requestLocation(scenario)
             return
         }
         if (!EewMonitorService.drill(context, scenario)) {
@@ -142,7 +144,7 @@ fun rememberMonitorActions(onLocationGranted: () -> Unit = {}): MonitorActions {
     val scope = rememberCoroutineScope()
     val app = context.applicationContext as? MyEarthQuakeAlertApp
     val onGranted by rememberUpdatedState(onLocationGranted)
-    var drillAfterLocation by remember { mutableStateOf(false) }
+    var drillAfterLocation by remember { mutableStateOf<DrillScenario.Scenario?>(null) }
     val activity = remember(context) { context.findActivity() }
 
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -157,16 +159,17 @@ fun rememberMonitorActions(onLocationGranted: () -> Unit = {}): MonitorActions {
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         DeliveryChecks.refresh(context)
         val ok = result.values.any { it }
+        val drill = drillAfterLocation
         if (ok) {
             onGranted()
-            if (drillAfterLocation) actions?.drill()
+            if (drill != null) actions?.drill(drill)
         } else {
             Toast.makeText(context, locationRequiredText, Toast.LENGTH_LONG).show()
             val permanentlyDenied = activity != null &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.ACCESS_COARSE_LOCATION)
-            if (permanentlyDenied && !drillAfterLocation) openAppDetails(context)
+            if (permanentlyDenied && drill == null) openAppDetails(context)
         }
-        drillAfterLocation = false
+        drillAfterLocation = null
     }
 
     val created = remember(context, scope, app) {

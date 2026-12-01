@@ -1,315 +1,262 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
-
 package com.github.mytv.myearthquakealert.ui.overview
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Sensors
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ButtonGroupScope
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.data.repository.UserSettings
-import com.github.mytv.myearthquakealert.data.source.EewSource
 import com.github.mytv.myearthquakealert.diagnostics.HealthMetrics
+import com.github.mytv.myearthquakealert.service.DeliveryRequirement
 import com.github.mytv.myearthquakealert.service.LinkState
 import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.service.MonitorState
-import com.github.mytv.myearthquakealert.ui.components.InfoNote
-import com.github.mytv.myearthquakealert.ui.components.Pill
-import com.github.mytv.myearthquakealert.ui.components.StatusDot
 import com.github.mytv.myearthquakealert.ui.components.StatusShape
 import com.github.mytv.myearthquakealert.ui.components.ageText
-import com.github.mytv.myearthquakealert.ui.components.durationText
-import com.github.mytv.myearthquakealert.ui.components.feedName
-import com.github.mytv.myearthquakealert.ui.components.formatSeconds
-import com.github.mytv.myearthquakealert.ui.components.formatSignedSeconds
-import com.github.mytv.myearthquakealert.ui.components.linkColor
 import com.github.mytv.myearthquakealert.ui.components.monitorTexts
-import com.github.mytv.myearthquakealert.ui.components.phaseCardColors
 import com.github.mytv.myearthquakealert.ui.components.rememberNow
-import com.github.mytv.myearthquakealert.ui.components.requirementShort
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.theme.Spacing
+import com.github.mytv.myearthquakealert.ui.theme.status
+
+/** Phases in which the service is detecting (the hero switch is on). */
+val MonitorPhase.running: Boolean get() = this != MonitorPhase.OFF && this != MonitorPhase.PAUSED
+
+/** Card surface on the page background (redesign --surface): white in light, raised in dark. */
+@Composable
+internal fun cardSurface(): Color {
+    val c = MaterialTheme.colorScheme
+    return if (c.surface.luminance() > 0.5f) c.surfaceContainerLowest else c.surfaceContainerLow
+}
 
 /**
- * 后台监测 status card (design .mon): phase shape + title + switch, live health pills,
- * one chip per subscribed source and the actions (暂停 / 立即恢复 / 开启监测, 诊断, 修复).
+ * The monitoring status as the page header (redesign hero()): phase shape and the 后台持续
+ * 监测 switch on one row, the state word as a 40 sp display title, one subtitle, then one
+ * health row — dot + summary + › (opens 诊断) while running, a red row with 去授权 when
+ * LIMITED, 立即恢复监测 when PAUSED, and the explanation when OFF. Only the shape carries the
+ * phase colour; there is no tinted card.
  */
 @Composable
-fun MonitorStatusCard(
+fun MonitorHero(
     phase: MonitorPhase,
     state: MonitorState,
     settings: UserSettings,
     metrics: HealthMetrics,
     onSwitch: (on: Boolean) -> Unit,
-    onPause: () -> Unit,
     onResume: () -> Unit,
     onDiagnostics: () -> Unit,
     onFix: () -> Unit,
     modifier: Modifier = Modifier,
-    shapeSize: Dp = 56.dp,
-    showActions: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(start = Spacing.page, end = Spacing.page, top = 6.dp, bottom = Spacing.section),
+    shapeSize: Dp = 76.dp,
 ) {
     val now = rememberNow(5_000L)
     val texts = monitorTexts(phase, state, settings, now)
-    val colors = phaseCardColors(phase)
-    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val container by animateColorAsState(colors.container, spec, label = "monContainer")
-    val content by animateColorAsState(colors.content, spec, label = "monContent")
     val switchLabel = stringResource(R.string.ui_monitor_switch)
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = container,
-        contentColor = content,
-    ) {
-        Column(
-            Modifier.padding(16.dp).animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                StatusShape(phase, size = shapeSize)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        texts.title,
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
-                    )
-                    Text(
-                        texts.subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                        color = LocalContentColor.current.copy(alpha = 0.82f),
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-                Switch(
-                    checked = phase != MonitorPhase.OFF,
-                    onCheckedChange = onSwitch,
-                    modifier = Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).semantics { contentDescription = switchLabel },
-                    thumbContent = if (phase != MonitorPhase.OFF) {
-                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
-                    } else {
-                        null
-                    },
-                )
-            }
-
-            MonitorMeta(phase, state, settings, metrics, now, onFix)
-
-            if (showActions) {
-                MonitorButtons(phase, content, container, onSwitch, onPause, onResume, onDiagnostics, onFix)
-            }
+    val on = phase.running
+    Column(modifier.fillMaxWidth().padding(contentPadding)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            StatusShape(phase, size = shapeSize)
+            Switch(
+                checked = on,
+                onCheckedChange = onSwitch,
+                modifier = Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).semantics { contentDescription = switchLabel },
+                thumbContent = if (on) {
+                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+                } else {
+                    null
+                },
+            )
         }
+        Text(
+            texts.title,
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.01).em),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 22.dp, bottom = 6.dp),
+        )
+        Text(
+            texts.subtitle,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HealthRow(phase, state, metrics, now, onResume, onDiagnostics, onFix)
     }
 }
 
+/** The one line under the hero title (redesign healthRow()). */
 @Composable
-private fun MonitorMeta(
+private fun HealthRow(
     phase: MonitorPhase,
     state: MonitorState,
-    settings: UserSettings,
     metrics: HealthMetrics,
     now: Long,
-    onFix: () -> Unit,
-) {
-    when (phase) {
-        MonitorPhase.OFF -> InfoNote(
-            stringResource(R.string.ui_state_off_note),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        )
-        MonitorPhase.LIMITED -> {
-            val missing = state.missing.sortedBy { it.ordinal }
-            InfoNote(
-                if (missing.isEmpty()) {
-                    stringResource(R.string.ui_state_limited_note_generic)
-                } else {
-                    stringResource(R.string.ui_state_limited_note, missing.map { requirementShort(it) }.joinToString(stringResource(R.string.ui_list_separator)))
-                },
-                icon = Icons.Outlined.Warning,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            )
-            SourceChips(state)
-        }
-        MonitorPhase.PAUSED -> {
-            val until = settings.pauseUntil.takeIf { it > 0 } ?: state.pauseUntil
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (until > now) Pill(stringResource(R.string.ui_pill_remaining, durationText(until - now)), icon = Icons.Outlined.Schedule)
-                Pill(stringResource(R.string.ui_pill_resume_any_time), icon = Icons.Outlined.RestartAlt)
-            }
-        }
-        MonitorPhase.CONNECTING -> {
-            val feeds = EewSource.entries.filter { it in settings.enabledSources }.joinToString(" · ") { it.feedName }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill(feeds, icon = Icons.Outlined.Sensors)
-            }
-        }
-        MonitorPhase.MONITORING, MonitorPhase.RECONNECTING, MonitorPhase.DEGRADED -> {
-            val lastFrame = state.sources.mapNotNull { it.lastFrameAt }.maxOrNull()
-            val heartbeatAge = lastFrame?.let { now - it } ?: metrics.heartbeatAgeMs
-            val latency = metrics.latencyP50Ms ?: state.sources.mapNotNull { it.lastLatencyMs }.minOrNull()
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (phase != MonitorPhase.MONITORING && state.sources.isNotEmpty()) {
-                    Pill(stringResource(R.string.ui_pill_connected, state.connectedCount, state.sources.size), icon = Icons.Outlined.Sensors)
-                }
-                heartbeatAge?.let { Pill(stringResource(R.string.ui_pill_heartbeat, ageText(it)), icon = Icons.Outlined.MonitorHeart) }
-                latency?.let { Pill(stringResource(R.string.ui_pill_latency, formatSeconds(it)), icon = Icons.Outlined.Speed) }
-                metrics.clockOffsetMs?.let { Pill(stringResource(R.string.ui_pill_clock, formatSignedSeconds(it)), icon = Icons.Outlined.Schedule) }
-            }
-            SourceChips(state)
-        }
-    }
-}
-
-/** One chip per subscribed source with its link state (design: 列表标注来源). */
-@Composable
-private fun SourceChips(state: MonitorState) {
-    val sources = state.sources.ifEmpty { return }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        sources.sortedBy { it.source.ordinal }.forEach { health ->
-            val link = stringResource(
-                when (health.link) {
-                    LinkState.CONNECTED -> R.string.connection_connected
-                    LinkState.CONNECTING -> R.string.connection_connecting
-                    LinkState.RECONNECTING -> R.string.ui_link_reconnecting
-                    LinkState.POLLING -> R.string.ui_link_polling
-                    LinkState.DISCONNECTED -> R.string.connection_disconnected
-                },
-            )
-            val color = LocalContentColor.current
-            Surface(
-                shape = RoundedCornerShape(13.dp),
-                color = color.copy(alpha = 0.08f),
-                contentColor = color,
-                modifier = Modifier.semantics { contentDescription = "${health.source.label} $link" },
-            ) {
-                Row(
-                    Modifier.heightIn(min = 26.dp).padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    StatusDot(linkColor(health.link))
-                    Text(health.source.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MonitorButtons(
-    phase: MonitorPhase,
-    content: Color,
-    container: Color,
-    onSwitch: (Boolean) -> Unit,
-    onPause: () -> Unit,
     onResume: () -> Unit,
     onDiagnostics: () -> Unit,
     onFix: () -> Unit,
 ) {
-    val primary = ButtonDefaults.buttonColors(containerColor = content, contentColor = container)
-    val tonal = ButtonDefaults.buttonColors(containerColor = content.copy(alpha = 0.12f), contentColor = content)
-    val turnOn = stringResource(R.string.ui_turn_on)
-    val resume = stringResource(R.string.ui_resume_now)
-    val pause = stringResource(R.string.ui_pause)
-    val fix = stringResource(R.string.ui_fix)
-    val diagnostics = stringResource(R.string.ui_diagnostics)
-    ButtonGroup(
-        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        when (phase) {
-            MonitorPhase.OFF -> action(turnOn, Icons.Outlined.PlayArrow, primary) { onSwitch(true) }
-            MonitorPhase.PAUSED -> action(resume, Icons.Outlined.PlayArrow, primary, onResume)
-            MonitorPhase.LIMITED -> {
-                action(fix, Icons.Outlined.Build, primary, onFix)
-                action(pause, Icons.Outlined.Pause, tonal, onPause)
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(26.dp)
+    val rowModifier = Modifier.padding(top = 22.dp).fillMaxWidth()
+    when (phase) {
+        MonitorPhase.OFF -> Text(
+            stringResource(R.string.ui_state_off_note),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, lineHeight = 25.sp),
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(top = 18.dp),
+        )
+        MonitorPhase.PAUSED -> Surface(
+            onClick = onResume,
+            shape = shape,
+            color = cardSurface(),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            modifier = rowModifier.tvFocusHighlight(shape),
+        ) {
+            Row(
+                Modifier.heightIn(min = 52.dp).padding(start = 18.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.primary)
+                Text(
+                    stringResource(R.string.rd_resume_monitoring),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    color = colors.primary,
+                    modifier = Modifier.weight(1f),
+                )
             }
-            else -> action(pause, Icons.Outlined.Pause, tonal, onPause)
         }
-        action(diagnostics, Icons.Outlined.MonitorHeart, tonal, onDiagnostics)
+        MonitorPhase.LIMITED -> Row(
+            rowModifier
+                .clip(shape)
+                .background(cardSurface())
+                .border(1.dp, colors.outlineVariant, shape)
+                .heightIn(min = 52.dp)
+                .padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HealthDot(colors.error)
+            Text(
+                limitedHealthText(state.missing),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp),
+                color = colors.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = onFix,
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.height(36.dp).tvFocusHighlight(RoundedCornerShape(18.dp)),
+            ) {
+                Text(stringResource(R.string.ui_fix_grant), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp))
+            }
+        }
+        else -> Surface(
+            onClick = onDiagnostics,
+            shape = shape,
+            color = cardSurface(),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            modifier = rowModifier.tvFocusHighlight(shape),
+        ) {
+            Row(
+                Modifier.heightIn(min = 52.dp).padding(start = 18.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HealthDot(if (phase == MonitorPhase.MONITORING) MaterialTheme.status.ok else MaterialTheme.status.warn)
+                Text(
+                    runningHealthText(phase, state, metrics, now),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp, fontFeatureSettings = "tnum"),
+                    color = if (phase == MonitorPhase.MONITORING) colors.onSurfaceVariant else colors.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.outline)
+            }
+        }
     }
 }
 
-private fun ButtonGroupScope.action(
-    label: String,
-    icon: ImageVector,
-    colors: androidx.compose.material3.ButtonColors,
-    onClick: () -> Unit,
-) {
-    customItem(
-        buttonGroupContent = {
-            val interaction = remember { MutableInteractionSource() }
-            Button(
-                onClick = onClick,
-                colors = colors,
-                interactionSource = interaction,
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .animateWidth(interaction)
-                    .heightIn(min = 40.dp)
-                    .tvFocusHighlight(RoundedCornerShape(20.dp)),
-            ) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(label, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
-            }
-        },
-        menuContent = { menu ->
-            DropdownMenuItem(
-                text = { Text(label) },
-                leadingIcon = { Icon(icon, contentDescription = null) },
-                onClick = {
-                    onClick()
-                    menu.dismiss()
-                },
-            )
+/** 10 dp dot with a 4 dp halo of its own colour (redesign .hd). */
+@Composable
+private fun HealthDot(color: Color) {
+    Box(Modifier.size(18.dp).clip(CircleShape).background(color.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+    }
+}
+
+/** "连接正常 · 15 秒前收到心跳", "四川地震局断开，其余 2 路仍在工作", … */
+@Composable
+private fun runningHealthText(phase: MonitorPhase, state: MonitorState, metrics: HealthMetrics, now: Long): String = when (phase) {
+    MonitorPhase.CONNECTING -> stringResource(R.string.rd_health_connecting)
+    MonitorPhase.RECONNECTING -> {
+        val down = state.sources.filter { it.link != LinkState.CONNECTED && it.link != LinkState.POLLING }
+        val up = state.sources.size - down.size
+        if (down.isNotEmpty() && up > 0) {
+            stringResource(R.string.rd_health_reconnect_partial, down.sortedBy { it.source.ordinal }.joinToString(stringResource(R.string.ui_list_separator)) { it.source.label }, up)
+        } else {
+            stringResource(R.string.rd_health_reconnect_all)
+        }
+    }
+    MonitorPhase.DEGRADED -> {
+        val failures = state.sources.maxOfOrNull { it.consecutiveFailures } ?: 0
+        if (failures > 0) stringResource(R.string.rd_health_degraded, failures) else stringResource(R.string.rd_health_degraded_generic)
+    }
+    else -> {
+        val lastFrame = state.sources.mapNotNull { it.lastFrameAt }.maxOrNull()
+        val age = lastFrame?.let { now - it } ?: metrics.heartbeatAgeMs
+        if (age != null) stringResource(R.string.rd_health_ok_heartbeat, ageText(age)) else stringResource(R.string.rd_health_ok)
+    }
+}
+
+/** What the most important missing requirement costs ("锁屏时可能弹不出全屏预警"). */
+@Composable
+private fun limitedHealthText(missing: Set<DeliveryRequirement>): String {
+    val first = missing.sortedWith(compareBy({ !it.required }, { it.ordinal })).firstOrNull()
+    return stringResource(
+        when (first) {
+            DeliveryRequirement.NOTIFICATIONS -> R.string.rd_health_lim_notifications
+            DeliveryRequirement.OVERLAY -> R.string.rd_health_lim_overlay
+            DeliveryRequirement.FULL_SCREEN_INTENT -> R.string.rd_health_lim_full_screen
+            DeliveryRequirement.LOCATION -> R.string.rd_health_lim_location
+            DeliveryRequirement.BATTERY_OPTIMIZATION -> R.string.rd_health_lim_battery
+            DeliveryRequirement.DND_ACCESS -> R.string.rd_health_lim_dnd
+            DeliveryRequirement.AUTO_START -> R.string.rd_health_lim_auto_start
+            null -> R.string.rd_health_lim_generic
         },
     )
 }

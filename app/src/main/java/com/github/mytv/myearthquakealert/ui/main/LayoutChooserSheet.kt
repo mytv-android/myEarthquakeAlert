@@ -1,52 +1,17 @@
 package com.github.mytv.myearthquakealert.ui.main
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CrisisAlert
-import androidx.compose.material.icons.outlined.DevicesFold
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.Tablet
-import androidx.compose.material.icons.outlined.Tv
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.data.model.LayoutOverride
 import com.github.mytv.myearthquakealert.ui.adaptive.LayoutKind
-import com.github.mytv.myearthquakealert.ui.adaptive.LayoutSource
 import com.github.mytv.myearthquakealert.ui.adaptive.Posture
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
-import com.github.mytv.myearthquakealert.ui.components.InfoNote
 import com.github.mytv.myearthquakealert.ui.components.LayoutThumbnail
-import com.github.mytv.myearthquakealert.ui.components.SegmentedDefaults
-import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.components.SheetHeader
+import com.github.mytv.myearthquakealert.ui.components.SheetOption
 
 @Composable
 fun layoutKindLabel(kind: LayoutKind): String = stringResource(
@@ -70,6 +35,11 @@ private fun overrideTitle(o: LayoutOverride): String = stringResource(
     },
 )
 
+/** "自动" / "手机" … — the stored layout as 不临时切换 names it (no "（推荐）"). */
+@Composable
+private fun overrideLabel(o: LayoutOverride): String =
+    if (o == LayoutOverride.AUTO) stringResource(R.string.rd_layout_auto_plain) else overrideTitle(o)
+
 @Composable
 private fun overrideDescription(o: LayoutOverride): String = stringResource(
     when (o) {
@@ -81,90 +51,39 @@ private fun overrideDescription(o: LayoutOverride): String = stringResource(
     },
 )
 
-/** The option currently in effect, as the chooser shows it. */
-fun currentOverride(layout: ResolvedLayout, session: LayoutOverride?, stored: LayoutOverride): LayoutOverride = when {
-    session != null -> session
-    layout.source == LayoutSource.SETTINGS -> stored
-    else -> LayoutOverride.AUTO
-}
-
 /**
- * 概览 › 菜单 › 切换布局 (and the TV 菜单 key): applies for this session only
- * ([com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout]).
+ * 切换布局 (redesign SHEETS.layout) — the one layout sheet behind the overview menu, the
+ * rail item, the TV Menu key and 设置 › 界面布局 › 仅本次会话. The choice applies for this
+ * session only ([com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout]); 不临时切换
+ * (`null`) goes back to [stored], the layout chosen in 设置.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LayoutChooserSheet(
-    layout: ResolvedLayout,
-    selected: LayoutOverride,
-    onSelect: (LayoutOverride) -> Unit,
+    stored: LayoutOverride,
+    session: LayoutOverride?,
+    onSelect: (LayoutOverride?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, end = 18.dp, bottom = 18.dp)
-                .windowInsetsPadding(WindowInsets.navigationBars),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column {
-                Text(stringResource(R.string.ui_switch_layout), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp))
-                Spacer(Modifier.size(4.dp))
-                Text(
-                    stringResource(R.string.ui_layout_session_desc),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ShellSheet(onDismiss) {
+        SheetHeader(stringResource(R.string.ui_switch_layout), description = stringResource(R.string.ui_layout_session_desc))
+        SheetOptions {
+            SheetOption(
+                selected = session == null,
+                title = stringResource(R.string.rd_layout_none),
+                description = stringResource(R.string.rd_layout_none_desc, overrideLabel(stored)),
+                onClick = { onSelect(null) },
+            )
+            LayoutOverride.entries.forEach { option ->
+                SheetOption(
+                    selected = session == option,
+                    title = overrideTitle(option),
+                    description = overrideDescription(option),
+                    onClick = { onSelect(option) },
+                    trailing = { LayoutThumbnail(option) },
                 )
             }
-            val options = LayoutOverride.entries
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(SegmentedDefaults.Gap)) {
-                options.forEachIndexed { i, option ->
-                    val shape = SegmentedDefaults.shape(i, options.size)
-                    Surface(
-                        shape = shape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .tvFocusHighlight(shape)
-                            .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) }),
-                    ) {
-                        Row(
-                            Modifier.heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RadioButton(selected = option == selected, onClick = null)
-                            Column(Modifier.weight(1f)) {
-                                Text(overrideTitle(option), style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold))
-                                Text(overrideDescription(option), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            LayoutThumbnail(option)
-                        }
-                    }
-                }
-            }
-            InfoNote(
-                stringResource(R.string.ui_layout_auto_now, layoutKindLabel(layout.autoKind)) + "\n" + autoDetails(layout),
-                icon = when {
-                    layout.autoKind == LayoutKind.TV -> Icons.Outlined.Tv
-                    layout.posture != Posture.FLAT -> Icons.Outlined.DevicesFold
-                    layout.autoKind == LayoutKind.PHONE -> Icons.Outlined.Smartphone
-                    else -> Icons.Outlined.Tablet
-                },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            )
-            InfoNote(
-                stringResource(R.string.ui_layout_alert_note),
-                icon = Icons.Outlined.CrisisAlert,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            )
         }
+        SheetNote(stringResource(R.string.ui_layout_alert_note), icon = Icons.Outlined.CrisisAlert)
     }
 }
 

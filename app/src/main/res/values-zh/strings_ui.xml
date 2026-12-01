@@ -98,7 +98,7 @@
     <string name="ui_drill">模拟演练</string>
     <string name="ui_preflight_title">开启后台监测</string>
     <string name="ui_preflight_title_fix">送达检查</string>
-    <string name="ui_preflight_desc">以下项目决定预警能否及时送达。</string>
+    <string name="ui_preflight_desc">下面几项决定预警能不能及时送到你面前。</string>
     <string name="ui_preflight_ok">已满足</string>
     <string name="ui_preflight_missing_required">还差 %d 项。现在开启也可以，但服务会处于「受限」状态，锁屏时可能无法弹出全屏预警。</string>
     <string name="ui_preflight_missing_optional">还差 %d 项可选设置。预警可以正常送达，但可靠性会降低。</string>
@@ -188,7 +188,7 @@
     <string name="ui_layout_tablet_desc">导航栏轨 + 地图 + 侧栏</string>
     <string name="ui_layout_tv_desc">大字号与焦点导航</string>
     <string name="ui_layout_kiosk_desc">全屏地图 + 时钟，屏幕常亮</string>
-    <string name="ui_layout_session_desc">仅本次有效，退出应用后恢复。长期设置请到 设置 › 显示 › 界面布局。</string>
+    <string name="ui_layout_session_desc">只在本次有效，退出应用后恢复。长期设置在 设置 › 显示 › 界面布局。</string>
     <string name="ui_layout_auto_now">当前自动判定：%s</string>
     <string name="ui_layout_alert_note">预警界面不受此设置影响，始终按设备真实尺寸显示。</string>
     <string name="ui_layout_details">%1$s · %2$d × %3$d dp · %4$s · %5$s</string>

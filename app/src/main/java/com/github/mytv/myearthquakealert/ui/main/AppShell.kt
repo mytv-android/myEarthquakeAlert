@@ -5,12 +5,15 @@ package com.github.mytv.myearthquakealert.ui.main
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -19,14 +22,16 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.ExperimentalMaterial3AdaptiveNavigationSuiteApi
@@ -46,7 +51,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,14 +64,15 @@ import com.github.mytv.myearthquakealert.ui.adaptive.LayoutResolver
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.ShellArrangement
+import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
 import com.github.mytv.myearthquakealert.ui.diagnostics.DiagnosticsScreen
 import com.github.mytv.myearthquakealert.ui.kiosk.KioskScreen
+import com.github.mytv.myearthquakealert.ui.map.mapZoomButtons
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
 import com.github.mytv.myearthquakealert.ui.navigation.DestinationIcon
 import com.github.mytv.myearthquakealert.ui.navigation.label
-import com.github.mytv.myearthquakealert.ui.overview.MonitorActions
 import com.github.mytv.myearthquakealert.ui.overview.OverviewCompanion
-import com.github.mytv.myearthquakealert.ui.overview.OverviewMapCard
+import com.github.mytv.myearthquakealert.ui.overview.OverviewMapPane
 import com.github.mytv.myearthquakealert.ui.overview.OverviewScreen
 import com.github.mytv.myearthquakealert.ui.overview.OverviewVariant
 import com.github.mytv.myearthquakealert.ui.overview.collectOverviewModel
@@ -89,9 +94,13 @@ import com.github.mytv.myearthquakealert.ui.tv.TvShell
 data class DestinationRequest(val id: Long, val destination: Destination, val page: String? = null)
 
 /**
- * The app shell (design §2): the four destinations, hosted by the navigation component of
- * the resolved layout — short navigation bar, collapsed or expanded rail, TV drawer, or no
- * chrome at all for the kiosk — and arranged around folds and hinges.
+ * The app shell: the three destinations of [Destination.primary], hosted by the navigation
+ * component of the resolved layout — short navigation bar, collapsed or expanded rail, TV
+ * drawer, or no chrome at all for the kiosk — and arranged around folds and hinges.
+ *
+ * 诊断 is not a destination any more: [ShellNavigator.open] with [Destination.DIAGNOSTICS]
+ * (the health row, 设置 › 工具, the 诊断 notification action) shows it as a sub-page with a
+ * back arrow over the destination it was opened from; back returns there.
  */
 @Composable
 fun AppShell(
@@ -100,7 +109,9 @@ fun AppShell(
     vm: QuakesViewModel,
     request: DestinationRequest?,
 ) {
-    var current by rememberSaveable { mutableStateOf(request?.destination ?: Destination.OVERVIEW) }
+    // The destination the navigation highlights; never DIAGNOSTICS (that is [diagnostics]).
+    var current by rememberSaveable { mutableStateOf(request?.destination?.takeIf { it != Destination.DIAGNOSTICS } ?: Destination.OVERVIEW) }
+    var diagnostics by rememberSaveable { mutableStateOf(request?.destination == Destination.DIAGNOSTICS) }
     var settingsPage by rememberSaveable { mutableStateOf<String?>(null) }
     // A requested settings sub-page, handed to SettingsScreen after one composition without
     // one, so the same page can be requested again (a second 发现新版本 tap).
@@ -108,6 +119,7 @@ fun AppShell(
     var quakesRequest by remember { mutableStateOf<QuakesRequest?>(null) }
     var requestSeq by rememberSaveable { mutableLongStateOf(0L) }
     var chooser by rememberSaveable { mutableStateOf(false) }
+    var drill by rememberSaveable { mutableStateOf(false) }
     // The intent request already applied, so a configuration change does not re-apply it.
     var handledRequest by rememberSaveable { mutableLongStateOf(request?.id ?: 0L) }
     val session by SessionLayout.override.collectAsStateWithLifecycle()
@@ -116,9 +128,14 @@ fun AppShell(
         val r = request ?: return@LaunchedEffect
         if (r.id == handledRequest) return@LaunchedEffect
         handledRequest = r.id
-        settingsPage = null
-        pendingPage = r.page
-        current = r.destination
+        if (r.destination == Destination.DIAGNOSTICS) {
+            diagnostics = true
+        } else {
+            diagnostics = false
+            settingsPage = null
+            pendingPage = r.page
+            current = r.destination
+        }
     }
     if (pendingPage != null && settingsPage == null) {
         SideEffect {
@@ -130,25 +147,34 @@ fun AppShell(
     val navigator = remember {
         ShellNavigator(
             open = { d ->
-                if (d != Destination.SETTINGS) settingsPage = null
-                current = d
+                if (d == Destination.DIAGNOSTICS) {
+                    diagnostics = true
+                } else {
+                    if (d != Destination.SETTINGS) settingsPage = null
+                    diagnostics = false
+                    current = d
+                }
             },
             openQuake = { key ->
                 quakesRequest = QuakesRequest(++requestSeq, key = key)
                 settingsPage = null
+                diagnostics = false
                 current = Destination.QUAKES
             },
             searchQuakes = {
                 quakesRequest = QuakesRequest(++requestSeq, search = true)
                 settingsPage = null
+                diagnostics = false
                 current = Destination.QUAKES
             },
             openSettingsPage = { page ->
                 settingsPage = null
                 pendingPage = page
+                diagnostics = false
                 current = Destination.SETTINGS
             },
             chooseLayout = { chooser = true },
+            openDrill = { drill = true },
         )
     }
     val actions = rememberMonitorActions(onLocationGranted = vm::refreshLocation)
@@ -159,6 +185,8 @@ fun AppShell(
     BackHandler(enabled = current != Destination.OVERVIEW && layout.kind != LayoutKind.KIOSK) {
         navigator.open(Destination.OVERVIEW)
     }
+    // Back from the 诊断 sub-page returns to the destination it was opened from.
+    BackHandler(enabled = diagnostics && layout.kind != LayoutKind.KIOSK) { diagnostics = false }
 
     CompositionLocalProvider(LocalShellNavigator provides navigator) {
         val arrangement = LayoutResolver.arrangement(layout, settings.spanHinge, settings.tabletopSplit, settings.singleScreen)
@@ -176,6 +204,16 @@ fun AppShell(
                 }
             }
         }
+        // What the content area shows: the 诊断 sub-page over the current destination.
+        val body: @Composable (DestinationSlots) -> Unit = { slots ->
+            if (diagnostics) {
+                holder.SaveableStateProvider(Destination.DIAGNOSTICS.route) {
+                    DiagnosticsSubPage(onBack = { diagnostics = false })
+                }
+            } else {
+                destination(current, slots)
+            }
+        }
 
         when {
             layout.kind == LayoutKind.KIOSK -> KioskScreen(
@@ -188,7 +226,8 @@ fun AppShell(
             layout.kind == LayoutKind.TV -> TvShell(
                 vm = vm,
                 actions = actions,
-                current = current,
+                // TV is redesigned separately; its drawer still lists 诊断 as an entry.
+                current = if (diagnostics) Destination.DIAGNOSTICS else current,
                 onNavigate = navigator.open,
                 onChooseLayout = navigator.chooseLayout,
             ) { d ->
@@ -201,9 +240,8 @@ fun AppShell(
                 type = NavigationSuiteType.WideNavigationRailCollapsed,
                 current = current,
                 onNavigate = navigator.open,
-                actions = actions,
             ) {
-                destination(current, DestinationSlots(
+                body(DestinationSlots(
                     overview = { OverviewScreen(vm, actions, OverviewVariant.BOOK, Modifier.fillMaxSize(), hinge = layout.hingeBounds) },
                     quakes = { QuakesScreen(vm, QuakesMode.HINGE, quakesRequest, Modifier.fillMaxSize()) },
                 ))
@@ -218,10 +256,9 @@ fun AppShell(
                         type = NavigationSuiteType.ShortNavigationBarMedium,
                         current = current,
                         onNavigate = navigator.open,
-                        actions = actions,
                         modifier = Modifier.consumeWindowInsets(WindowInsets.statusBars),
                     ) {
-                        destination(current, DestinationSlots(
+                        body(DestinationSlots(
                             overview = { OverviewScreen(vm, actions, OverviewVariant.TABLETOP, Modifier.fillMaxSize()) },
                             quakes = { QuakesScreen(vm, QuakesMode.SINGLE, quakesRequest, Modifier.fillMaxSize()) },
                         ))
@@ -237,10 +274,17 @@ fun AppShell(
                         type = NavigationSuiteType.ShortNavigationBarCompact,
                         current = current,
                         onNavigate = navigator.open,
-                        actions = actions,
+                        hideForSubPage = diagnostics,
                     ) {
-                        destination(current, DestinationSlots(
-                            overview = { OverviewScreen(vm, actions, OverviewVariant.PHONE, Modifier.fillMaxSize()) },
+                        body(DestinationSlots(
+                            overview = {
+                                OverviewScreen(
+                                    vm,
+                                    actions,
+                                    if (arrangement == ShellArrangement.DUAL_SPAN) OverviewVariant.DUAL else OverviewVariant.PHONE,
+                                    Modifier.fillMaxSize(),
+                                )
+                            },
                             quakes = {
                                 QuakesScreen(
                                     vm,
@@ -276,10 +320,10 @@ fun AppShell(
                     },
                     current = current,
                     onNavigate = navigator.open,
-                    actions = actions,
+                    hideForSubPage = diagnostics,
                 ) {
                     val content: @Composable () -> Unit = {
-                        destination(current, DestinationSlots(
+                        body(DestinationSlots(
                             overview = {
                                 OverviewScreen(
                                     vm,
@@ -311,13 +355,22 @@ fun AppShell(
 
         if (chooser) {
             LayoutChooserSheet(
-                layout = layout,
-                selected = currentOverride(layout, session, settings.layoutOverride),
+                stored = settings.layoutOverride,
+                session = session,
                 onSelect = {
                     SessionLayout.override.value = it
                     chooser = false
                 },
                 onDismiss = { chooser = false },
+            )
+        }
+        if (drill) {
+            DrillSheet(
+                onStart = { scenario ->
+                    drill = false
+                    actions.drill(scenario)
+                },
+                onDismiss = { drill = false },
             )
         }
     }
@@ -335,32 +388,34 @@ private fun NavigationSuiteType.isRail(): Boolean =
     this == NavigationSuiteType.WideNavigationRailCollapsed || this == NavigationSuiteType.WideNavigationRailExpanded
 
 /**
- * NavigationSuiteScaffold with the four destinations. Rails also carry the 模拟演练 FAB and a
- * 切换布局 item (design scrTablet / scrBook).
+ * NavigationSuiteScaffold with the three destinations ([Destination.primary]). Rails also
+ * carry a 切换布局 item and the 模拟演练 button, which opens the drill sheet. On a phone the
+ * bar steps aside while a sub-page ([hideForSubPage]) is open.
  */
 @Composable
 private fun NavigationShell(
     type: NavigationSuiteType,
     current: Destination,
     onNavigate: (Destination) -> Unit,
-    actions: MonitorActions,
     modifier: Modifier = Modifier,
+    hideForSubPage: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val nav = LocalShellNavigator.current
     val rail = type.isRail()
+    val shown = if (hideForSubPage && !rail) NavigationSuiteType.None else type
     NavigationSuiteScaffold(
         modifier = modifier,
-        navigationSuiteType = type,
+        navigationSuiteType = shown,
         containerColor = MaterialTheme.colorScheme.surface,
         navigationItems = {
-            Destination.entries.forEach { d ->
+            Destination.primary.forEach { d ->
                 NavigationSuiteItem(
                     selected = d == current,
                     onClick = { onNavigate(d) },
                     icon = { DestinationIcon(d, selected = d == current) },
                     label = { Text(d.label()) },
-                    navigationSuiteType = type,
+                    navigationSuiteType = shown,
                 )
             }
             if (rail) {
@@ -369,7 +424,7 @@ private fun NavigationShell(
                     onClick = nav.chooseLayout,
                     icon = { Icon(Icons.Outlined.Dashboard, contentDescription = null) },
                     label = { Text(stringResource(R.string.ui_switch_layout)) },
-                    navigationSuiteType = type,
+                    navigationSuiteType = shown,
                 )
             }
         },
@@ -378,48 +433,77 @@ private fun NavigationShell(
                 val drill = stringResource(R.string.ui_drill)
                 if (type == NavigationSuiteType.WideNavigationRailExpanded) {
                     ExtendedFloatingActionButton(
-                        onClick = { actions.drill() },
+                        onClick = nav.openDrill,
                         icon = { Icon(Icons.Outlined.Science, contentDescription = null) },
                         text = { Text(drill) },
                     )
                 } else {
-                    FloatingActionButton(onClick = { actions.drill() }) {
+                    FloatingActionButton(onClick = nav.openDrill) {
                         Icon(Icons.Outlined.Science, contentDescription = drill)
                     }
                 }
             }
         },
     ) {
-        val consumed = if (rail) {
-            WindowInsets.navigationBars.only(WindowInsetsSides.Start).union(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-        } else {
-            WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+        val consumed = when {
+            rail -> WindowInsets.navigationBars.only(WindowInsetsSides.Start).union(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
+            shown == NavigationSuiteType.None -> WindowInsets(0)
+            else -> WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
         }
         Box(Modifier.fillMaxSize().consumeWindowInsets(consumed)) { content() }
     }
 }
 
-/** 桌面 upper half: the catalogue map, or the selected quake while in 地震. */
+/**
+ * 诊断 as a sub-page: a back arrow above the diagnostics page (whose own header stays as it
+ * is until 诊断 is redesigned).
+ */
+@Composable
+private fun DiagnosticsSubPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .height(56.dp)
+                .padding(start = 4.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ui_back))
+            }
+        }
+        DiagnosticsScreen(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+            compact = false,
+        )
+    }
+}
+
+/** 桌面 upper half (redesign KINDS.foldtable): the catalogue map, or the selected quake while in 地震. */
 @Composable
 private fun TabletopMap(vm: QuakesViewModel, current: Destination) {
     val model = collectOverviewModel(vm)
     val nav = LocalShellNavigator.current
     val modifier = Modifier
         .fillMaxSize()
+        .background(MaterialTheme.colorScheme.surface)
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-        .padding(12.dp)
     val catalogue: @Composable () -> Unit = {
-        OverviewMapCard(
+        OverviewMapPane(
             quakes = model.quakes,
             style = model.settings.mapStyle,
             now = model.now,
             onOpenQuake = nav.openQuake,
-            interactive = true,
+            showZoom = mapZoomButtons(),
             modifier = modifier,
         )
     }
     if (current == Destination.QUAKES) {
-        SelectedQuakeMap(vm, modifier.clip(RoundedCornerShape(28.dp)), fallback = catalogue)
+        SelectedQuakeMap(vm, modifier, fallback = catalogue)
     } else {
         catalogue()
     }

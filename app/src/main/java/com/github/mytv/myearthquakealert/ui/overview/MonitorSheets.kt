@@ -2,41 +2,25 @@ package com.github.mytv.myearthquakealert.ui.overview
 
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,40 +28,52 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.service.DeliveryRequirement
-import com.github.mytv.myearthquakealert.ui.components.InfoNote
-import com.github.mytv.myearthquakealert.ui.components.SegmentedDefaults
+import com.github.mytv.myearthquakealert.ui.components.SheetActions
+import com.github.mytv.myearthquakealert.ui.components.SheetHeader
+import com.github.mytv.myearthquakealert.ui.components.SheetOption
 import com.github.mytv.myearthquakealert.ui.components.durationText
 import com.github.mytv.myearthquakealert.ui.components.formatClock
 import com.github.mytv.myearthquakealert.ui.components.requirementDescription
-import com.github.mytv.myearthquakealert.ui.components.requirementIcon
 import com.github.mytv.myearthquakealert.ui.components.requirementTitle
+import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.components.untilText
+import com.github.mytv.myearthquakealert.ui.main.SheetNote
+import com.github.mytv.myearthquakealert.ui.main.SheetOptions
+import com.github.mytv.myearthquakealert.ui.main.ShellSheet
 import com.github.mytv.myearthquakealert.ui.theme.status
 import java.util.Calendar
 
-/** Requirements the preflight lists on this device (full-screen intents only exist on 34+). */
-internal fun preflightRequirements(missing: Set<DeliveryRequirement>): List<DeliveryRequirement> =
+/**
+ * Requirements the preflight lists on this device (redesign SHEETS.preflight): full-screen
+ * intents only exist on 34+, the location only matters with 自动 location, 自启动 only shows
+ * on systems that restrict it, and 勿扰权限 lives in 声音与操作.
+ */
+internal fun preflightRequirements(missing: Set<DeliveryRequirement>, locationAuto: Boolean = true): List<DeliveryRequirement> =
     DeliveryRequirement.entries.filter { r ->
         when (r) {
             DeliveryRequirement.FULL_SCREEN_INTENT -> Build.VERSION.SDK_INT >= 34
+            DeliveryRequirement.LOCATION -> locationAuto
             DeliveryRequirement.AUTO_START -> r in missing
+            DeliveryRequirement.DND_ACCESS -> false
             else -> true
         }
     }
 
 /**
- * 开启后台监测 (design sheetOn): every requirement that decides whether alerts arrive in
- * time, each with its fix, plus 开机自动启动. Missing items never block switching on.
+ * 开启后台监测 (redesign SHEETS.preflight): every requirement that decides whether alerts
+ * arrive in time, each with a check or its fix button, then 开机自动启动 and a warning that
+ * says how many are still missing. Missing items never block switching on.
+ * With [alreadyOn] it is the 送达检查 of a running service (完成, no 取消).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreflightSheet(
     missing: Set<DeliveryRequirement>,
@@ -87,78 +83,100 @@ fun PreflightSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     alreadyOn: Boolean = false,
+    locationAuto: Boolean = true,
 ) {
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        SheetBody(
-            title = stringResource(if (alreadyOn) R.string.ui_preflight_title_fix else R.string.ui_preflight_title),
+    val rows = preflightRequirements(missing, locationAuto)
+    ShellSheet(onDismiss) {
+        SheetHeader(
+            stringResource(if (alreadyOn) R.string.ui_preflight_title_fix else R.string.ui_preflight_title),
             description = stringResource(R.string.ui_preflight_desc),
-        ) {
-            val rows = preflightRequirements(missing)
-            val count = rows.size + 1
-            Column(verticalArrangement = Arrangement.spacedBy(SegmentedDefaults.Gap)) {
-                rows.forEachIndexed { i, r ->
-                    CheckRow(
-                        icon = requirementIcon(r),
-                        title = requirementTitle(r),
-                        subtitle = requirementDescription(r),
-                        shape = SegmentedDefaults.shape(i, count),
-                    ) {
-                        if (r in missing) {
-                            FilledTonalButton(
-                                onClick = { onFix(r) },
-                                modifier = Modifier.heightIn(min = 36.dp),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
-                            ) {
-                                Text(stringResource(fixLabel(r)), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
-                            }
-                        } else {
-                            Icon(
-                                Icons.Filled.CheckCircle,
-                                contentDescription = stringResource(R.string.ui_preflight_ok),
-                                tint = MaterialTheme.status.ok,
-                            )
+        )
+        Column(Modifier.fillMaxWidth()) {
+            rows.forEachIndexed { i, r ->
+                if (i > 0) RowDivider()
+                RequirementRow(requirementTitle(r), requirementDescription(r)) {
+                    if (r in missing) {
+                        FilledTonalButton(
+                            onClick = { onFix(r) },
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            modifier = Modifier.height(36.dp).tvFocusHighlight(RoundedCornerShape(18.dp)),
+                        ) {
+                            Text(stringResource(fixLabel(r)), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp))
                         }
+                    } else {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = stringResource(R.string.ui_preflight_ok),
+                            tint = MaterialTheme.status.ok,
+                        )
                     }
                 }
-                CheckRow(
-                    icon = Icons.Outlined.RestartAlt,
-                    title = stringResource(R.string.boot_start),
-                    subtitle = stringResource(R.string.boot_start_on_direct),
-                    shape = SegmentedDefaults.shape(count - 1, count),
-                ) {
-                    Switch(
-                        checked = bootStart,
-                        onCheckedChange = onBootStartChange,
-                        thumbContent = if (bootStart) {
-                            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
-                        } else {
-                            null
-                        },
-                    )
-                }
             }
-            val missingRequired = rows.count { it in missing && it.required }
-            val missingOptional = rows.count { it in missing && !it.required }
-            when {
-                missingRequired > 0 -> InfoNote(stringResource(R.string.ui_preflight_missing_required, missingRequired + missingOptional))
-                missingOptional > 0 -> InfoNote(stringResource(R.string.ui_preflight_missing_optional, missingOptional))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                if (!alreadyOn) TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = onConfirm) { Text(stringResource(if (alreadyOn) R.string.ui_done else R.string.ui_turn_on)) }
+            RowDivider()
+            val bootLabel = stringResource(R.string.boot_start)
+            RequirementRow(bootLabel, stringResource(R.string.boot_start_on_direct)) {
+                Switch(
+                    checked = bootStart,
+                    onCheckedChange = onBootStartChange,
+                    modifier = Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).semantics { contentDescription = bootLabel },
+                    thumbContent = if (bootStart) {
+                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
+        val missingRequired = rows.count { it in missing && it.required }
+        val missingTotal = rows.count { it in missing }
+        when {
+            missingRequired > 0 -> SheetNote(stringResource(R.string.ui_preflight_missing_required, missingTotal), warning = true)
+            missingTotal > 0 -> SheetNote(stringResource(R.string.ui_preflight_missing_optional, missingTotal), warning = true)
+        }
+        SheetActions(
+            primary = stringResource(if (alreadyOn) R.string.ui_done else R.string.ui_turn_on),
+            onPrimary = onConfirm,
+            secondary = if (alreadyOn) null else stringResource(R.string.cancel),
+            onSecondary = if (alreadyOn) null else onDismiss,
+        )
     }
+}
+
+/** One requirement in the preflight list (redesign .sheet .reqs .srow): 60 dp, flat. */
+@Composable
+private fun RequirementRow(title: String, subtitle: String, trailing: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    HorizontalDivider(Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 private fun fixLabel(r: DeliveryRequirement): Int = when (r) {
     DeliveryRequirement.LOCATION -> R.string.ui_fix_grant
-    DeliveryRequirement.NOTIFICATIONS, DeliveryRequirement.OVERLAY, DeliveryRequirement.FULL_SCREEN_INTENT -> R.string.ui_fix_enable
+    DeliveryRequirement.NOTIFICATIONS -> if (Build.VERSION.SDK_INT >= 33) R.string.ui_fix_grant else R.string.ui_fix_enable
+    DeliveryRequirement.OVERLAY, DeliveryRequirement.FULL_SCREEN_INTENT -> R.string.ui_fix_enable
     else -> R.string.ui_fix_settings
 }
 
-private enum class OffOption { HOUR, MORNING, OFF }
+private enum class PauseOption { HOUR, MORNING, OFF }
 
 /** Next 08:00 in the device time zone (today if it is still before eight). */
 internal fun nextMorning(now: Long, hour: Int = 8): Long {
@@ -180,122 +198,71 @@ private fun isSameDay(a: Long, b: Long): Boolean {
 }
 
 /**
- * 暂停或关闭后台监测？(design sheetOff): pausing is offered before switching off — 1 hour,
- * until 08:00, or completely off.
+ * Pause sheet (redesign SHEETS.pause2): 暂停 1 小时 ("11:12 自动恢复") and 暂停到今天 / 明天
+ * 08:00 ("21 小时 48 分后自动恢复"), named by the actual date. While [pausedUntil] is in the
+ * future it is 调整暂停 with 立即恢复 as the second action.
+ *
+ * With [onTurnOff] it is the answer to switching the hero switch off (SHEETS.pause, 暂停或
+ * 关闭后台监测？): a third option 完全关闭, and the confirm button follows the choice.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PauseSheet(
     now: Long,
     onPause: (untilEpochMillis: Long) -> Unit,
-    onTurnOff: () -> Unit,
     onDismiss: () -> Unit,
+    pausedUntil: Long = 0L,
+    onResume: (() -> Unit)? = null,
+    onTurnOff: (() -> Unit)? = null,
 ) {
-    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    var option by rememberSaveable { mutableStateOf(OffOption.HOUR) }
+    var option by rememberSaveable { mutableStateOf(PauseOption.HOUR) }
     val hourUntil = now + 60 * 60_000L
     val morningUntil = nextMorning(now)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        SheetBody(
-            title = stringResource(R.string.ui_pause_title),
-            description = stringResource(R.string.ui_pause_desc),
-        ) {
-            val options = listOf(
-                Triple(OffOption.HOUR, stringResource(R.string.ui_pause_hour), stringResource(R.string.ui_pause_resume_at, formatClock(hourUntil))),
-                Triple(
-                    OffOption.MORNING,
-                    stringResource(if (isSameDay(morningUntil, now)) R.string.ui_pause_morning_today else R.string.ui_pause_morning_tomorrow),
-                    stringResource(R.string.ui_pause_resume_in, durationText(morningUntil - now)),
-                ),
-                Triple(OffOption.OFF, stringResource(R.string.ui_pause_off), stringResource(R.string.ui_pause_off_desc)),
+    val paused = pausedUntil > now
+    ShellSheet(onDismiss) {
+        SheetHeader(
+            stringResource(
+                when {
+                    onTurnOff != null -> R.string.ui_pause_title
+                    paused -> R.string.rd_pause_adjust
+                    else -> R.string.rd_pause_title
+                },
+            ),
+            description = if (paused) stringResource(R.string.rd_pause_current, untilText(pausedUntil, now)) else stringResource(R.string.ui_pause_desc),
+        )
+        SheetOptions {
+            SheetOption(
+                selected = option == PauseOption.HOUR,
+                title = stringResource(R.string.ui_pause_hour),
+                description = stringResource(R.string.ui_pause_resume_at, formatClock(hourUntil)),
+                onClick = { option = PauseOption.HOUR },
             )
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(SegmentedDefaults.Gap)) {
-                options.forEachIndexed { i, (key, title, subtitle) ->
-                    val shape = SegmentedDefaults.shape(i, options.size)
-                    Surface(
-                        shape = shape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(selected = option == key, role = Role.RadioButton, onClick = { option = key }),
-                    ) {
-                        Row(
-                            Modifier.heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RadioButton(selected = option == key, onClick = null)
-                            Column(Modifier.weight(1f)) {
-                                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold))
-                                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                Button(
-                    onClick = {
-                        when (option) {
-                            OffOption.HOUR -> onPause(hourUntil)
-                            OffOption.MORNING -> onPause(morningUntil)
-                            OffOption.OFF -> onTurnOff()
-                        }
-                    },
-                ) {
-                    Text(stringResource(if (option == OffOption.OFF) R.string.ui_pause_confirm_off else R.string.ui_pause_confirm))
-                }
+            SheetOption(
+                selected = option == PauseOption.MORNING,
+                title = stringResource(if (isSameDay(morningUntil, now)) R.string.ui_pause_morning_today else R.string.ui_pause_morning_tomorrow),
+                description = stringResource(R.string.ui_pause_resume_in, durationText(morningUntil - now)),
+                onClick = { option = PauseOption.MORNING },
+            )
+            if (onTurnOff != null) {
+                SheetOption(
+                    selected = option == PauseOption.OFF,
+                    title = stringResource(R.string.ui_pause_off),
+                    description = stringResource(R.string.ui_pause_off_desc),
+                    onClick = { option = PauseOption.OFF },
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun SheetBody(title: String, description: String, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 18.dp, end = 18.dp, bottom = 18.dp)
-            .windowInsetsPadding(WindowInsets.navigationBars),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column {
-            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp))
-            Spacer(Modifier.size(4.dp))
-            Text(description, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        content()
-    }
-}
-
-/** One row of a sheet checklist (design .chk). */
-@Composable
-internal fun CheckRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    shape: Shape,
-    trailing: @Composable () -> Unit,
-) {
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+        val resume = if (paused) onResume else null
+        SheetActions(
+            primary = stringResource(if (option == PauseOption.OFF && onTurnOff != null) R.string.ui_pause_confirm_off else R.string.ui_pause_confirm),
+            onPrimary = {
+                when (option) {
+                    PauseOption.HOUR -> onPause(hourUntil)
+                    PauseOption.MORNING -> onPause(morningUntil)
+                    PauseOption.OFF -> onTurnOff?.invoke() ?: onPause(hourUntil)
                 }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(12.dp))
-            trailing()
-        }
+            },
+            secondary = stringResource(if (resume != null) R.string.ui_resume_now else R.string.cancel),
+            onSecondary = resume ?: onDismiss,
+        )
     }
 }

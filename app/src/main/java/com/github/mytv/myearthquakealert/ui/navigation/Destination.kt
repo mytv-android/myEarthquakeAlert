@@ -1,8 +1,9 @@
 package com.github.mytv.myearthquakealert.ui.navigation
 
 /**
- * The four top-level destinations, identical on every device (design §2). Only the
- * navigation component that hosts them changes.
+ * The routable destinations. Navigation lists only [primary] (概览 / 地震 / 设置), identical
+ * on every device; [DIAGNOSTICS] opens as a sub-page with a back arrow. Only the navigation
+ * component that hosts them changes.
  */
 enum class Destination(val route: String) {
     OVERVIEW("overview"),

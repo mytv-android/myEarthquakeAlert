@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign: shell, overview hero, sheets and companion panes. Every name is also in the other locale. -->
+<resources>
+    <string name="rd_loc_gps">GPS</string>
+    <string name="rd_loc_gps_accuracy">GPS ±%d m</string>
+    <string name="rd_loc_network">网络定位</string>
+    <string name="rd_loc_ip">IP 粗略</string>
+    <string name="rd_loc_manual">手动</string>
+
+    <string name="rd_health_ok">连接正常</string>
+    <string name="rd_health_ok_heartbeat">连接正常 · %s收到心跳</string>
+    <string name="rd_health_connecting">通常 2 秒内完成，期间还不能预警</string>
+    <string name="rd_health_reconnect_partial">%1$s断开，其余 %2$d 路仍在工作</string>
+    <string name="rd_health_reconnect_all">数据源全部断开，正在重试</string>
+    <string name="rd_health_degraded">实时通道连续失败 %d 次，恢复后自动切回</string>
+    <string name="rd_health_degraded_generic">实时通道不可用，恢复后自动切回</string>
+    <string name="rd_health_lim_notifications">收不到预警通知</string>
+    <string name="rd_health_lim_overlay">使用其他应用时弹不出预警卡片</string>
+    <string name="rd_health_lim_full_screen">锁屏时可能弹不出全屏预警</string>
+    <string name="rd_health_lim_location">无法计算到达时间与本地烈度</string>
+    <string name="rd_health_lim_battery">后台可能被系统断开</string>
+    <string name="rd_health_lim_dnd">勿扰模式下强震不会响警报音</string>
+    <string name="rd_health_lim_auto_start">重启后可能无法自动恢复</string>
+    <string name="rd_health_lim_generic">部分预警可能无法及时送达</string>
+    <string name="rd_resume_monitoring">立即恢复监测</string>
+
+    <string name="rd_map_open">打开全屏地图</string>
+
+    <string name="rd_svc_ok">服务正常</string>
+    <string name="rd_svc_paused">已暂停 · 以下为历史</string>
+    <string name="rd_svc_off">监测未运行</string>
+    <string name="rd_svc_sub">24 小时可用率 %1$s%% · 重连 %2$d 次</string>
+    <string name="rd_svc_sub_empty">暂无 24 小时可用率数据</string>
+    <string name="rd_svc_heartbeat">心跳</string>
+    <string name="rd_svc_latency">延迟 p95</string>
+    <string name="rd_svc_clock">时钟</string>
+
+    <string name="rd_pause_title">暂停后台监测</string>
+    <string name="rd_pause_adjust">调整暂停</string>
+    <string name="rd_pause_current">当前已暂停至 %s。</string>
+
+    <string name="rd_layout_none">不临时切换</string>
+    <string name="rd_layout_none_desc">使用设置中的布局（%s）</string>
+    <string name="rd_layout_auto_plain">自动</string>
+</resources>

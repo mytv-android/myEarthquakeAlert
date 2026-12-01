@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redesign: shell, overview hero, sheets and companion panes. Every name is also in the other locale. -->
+<resources>
+    <string name="rd_loc_gps">GPS</string>
+    <string name="rd_loc_gps_accuracy">GPS ±%d m</string>
+    <string name="rd_loc_network">Network</string>
+    <string name="rd_loc_ip">IP, approximate</string>
+    <string name="rd_loc_manual">Manual</string>
+
+    <string name="rd_health_ok">Connected</string>
+    <string name="rd_health_ok_heartbeat">Connected · heartbeat %s</string>
+    <string name="rd_health_connecting">Usually done within 2 s; no alerts until then</string>
+    <string name="rd_health_reconnect_partial">%1$s disconnected; the other %2$d still working</string>
+    <string name="rd_health_reconnect_all">All sources disconnected, retrying</string>
+    <string name="rd_health_degraded">Real-time channel failed %d times; switches back when it recovers</string>
+    <string name="rd_health_degraded_generic">Real-time channel unavailable; switches back when it recovers</string>
+    <string name="rd_health_lim_notifications">Alert notifications can\'t be shown</string>
+    <string name="rd_health_lim_overlay">No alert card over other apps</string>
+    <string name="rd_health_lim_full_screen">Full-screen alerts may not show on the lock screen</string>
+    <string name="rd_health_lim_location">Arrival time and local intensity can\'t be estimated</string>
+    <string name="rd_health_lim_battery">The system may cut the background connection</string>
+    <string name="rd_health_lim_dnd">Strong-quake alarms stay silent in Do Not Disturb</string>
+    <string name="rd_health_lim_auto_start">Monitoring may not come back after a reboot</string>
+    <string name="rd_health_lim_generic">Some alerts may not arrive in time</string>
+    <string name="rd_resume_monitoring">Resume monitoring now</string>
+
+    <string name="rd_map_open">Open full-screen map</string>
+
+    <string name="rd_svc_ok">Service healthy</string>
+    <string name="rd_svc_paused">Paused · history below</string>
+    <string name="rd_svc_off">Monitoring not running</string>
+    <string name="rd_svc_sub">24 h availability %1$s%% · %2$d reconnects</string>
+    <string name="rd_svc_sub_empty">No 24 h availability data yet</string>
+    <string name="rd_svc_heartbeat">Heartbeat</string>
+    <string name="rd_svc_latency">Latency p95</string>
+    <string name="rd_svc_clock">Clock</string>
+
+    <string name="rd_pause_title">Pause monitoring</string>
+    <string name="rd_pause_adjust">Adjust pause</string>
+    <string name="rd_pause_current">Paused until %s.</string>
+
+    <string name="rd_layout_none">No temporary layout</string>
+    <string name="rd_layout_none_desc">Use the layout from Settings (%s)</string>
+    <string name="rd_layout_auto_plain">Auto</string>
+</resources>
