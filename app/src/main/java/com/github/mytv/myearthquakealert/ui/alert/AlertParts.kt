@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -425,8 +426,12 @@ internal fun CountdownRing(timeline: AlertTimeline, diameter: Dp, modifier: Modi
 @Composable
 private fun RingCenter(timeline: AlertTimeline, diameter: Dp) {
     val k = diameter / 228.dp
+    val pLine = pWaveLine(timeline)
     Column(
-        Modifier.padding(horizontal = diameter * 0.09f),
+        Modifier
+            .padding(horizontal = diameter * 0.09f)
+            // The P-wave line hangs under the frame's number + label, which stay centred.
+            .offset(y = if (pLine != null) (-10).dp * k else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (timeline.sArrived) {
@@ -450,7 +455,7 @@ private fun RingCenter(timeline: AlertTimeline, diameter: Dp) {
                 softWrap = false,
             )
             RingLabel(stringResource(R.string.rd_alert_cd_label), 15.dp * k, AlertColors.Soft, 4.dp * k)
-            pWaveLine(timeline)?.let {
+            pLine?.let {
                 RingLabel(it, 13.dp * k, if (timeline.pArrived) AlertColors.Yellow else AlertColors.Muted, 2.dp * k)
             }
         }
