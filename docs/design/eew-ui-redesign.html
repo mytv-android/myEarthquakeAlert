@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Roboto+Condensed:wght@300;400;600;700&family=Roboto:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,battery_full,check,check_circle,chevron_right,close,crisis_alert,dashboard,earthquake,history,home,ios_share,keyboard,layers,more_vert,my_location,near_me,open_in_full,pause,play_arrow,power_settings_new,progress_activity,radio_button_unchecked,remove,science,search,sensors,settings,signal_cellular_alt,sort,system_update,volume_off,wifi&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,battery_full,bluetooth,check,check_circle,chevron_right,close,cloud_off,crisis_alert,dashboard,delete,devices_fold,do_not_disturb_on,downloading,earthquake,error,favorite,fullscreen_exit,history,home,info,install_mobile,ios_share,keyboard,layers,location_on,lock,map,more_vert,my_location,near_me,new_releases,offline_pin,open_in_full,open_in_new,pause,pause_circle,pets,phonelink_off,play_arrow,power_settings_new,progress_activity,radio_button_unchecked,remove,restart_alt,science,search,sensors,settings,shield,signal_cellular_alt,signal_wifi_off,smartphone,sort,stop,swap_horiz,sync,sync_problem,system_update,toggle_on,verified,volume_off,warning,watch,wifi&display=block">
 <style>
 :root{
   --paper:#F3F5F7; --surface:#FFFFFF; --sunk:#E8ECF0; --line:#DDE3E8; --line2:#C9D1D9;
@@ -544,6 +544,585 @@ section.doc{padding:88px 0 0}
 .tvl footer{display:flex;gap:10px;margin-top:16px}
 .tvl footer button{height:44px;padding:0 20px;border-radius:22px;background:rgba(255,255,255,.08);display:inline-flex;align-items:center;gap:8px;font:500 15px var(--f);color:#C5CDD5}
 .tvl footer .ms{font-size:20px}
+/* ================= more device shells ================= */
+.fit.up{max-width:calc(var(--W) * var(--X, 1) * 1px)}
+.dev.fold{background:var(--bezel);border-radius:30px;padding:12px;box-shadow:0 30px 60px -30px rgba(16,24,32,.5)}
+.dev.fold .scr{border-radius:20px}
+.hinge-v,.hinge-h{position:absolute;z-index:40;pointer-events:none}
+.hinge-v{top:0;bottom:0;width:18px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(0,0,0,.08) 40%,rgba(0,0,0,.14) 50%,rgba(0,0,0,.08) 60%,transparent)}
+.hinge-h{left:0;right:0;height:18px;transform:translateY(-50%);background:linear-gradient(180deg,transparent,rgba(0,0,0,.08) 40%,rgba(0,0,0,.16) 50%,rgba(0,0,0,.08) 60%,transparent)}
+.dev.dual{background:var(--bezel);border-radius:26px;padding:14px;display:flex;gap:26px;box-shadow:0 30px 60px -30px rgba(16,24,32,.5)}
+.dev.dual .scr{border-radius:10px;flex:1}
+.dev.dual::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:26px;transform:translateX(-50%);background:linear-gradient(90deg,#0B0D0F,#22262B 50%,#0B0D0F)}
+.dev.watch{background:#121416;border-radius:50%;padding:13px;box-shadow:0 0 0 2px #2A2E33 inset,0 24px 50px -24px rgba(0,0,0,.6)}
+.dev.watch::after{content:"";position:absolute;right:-7px;top:44%;width:9px;height:30px;border-radius:4px;background:#2A2E33}
+.dev.watch .scr{border-radius:50%;background:#000;color:#F1F3F5}
+
+/* split panes inside fold / tablet-like screens */
+.split{flex:1;min-height:0;display:flex}
+.split>.pane{min-width:0;overflow-y:auto;scrollbar-width:none;position:relative}
+.split>.pane::-webkit-scrollbar{display:none}
+.split.col{flex-direction:column}
+
+/* ---------- monitor state shapes ---------- */
+.st-con{--st:var(--pri);--on-st:var(--on-pri)}
+.st-rec{--st:var(--warn);--on-st:#2A1900}
+.st-deg{--st:var(--warn);--on-st:#2A1900}
+.st-lim{--st:var(--err);--on-st:#fff}
+:root[data-theme="dark"] .st-lim,.dk .st-lim{--on-st:#410E0B}
+.st-con .shape svg,.st-rec .shape svg{animation:morph 1.6s ease-in-out infinite}
+@keyframes morph{0%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(.86)}100%{transform:rotate(180deg) scale(1)}}
+.health.warn .ht{color:var(--ink)}
+.health .hd.w{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 22%,transparent)}
+.health .hd.e{background:var(--err);box-shadow:0 0 0 4px color-mix(in srgb,var(--err) 22%,transparent)}
+.health .fixb{height:36px;padding:0 14px;border-radius:18px;background:var(--pri);color:var(--on-pri);font:500 14px var(--f);display:grid;place-items:center;flex:none}
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+.stcard{background:var(--paper);border-radius:28px;padding:22px 22px 24px;border:1px solid var(--line);color:var(--ink);font:400 15px/1.5 var(--f)}
+.stcard .shape{width:56px;height:56px}
+.stcard .shape .ms{font-size:26px}
+.stcard h4{font:500 28px/1.25 var(--f);margin:16px 0 4px}
+.stcard p{margin:0;font-size:14px;color:var(--ink2)}
+.stcard .why{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.65;color:var(--ink2)}
+
+/* ---------- system surfaces (phone frames) ---------- */
+.wall{position:absolute;inset:0;background:radial-gradient(120% 70% at 20% 10%,#5E7FA3 0%,#2F4A68 45%,#162436 100%)}
+.dk .wall,:root[data-theme="dark"] .wall{filter:brightness(.8)}
+.shade{position:absolute;inset:0;background:color-mix(in srgb,var(--paper) 96%,transparent);display:flex;flex-direction:column;padding:8px 14px 0}
+.qs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 2px 16px}
+.qtile{height:68px;border-radius:24px;padding:0 14px;display:flex;align-items:center;gap:12px;background:var(--sunk);text-align:left}
+.qtile .ms{font-size:24px}
+.qtile b{display:block;font:500 14.5px/1.3 var(--f)}
+.qtile small{display:block;font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtile.on{background:var(--pri);color:var(--on-pri)}
+.qtile.on small{color:inherit;opacity:.85}
+.qtile.na{opacity:.5}
+.ntf{background:var(--surface);border-radius:24px;padding:14px 16px 12px;margin-bottom:8px;text-align:left}
+.ntf-h{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2)}
+.ntf-h .ms{font-size:16px;color:var(--ok)}
+.ntf-h .app{font-weight:500;color:var(--ink)}
+.ntf b{display:block;font:500 15.5px/1.4 var(--f);margin-top:6px}
+.ntf p{margin:2px 0 0;font-size:14px;color:var(--ink2);line-height:1.5}
+.ntf-a{display:flex;gap:6px;margin-top:10px}
+.ntf-a span{height:36px;padding:0 14px;border-radius:18px;background:var(--sunk);display:inline-flex;align-items:center;font:500 13.5px var(--f);color:var(--pri)}
+.ntf.alert{background:#1C0E10;color:#F6EEEE}
+.ntf.alert p,.ntf.alert .ntf-h{color:#CDB7B9}
+.ntf.alert .ntf-a span{background:rgba(255,255,255,.12);color:#fff}
+.ntf .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:10px;overflow:hidden}
+.ntf .bar i{display:block;height:100%;background:#FF3B30;border-radius:3px}
+.lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;color:#fff;padding:56px 14px 0}
+.lock .clock{font:300 84px/1 var(--fn);letter-spacing:-.02em}
+.lock .date{font-size:15px;opacity:.85;margin-top:6px}
+.lock .stack{align-self:stretch;margin-top:auto;margin-bottom:96px}
+.lock .ntf{background:rgba(255,255,255,.92);color:#151A1F}
+.lock .ntf p,.lock .ntf .ntf-h{color:#525C66}
+.lock .ntf.alert{background:#1C0E10;color:#F6EEEE}
+.lock .ntf.alert p,.lock .ntf.alert .ntf-h{color:#CDB7B9}
+.home{position:absolute;inset:0;padding:44px 16px 0;display:flex;flex-direction:column;gap:14px}
+.wg{background:color-mix(in srgb,var(--paper) 94%,transparent);color:var(--ink);border-radius:28px;padding:16px 18px;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.wg-row{display:flex;align-items:center;gap:12px}
+.wg .shape{width:40px;height:40px}
+.wg .shape .ms{font-size:20px}
+.wg b{font:500 18px/1.3 var(--f)}
+.wg small{display:block;font-size:12.5px;color:var(--ink2)}
+.wg .q{min-height:0;padding:10px 0 0;grid-template-columns:46px minmax(0,1fr);gap:10px}
+.wg .q::after{display:none}
+.wg .qm b{font-size:24px}
+.wg .qn{font-size:14.5px}
+.wg .qs{font-size:12.5px}
+.wg-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wg.sq{aspect-ratio:1;display:flex;flex-direction:column;justify-content:space-between}
+.wg.sq .big{font:400 44px/1 var(--fn)}
+.wg-lbl{font-size:12px;color:rgba(255,255,255,.85);text-align:center;margin-top:-6px}
+.icons{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:auto;margin-bottom:80px}
+.icons i{aspect-ratio:1;border-radius:18px;background:rgba(255,255,255,.18)}
+
+/* ---------- kiosk ---------- */
+.kiosk{position:relative;flex:1;overflow:hidden;color:#EEF1F4;background:#0A0F14}
+.kiosk>svg{position:absolute;inset:0}
+.k-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,13,.88) 0%,rgba(7,10,13,0) 30%,rgba(7,10,13,0) 70%,rgba(7,10,13,.9) 100%)}
+.k-top{position:absolute;left:40px;right:40px;top:28px;display:flex;justify-content:space-between;align-items:flex-start}
+.k-clock b{display:block;font:300 120px/.9 var(--fn);letter-spacing:-.03em}
+.k-clock span{font-size:18px;color:#AFB9C3}
+.k-st{display:flex;align-items:center;gap:14px;text-align:right}
+.k-st .shape{width:52px;height:52px}
+.k-st b{display:block;font:500 28px/1.2 var(--f)}
+.k-st small{font-size:15px;color:#AFB9C3}
+.k-tick{position:absolute;left:0;right:0;bottom:0;height:120px;display:flex;align-items:center;gap:28px;padding:0 40px;overflow:hidden}
+.k-item{display:flex;align-items:center;gap:16px;flex:none}
+.k-item b{font:400 52px/1 var(--fn)}
+.k-item span{display:flex;flex-direction:column;font-size:18px}
+.k-item small{font-size:14px;color:#AFB9C3}
+.k-sep{width:1px;height:56px;background:rgba(255,255,255,.18);flex:none}
+.k-hint{position:absolute;right:40px;bottom:132px;font-size:13px;color:#7F8A95}
+
+/* ---------- TV alert caption & TV strong alert ---------- */
+.tvprog{position:absolute;inset:0;background:linear-gradient(135deg,#2B3A55 0%,#5B4A6E 40%,#8C6A5A 75%,#C7A16E 100%)}
+.tvprog::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 70% 40%,rgba(255,255,255,.18),transparent 70%)}
+.tvcap{position:absolute;left:0;right:0;bottom:0;height:118px;background:#B0000E;color:#fff;display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:24px;padding:0 48px 0 0}
+.tvcap .cd{height:100%;background:#7A0009;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tvcap .cd b{font:700 60px/1 var(--fn);font-variant-numeric:tabular-nums}
+.tvcap .cd small{font-size:14px;opacity:.85}
+.tvcap h3{margin:0;font:600 24px/1.3 var(--f)}
+.tvcap p{margin:4px 0 0;font-size:16px;opacity:.9}
+.tvcap .keys{font-size:13px;opacity:.85;text-align:right;line-height:1.7}
+.tvcorner{position:absolute;right:48px;top:27px;width:260px;height:170px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+
+/* ---------- watch ---------- */
+.w{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;font:400 14px/1.35 var(--f)}
+.w-time{margin-top:12px;font:500 13px var(--f);color:#C5CCD3}
+.w .shape{width:48px;height:48px;margin-top:10px}
+.w .shape .ms{font-size:24px}
+.w h4{margin:8px 0 0;font:500 21px/1.2 var(--f)}
+.w p{margin:3px 18px 0;font-size:12.5px;color:#AEB7C0}
+.w-edge{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:150px;height:56px;border-radius:0 0 75px 75px / 0 0 56px 56px;background:#9BCBF9;color:#00325A;font:600 14px var(--f);display:flex;align-items:flex-start;justify-content:center;padding-top:12px}
+.w-chip{margin-top:10px;width:172px;min-height:46px;border-radius:23px;background:#1F252B;display:flex;align-items:center;gap:10px;padding:0 14px;text-align:left}
+.w-chip b{font:400 22px/1 var(--fn)}
+.w-chip span{font-size:12px;color:#C5CCD3;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-ring{position:absolute;inset:0;transform:rotate(-90deg)}
+.w-ring circle{fill:none;stroke-width:8}
+.w-cd{margin-top:38px;font:700 76px/1 var(--fn);font-variant-numeric:tabular-nums}
+.w-list{width:100%;padding:8px 22px 40px;display:flex;flex-direction:column;gap:6px}
+.w-row{min-height:46px;border-radius:23px;background:#1F252B;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;font-size:13px;text-align:left}
+.w-row small{display:block;font-size:11px;color:#AEB7C0}
+.w-row .sw.sm{transform:scale(.8);transform-origin:right center}
+.w-tile{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.wf{position:relative;width:100%;height:100%}
+.wf .hm{position:absolute;left:0;right:0;top:64px;text-align:center;font:300 64px/1 var(--fn)}
+.wf .dt{position:absolute;left:0;right:0;top:136px;text-align:center;font-size:13px;color:#AEB7C0}
+.cmpl{position:absolute;width:54px;height:54px;border-radius:50%;background:#1F252B;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:#C5CCD3;line-height:1.15}
+.cmpl b{font:600 15px/1 var(--fn);color:#fff}
+.cmpl .ms{font-size:20px;color:#7FD3A0}
+.wnt{width:100%;padding:34px 24px 0;text-align:left}
+/* ================= settings sub-pages ================= */
+.srow .tv{font-size:14.5px;color:var(--ink2);white-space:nowrap;flex:none}
+.srow .ms.act{color:var(--pri)}
+.srow.dis{opacity:.42;pointer-events:none}
+.srow.cur{background:color-mix(in srgb,var(--pri-soft) 60%,transparent)}
+.navsw{display:flex;align-items:stretch;position:relative}
+.navsw+.navsw::before,.navsw+.srow::before,.srow+.navsw::before{content:"";position:absolute;left:20px;right:0;top:0;height:1px;background:var(--line)}
+.navsw>.srow{flex:1;min-width:0}
+.navsw>.srow::before{display:none}
+.navsw .swcell{display:flex;align-items:center;padding:0 16px 0 18px;position:relative}
+.navsw .swcell::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--line2)}
+.newpill{height:22px;padding:0 9px;border-radius:11px;background:var(--err);color:#fff;font:600 12px/22px var(--f);flex:none}
+.okic{color:var(--ok)!important;font-variation-settings:"FILL" 1}
+.fixs{height:36px;padding:0 16px;border-radius:18px;background:var(--pri-soft);color:var(--on-pri-soft);font:500 14px var(--f);flex:none}
+.gh2{display:flex;align-items:baseline;justify-content:space-between;margin:0 12px 10px}
+.gh2 h2{margin:0!important}
+.gh2 small{font:500 13px var(--f)}
+.gh2 small.ok{color:var(--ok)}.gh2 small.e{color:var(--err)}
+.sgrp>p.fn{margin:10px 12px 0;font-size:13.5px;line-height:1.7;color:var(--ink2)}
+.cbx{width:22px;height:22px;border-radius:6px;border:2px solid var(--ink3);flex:none;display:grid;place-items:center;color:var(--on-pri)}
+.cbx .ms{font-size:18px;font-variation-settings:"wght" 600}
+.cbx.on{background:var(--pri);border-color:var(--pri)}
+.srow .ric{width:40px;height:40px;border-radius:20px;background:var(--sunk);display:grid;place-items:center;flex:none;color:var(--ink2)}
+.srow .ric .ms{font-size:20px}
+
+/* status card on 后台监测 */
+.stbig{margin:0 16px 28px;padding:22px 22px 20px;border-radius:28px;background:color-mix(in srgb,var(--st) 14%,var(--surface));color:var(--ink)}
+.stbig .row{display:flex;align-items:center;gap:16px}
+.stbig .shape{width:56px;height:56px}
+.stbig .shape .ms{font-size:26px}
+.stbig h2{flex:1;min-width:0;font:500 24px/1.3 var(--f);margin:0}
+.stbig h2 small{display:block;font:400 14px/1.5 var(--f);color:var(--ink2);margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pills span{height:30px;padding:0 12px;border-radius:15px;background:color-mix(in srgb,var(--paper) 70%,transparent);font:500 13px/30px var(--f);font-variant-numeric:tabular-nums;color:var(--ink2)}
+.stbig p{margin:14px 0 0;font-size:14px;line-height:1.7;color:var(--ink2)}
+
+/* mock lock screen on 开机自动启动 */
+.lockm{margin:0 16px 28px;border-radius:28px;padding:22px 18px 18px;background:linear-gradient(160deg,#23364C,#0E1620 70%);color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center}
+.lockm .ms{font-size:20px;opacity:.8}
+.lockm .lc{font:300 58px/1 var(--fn);margin-top:6px}
+.lockm .ld{font-size:13px;opacity:.75;margin-top:4px}
+.lockm .ntf{align-self:stretch;margin:18px 0 0;background:rgba(255,255,255,.94);color:#151A1F}
+.lockm .ntf p,.lockm .ntf .ntf-h{color:#525C66}
+.lockm .ntf-h .ms{opacity:1}
+.lockm .none{align-self:stretch;margin-top:18px;padding:16px;border-radius:20px;border:1px dashed rgba(255,255,255,.3);font-size:13.5px;color:#C5CDD5}
+.curpill{height:22px;padding:0 9px;border-radius:11px;background:var(--pri);color:var(--on-pri);font:600 12px/22px var(--f);flex:none}
+
+/* radio cards and try buttons */
+.rbox .popt{border-radius:0;margin:0!important;min-height:76px;padding:14px 12px 14px 20px}
+.rbox .popt+.popt{border-top:1px solid var(--line)}
+.rbox .popt.on{background:color-mix(in srgb,var(--pri-soft) 70%,transparent)}
+.popt .grow{flex:1;min-width:0}
+.tryb{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--pri);flex:none;background:color-mix(in srgb,var(--pri) 10%,transparent)}
+.tryb.on{background:var(--pri);color:var(--on-pri)}
+
+/* offline map card */
+.ofl{padding:18px 20px 20px}
+.ofl-h{display:flex;align-items:center;gap:14px}
+.ofl-h b{flex:1;font:500 16px/1.4 var(--f)}
+.ofl-h b small{display:block;font:400 13.5px/1.5 var(--f);color:var(--ink2);font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--pri);transition:width .3s}
+.ofl .btn-tonal{margin-top:16px;height:44px}
+.stylepick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px}
+
+/* segmented / connected buttons inside devices */
+.sgm{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;padding:4px;border-radius:24px;background:var(--sunk)}
+.sgm button{height:40px;border-radius:20px;font:500 14.5px var(--f);color:var(--ink2);text-align:center}
+.sgm button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.srow.tall{flex-direction:column;align-items:stretch;gap:12px}
+
+/* forms */
+.fld{position:relative;display:block;margin-top:14px}
+.fld span{position:absolute;left:14px;top:-8px;padding:0 4px;background:var(--surface);font-size:12px;color:var(--ink2)}
+.fld input{width:100%;height:54px;border-radius:14px;border:1px solid var(--line2);background:transparent;padding:0 16px;font:400 16px var(--f);color:var(--ink);font-variant-numeric:tabular-nums}
+.fld.err input{border-color:var(--err)}
+.fld em{display:block;font-style:normal;font-size:12.5px;color:var(--err);margin:4px 4px 0}
+.fld-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form{padding:6px 20px 20px}
+.form .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.form .acts button{height:48px;border-radius:24px;font:500 15px var(--f);text-align:center}
+.form .acts .t{background:var(--pri-soft);color:var(--on-pri-soft)}
+.form .acts .p{background:var(--pri);color:var(--on-pri)}
+.form .acts .p:disabled{opacity:.38}
+.chips.wrap{flex-wrap:wrap;padding:0 16px 4px;overflow:visible}
+.warnnote{margin:0 16px 28px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--warn) 16%,var(--surface));font-size:14px;line-height:1.7;display:flex;gap:12px}
+.warnnote .ms{color:var(--warn);font-size:22px;flex:none}
+.infonote{margin:0 16px 28px;padding:16px 18px;border-radius:20px;background:var(--surface);font-size:14px;line-height:1.7;color:var(--ink2);display:flex;gap:14px}
+.infonote .ms{color:var(--pri);font-size:22px;flex:none}
+.infonote b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+
+/* layout thumbnails */
+.lt{width:64px;height:44px;flex:none;border-radius:8px;background:var(--sunk);position:relative;overflow:hidden;border:1.5px solid var(--line2)}
+.lt i{position:absolute;background:var(--ink3);opacity:.45;border-radius:2px}
+.popt.on .lt{border-color:var(--pri)}
+.popt.on .lt i{background:var(--pri);opacity:.7}
+
+/* about & update */
+.ident{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 24px 26px}
+.ident .shape{width:84px;height:84px;--st:var(--pri);--on-st:var(--on-pri)}
+.ident .shape .ms{font-size:40px}
+.ident h1{font:600 26px/1.3 var(--f);margin:16px 0 2px}
+.ident p{margin:0;font-size:14px;color:var(--ink2)}
+.ident .desc{margin-top:14px;line-height:1.7;max-width:300px}
+.uc{margin:0 16px 28px;padding:20px 20px 18px;border-radius:28px;background:var(--pri-soft);color:var(--on-pri-soft)}
+.uc.ok{background:color-mix(in srgb,var(--ok) 16%,var(--surface));color:var(--ink)}
+.uc.err{background:color-mix(in srgb,var(--err) 14%,var(--surface));color:var(--ink)}
+.uc-h{display:flex;align-items:center;gap:10px;font:600 15px var(--f)}
+.uc-h .ms{font-size:22px}
+.uc.ok .uc-h .ms{color:var(--ok)}.uc.err .uc-h .ms{color:var(--err)}
+.uv{display:flex;align-items:baseline;gap:10px;margin-top:12px}
+.uv b{font:400 40px/1 var(--fn);letter-spacing:-.01em}
+.uv span{height:22px;padding:0 8px;border-radius:11px;background:var(--warn);color:#2A1900;font:600 12px/22px var(--f)}
+.uc p{margin:10px 0 0;font-size:14px;line-height:1.7;opacity:.9}
+.uc ul{margin:10px 0 0;padding-left:18px;font-size:14px;line-height:1.75}
+.uc .meta{font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
+.uc .bar{background:color-mix(in srgb,currentColor 14%,transparent)}
+.uc .pr{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums;opacity:.85}
+.uc-a{display:flex;gap:10px;margin-top:16px}
+.uc-a button{flex:1;height:48px;border-radius:24px;font:500 15px var(--f);text-align:center;background:color-mix(in srgb,currentColor 10%,transparent)}
+.uc-a .p{background:var(--pri);color:var(--on-pri)}
+.uc-a .p:disabled{opacity:.4}
+.spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin 1s linear infinite;vertical-align:-3px;margin-right:8px;opacity:.8}
+.ucs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.ucs .uc{margin:0;font:400 15px/1.5 var(--f)}
+.ucs figcaption{margin:8px 6px 0;font-size:13px;color:var(--ink2)}
+
+/* centred dialog & toast */
+.dlg{position:absolute;z-index:11;left:28px;right:28px;top:50%;transform:translateY(-50%);background:var(--surface);border-radius:28px;padding:24px 22px 14px}
+.anim .dlg{animation:fade .2s}
+.dlg h2{font:500 22px/1.35 var(--f);margin:0}
+.dlg p{margin:12px 0 0;font-size:14.5px;line-height:1.7;color:var(--ink2)}
+.dlg .da{display:flex;justify-content:flex-end;gap:6px;margin-top:20px}
+.dlg .da button{height:44px;padding:0 16px;border-radius:22px;font:500 15px var(--f);color:var(--pri)}
+.dlg .da .p{background:var(--pri);color:var(--on-pri)}
+.dlg .da .x{color:var(--err)}
+.toast{position:absolute;z-index:12;left:16px;right:16px;bottom:96px;min-height:52px;border-radius:16px;background:var(--ink);color:var(--paper);display:flex;align-items:center;padding:0 18px;font-size:14.5px;animation:up .25s}
+.sheet .reqs{margin:0 -4px 0}
+.sheet .reqs .srow{min-height:60px;padding:8px 6px 8px 8px}
+.sheet .reqs .srow::before{left:8px}
+.sheet .warnnote{margin:14px 0 0}
+.sheet.tall{max-height:88%;overflow-y:auto;scrollbar-width:none}
+.sheet .popt .lt{margin-left:auto}
+
+/* TV download overlay */
+.tvupd{position:absolute;right:48px;bottom:46px;width:340px;padding:16px 18px;border-radius:20px;background:rgba(20,27,34,.92);color:#EEF1F4;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.tvupd b{display:flex;align-items:center;gap:10px;font:500 15px var(--f)}
+.tvupd .bar{background:rgba(255,255,255,.14);margin-top:12px}
+.tvupd .bar i{background:#9BCBF9}
+.tvupd small{display:block;margin-top:8px;font-size:12.5px;color:#AFB9C3;font-variant-numeric:tabular-nums}
+/* ================= doc pieces added for full coverage ================= */
+.doc h3.h3{font-size:20px;line-height:1.4;margin:48px 0 0}
+.phs{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.phs button{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line2);font-size:14.5px;color:var(--ink2);background:var(--paper)}
+.phs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.states{margin-top:20px}
+.stcard .where{display:block;margin-top:10px;font-size:12.5px;color:var(--ink3)}
+.stcard .empty{padding:24px 8px 8px}
+.words td:first-child{width:12%}
+.words td:nth-child(2){width:16%}
+.words .shape{width:28px;height:28px;display:inline-grid;vertical-align:middle;margin-right:8px}
+.words .shape .ms{font-size:15px}
+.inv td:first-child{width:14%}
+.inv td:nth-child(2){width:52%;color:var(--ink)}
+.inv a{color:var(--pri)}
+.gal.watches{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.ntf-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:20px}
+.ntf-gal figure{margin:0}
+.ntf-gal figcaption{font-size:13px;color:var(--ink2);margin:8px 6px 0}
+.ntf-gal .ntf{border:1px solid var(--line)}
+.wg-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:20px}
+.wg-gal .wg{box-shadow:none;border:1px solid var(--line)}
+.wph-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-top:20px}
+.wph{aspect-ratio:1;border-radius:50%;background:#000;color:#F1F3F5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;font-size:12px;line-height:1.35}
+.wph .shape{width:40px;height:40px}
+.wph .shape .ms{font-size:20px}
+.wph b{font:500 15px/1.3 var(--f);margin-top:8px}
+.wph small{color:#AEB7C0;margin-top:2px}
+
+/* ---------- overview, quakes, detail, diagnostics additions ---------- */
+.loc small{font-size:12.5px;color:var(--ink3);font-weight:400;margin-left:4px}
+.lastrep{display:flex;align-items:center;gap:14px;width:100%;padding:10px 16px 10px 24px;min-height:72px;text-align:left}
+.lastrep:hover{background:var(--sunk)}
+.lastrep>.ms{color:var(--ink3)}
+.ric{width:40px;height:40px;border-radius:20px;background:var(--sunk);display:grid;place-items:center;flex:none;color:var(--ink2)}
+.lastrep .ric{background:color-mix(in srgb,#E60012 12%,var(--surface));color:#E60012}
+.ric .ms{font-size:20px}
+.srch{padding:8px 8px 8px 16px;gap:4px}
+.sfield{flex:1;display:flex;align-items:center;gap:8px;height:48px;border-radius:24px;background:var(--sunk);padding:0 4px 0 16px;color:var(--ink2)}
+.sfield input{flex:1;min-width:0;border:0;background:transparent;font:400 16px var(--f);color:var(--ink);outline:0}
+.sfield .ib{width:40px;height:40px}
+.empty .big{font-size:44px;color:var(--ink3);display:block;margin:0 auto 8px}
+.empty p{margin:8px 0 12px}
+.local{display:flex;align-items:center;gap:14px;margin-top:22px;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+.local .ibadge{width:44px;height:44px;font-size:24px}
+.local b{display:block;font:500 15.5px/1.45 var(--f)}
+.local small{font-size:13.5px;color:var(--ink2)}
+.sh small{float:right;font:400 13px/2 var(--f);color:var(--ink2)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.dot.w{background:var(--warn)}.dot.e{background:var(--err)}.dot.off{background:var(--ink3)}
+.mx.srcs li{grid-template-columns:10px minmax(0,1fr) auto;gap:14px}
+.mx .v2{font:400 18px var(--fn);font-variant-numeric:tabular-nums}
+.mx code{font:12px ui-monospace,Consolas,monospace;color:var(--ink3)}
+.mx .l span{white-space:normal}
+.vsep{width:1px;height:28px;background:var(--line2);flex:none;align-self:center}
+.chip.mono{font:500 13px ui-monospace,Consolas,monospace}
+.logbox{margin:16px 16px 0;padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.logbox p{margin:0;white-space:nowrap;font:12.5px/2 ui-monospace,Consolas,monospace;color:var(--ink2)}
+.logbox b{color:var(--ink);font-weight:600}
+.logbox .none{white-space:normal;font-family:var(--f)}
+.lg-ok{color:var(--ok)}.lg-warn{color:var(--warn)}.lg-err{color:var(--err)}.lg-info{color:var(--pri)}
+.svc{margin:4px 16px 0;padding:18px 18px 16px;border-radius:24px;background:color-mix(in srgb,var(--st) 12%,var(--surface))}
+.svc .row{display:flex;align-items:center;gap:14px}
+.svc .shape{width:40px;height:40px}
+.svc .shape .ms{font-size:20px}
+.svc b{display:block;font:500 16px/1.4 var(--f)}
+.svc small{font-size:13px;color:var(--ink2)}
+.mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.mini3 span{background:color-mix(in srgb,var(--paper) 70%,transparent);border-radius:14px;padding:8px 12px}
+.mini3 small{display:block;font-size:12px;color:var(--ink2)}
+.mini3 b{font:400 20px var(--fn)}
+.tb-pane .svc{margin:4px 20px 28px}
+
+/* ---------- notifications, shade, widgets ---------- */
+.qs-time{display:flex;align-items:baseline;gap:12px;padding:14px 6px 4px}
+.qs-time b{font:400 40px/1 var(--fn)}
+.qs-time span{font-size:14px;color:var(--ink2)}
+.qtile{color:var(--ink)}
+.qtile span{min-width:0}
+.ntfs{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:20px}
+.ntf.ph-on .ntf-h .ms{color:var(--ok)}
+.ntf.ph-con .ntf-h .ms{color:var(--pri)}
+.ntf.ph-rec .ntf-h .ms,.ntf.ph-deg .ntf-h .ms,.ntf.ph-pau .ntf-h .ms{color:var(--warn)}
+.ntf.ph-lim .ntf-h .ms{color:var(--err)}
+.ntf.ph-off .ntf-h .ms{color:var(--ink3)}
+.ntf .ntf-h .ms{color:var(--pri)}
+.ntf.alert .ntf-h .ms{color:#FF6B5E}
+.ntf.alert .ntf-h .app{color:#F6EEEE}
+.fixs{display:inline-flex;align-items:center}
+.ucs{align-items:start}
+.ucs figure{margin:0}
+.shade .sb{margin:-8px -14px 0}
+.nchip{margin-left:auto;height:22px;padding:0 9px;border-radius:11px;background:#E60012;color:#fff;font:600 12px/22px var(--f)}
+.ntf .bar{position:relative;overflow:visible}
+.ntf .bar em{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#5AB8FF;box-shadow:0 0 0 2px #1C0E10}
+.ntf .drill{font-size:11px;padding:3px 6px;vertical-align:2px;margin-right:4px}
+.ntf .bar i{background:var(--pri)}
+.ntf.alert .bar i{background:#FF3B30}
+.lock>.ms{margin-top:4px;font-size:22px;opacity:.85}
+.lock .sb{position:absolute;top:0;left:0;right:0;color:#fff}
+.lk-hint{font-size:12.5px;color:rgba(255,255,255,.75);text-align:center;margin:10px 12px 0}
+.hu{position:absolute;z-index:8;left:10px;right:10px;top:40px;filter:drop-shadow(0 14px 30px rgba(0,0,0,.35))}
+.home .sb{margin:-44px -16px 0;color:#fff}
+.wg.c1{width:96px;height:96px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.wg.c1 b{font-size:12.5px;color:var(--st)}
+.wg.c2 b,.wg.c4 b{font-size:15px;color:var(--st)}
+.wg.c4 .one{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
+.wg>.wg-row>span{min-width:0}
+.wg .wg-row b{color:var(--st)}
+.st-con .wg-row b,.st-off .wg-row b,.wg.st-con b,.wg.st-off b{color:var(--ink)}
+.wq{display:flex;align-items:center;gap:12px;margin-top:12px}
+.wq>b{width:50px;height:28px;border-radius:9px;display:grid;place-items:center;font:600 14px var(--fn);flex:none}
+.wq>span{min-width:0;display:flex;flex-direction:column}
+.wq .qn{font-size:14px}
+.wq .qs{font-size:12px}
+.wg-mid{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.wg-mid small{font-size:12.5px;color:var(--ink2)}
+.wact{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:var(--pri-soft);color:var(--on-pri-soft);font:500 13px var(--f);cursor:pointer}
+.wact .ms{font-size:18px}
+.wg-grid{grid-template-columns:96px 1fr;align-items:center}
+.sumcard{margin-top:22px;padding:18px;border-radius:24px;background:rgba(255,255,255,.06)}
+.sumcard .row{display:flex;align-items:center;gap:14px}
+.sumcard .row b{display:block;font:600 17px/1.4 var(--f)}
+.sumcard .row small{color:#CDB7B9;font-size:14px}
+.sumcard dl{margin:16px 0 0;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(255,255,255,.12)}
+.sumcard dl div{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.sumcard dt{font-size:12.5px;color:#CDB7B9}
+.sumcard dd{margin:2px 0 0;font:500 15px/1.4 var(--f);font-variant-numeric:tabular-nums}
+.al-hint{font-size:14px;line-height:1.7;color:#CDB7B9;margin:16px 0 0}
+.a-safe .ms{font-size:20px;vertical-align:-4px}
+.toast{color:var(--paper)}
+
+/* ---------- dual / fold ---------- */
+.dev.dual .scr .body{flex:1}
+.dev.fold .split .pane .topbar{padding-left:20px}
+.tt{padding-top:20px}
+
+/* ---------- TV shell ---------- */
+.tv-tabs button{height:40px;padding:0 20px;border-radius:20px;display:grid;place-items:center;font:500 17px var(--f);color:#AFB9C3}
+.tv-tabs button.on{background:rgba(255,255,255,.14);color:#fff}
+.tv-tabs button:hover{background:#EEF1F4;color:#10151A}
+.tv-right{display:flex;align-items:flex-start;gap:24px}
+.tv-loc{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:20px;background:rgba(255,255,255,.08);font:500 15px var(--f);color:#C5CDD5;margin-top:4px}
+.tv-loc .ms{font-size:20px}
+.tv-loc:hover{background:#EEF1F4;color:#10151A}
+.tvbg{background:#0E1217}
+.tvq,.tvs{position:absolute;left:48px;right:48px;top:100px;bottom:48px;display:grid;gap:24px}
+.tvq{grid-template-columns:340px minmax(0,1fr)}
+.tvq-l,.tvs-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.tvq-l button{width:100%;display:flex;align-items:center;gap:16px;padding:8px 16px;border-radius:16px;text-align:left;color:#C5CDD5}
+.tvq-l b{font:400 30px/1 var(--fn);width:48px;color:#EEF1F4}
+.tvq-l span{min-width:0;display:flex;flex-direction:column;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvq-l small{font-size:12.5px;color:#8D98A3}
+.tvq-l .on{background:#EEF1F4;color:#10151A}
+.tvq-l .on b{color:#10151A}.tvq-l .on small{color:#4B5560}
+.tvq-d{border-radius:24px;background:rgba(255,255,255,.05);overflow:hidden;display:flex;flex-direction:column}
+.tvq-map{height:250px}
+.tvq-f{display:flex;align-items:flex-end;gap:24px;padding:18px 24px}
+.tvq-f .bigm b{font-size:72px}
+.tvq-f .bigm span{color:#AFB9C3}
+.tvq-f h2{font:600 24px/1.3 var(--f);margin:0}
+.tvq-f p{margin:4px 0 0;font-size:14.5px;color:#AFB9C3}
+.tvs{grid-template-columns:240px minmax(0,1fr)}
+.tvs-l button{width:100%;display:flex;flex-direction:column;padding:10px 18px;border-radius:16px;text-align:left;color:#C5CDD5}
+.tvs-l b{font:500 17px/1.3 var(--f)}
+.tvs-l small{font-size:12.5px;color:#8D98A3}
+.tvs-l .on{background:#EEF1F4;color:#10151A}
+.tvs-l .on small{color:#4B5560}
+.tvs-d{border-radius:24px;background:var(--paper);color:var(--ink);overflow-y:auto;scrollbar-width:none;font-size:15px;zoom:.9}
+.tvs-d .topbar{display:none}
+.tv-dim{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:5}
+.tvdlg{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;padding:28px 32px 24px;border-radius:28px;background:#1A2027;color:#EEF1F4}
+.tvdlg h2{font:600 26px/1.3 var(--f);margin:0}
+.tvdlg>p{font-size:15px;color:#AFB9C3;margin:8px 0 0;line-height:1.6}
+.tvdlg ul{list-style:none;margin:18px 0 0;padding:0}
+.tvdlg li{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 16px;border-radius:14px;font-size:17px}
+.tvdlg li.fo{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px #fff}
+.tvdlg-a{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.tvdlg-a button{height:48px;padding:0 24px;border-radius:24px;background:rgba(255,255,255,.08);font:500 16px var(--f)}
+.tvdlg-a .p{background:#EEF1F4;color:#10151A;box-shadow:0 0 0 3px #1A2027,0 0 0 6px #9BCBF9}
+.tvfld{display:grid;gap:10px;margin-top:18px}
+.tvfld label{display:flex;justify-content:space-between;align-items:center;height:54px;padding:0 18px;border-radius:14px;background:rgba(255,255,255,.06);font-size:15px;color:#AFB9C3}
+.tvfld label:first-child{box-shadow:inset 0 0 0 2px #fff;background:rgba(255,255,255,.1)}
+.tvfld b{font:500 18px var(--fn);color:#EEF1F4}
+.tvfld b.ph{font:400 15px var(--f);color:#6F7A85}
+.k-hint{display:inline-flex;align-items:center;gap:6px;color:#7F8A95}
+.k-hint .ms{font-size:18px}
+
+/* ---------- watch extras ---------- */
+.dev.watch .scr{font:400 14px/1.35 var(--f)}
+.w-scroll{width:100%;height:100%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;padding:0 0 70px}
+.w-scroll::-webkit-scrollbar{display:none}
+.w h5{align-self:stretch;margin:14px 28px 6px;font:500 12px var(--f);color:#AEB7C0;text-align:left}
+.w>.w-scroll>p{margin:0 28px;font-size:12px}
+.w-list{padding:0 18px;gap:5px}
+.w-row{font-size:13px}
+.w-row>span{display:flex;align-items:center;gap:8px;min-width:0}
+.w-row.q{justify-content:flex-start;gap:10px}
+.w-row.q>b{width:34px;height:30px;border-radius:10px;display:grid;place-items:center;font:600 14px var(--fn);flex:none}
+.w-row.q>span{flex-direction:column;align-items:flex-start;gap:0}
+.w-row.btn{justify-content:center;gap:8px;background:#26313B;color:#D2E4F7;font-weight:500}
+.w-row.btn .ms{font-size:18px}
+.w-row.tall{min-height:60px;padding:8px 14px;border-radius:26px}
+.w-row.tall>span{flex-direction:column;align-items:flex-start;gap:2px}
+.w-row .rd{width:18px;height:18px;border-color:#8B949D}
+.w-row .rd.on{border-color:#9BCBF9}
+.w-row .rd.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#9BCBF9}
+.w-row .fixs{height:30px;padding:0 12px;font-size:12.5px}
+.w-alertbtn{display:flex;align-items:center;gap:10px;margin-top:8px;width:168px;min-height:48px;padding:0 14px;border-radius:24px;background:#FFB4AB;color:#5C0008;text-align:left}
+.w-alertbtn b{display:block;font:600 13px/1.3 var(--f)}
+.w-alertbtn small{font-size:11.5px}
+.w-alertbtn .ms{font-size:20px}
+.w-edge{border:0;gap:6px;font-size:13.5px;bottom:0}
+.w-edge .ms{font-size:17px}
+.w-edge.red{background:#FFB4AB;color:#5C0008}
+.w .w-chip{width:auto;max-width:176px;min-height:34px;margin-top:10px;padding:0 12px}
+.w .w-chip b{font-size:18px}
+.w-chip.bot{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-size:12.5px;white-space:nowrap;background:rgba(31,37,43,.92)}
+.w>svg.map{position:absolute;inset:0}
+.wal{background:#1A0A0B;justify-content:center}
+.wal .rp{fill:none;stroke:#FFE100;stroke-width:5;stroke-linecap:round}
+.wal .w-ring circle{stroke-width:5}
+.wal.arrived .rp{stroke:#FF6B5E;animation:blink 1s infinite}
+.w-lbl{font-size:12.5px;color:#E9D7D8;margin-top:-18px}
+.wal .w-cd{margin-top:0;display:flex;align-items:baseline;gap:2px}
+.wal .w-cd b{font:700 56px/1 var(--fn);color:#fff}
+.wal.arrived .w-cd b{font:700 30px/1.3 var(--f);color:#FF6B5E}
+.wal .w-cd small{font-size:15px;color:#E9D7D8}
+.w-int{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:#F6EEEE}
+.w-int i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:700 13px var(--fn);font-style:normal}
+.w-epi{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:#CDB7B9;margin-bottom:34px}
+.w-epi em{font-style:normal;background:#FFB4AB;color:#5C0008;font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:5px}
+.w-epi .ms{font-size:14px}
+.w-tile{padding-bottom:40px}
+.tcard{width:170px;padding:14px 14px 12px;border-radius:26px;background:color-mix(in srgb,var(--st) 26%,#000);display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.tcard .shape{width:36px;height:36px;margin:0}
+.tcard .shape .ms{font-size:18px}
+.tcard b{font:500 15px/1.3 var(--f)}
+.tcard small{font-size:11.5px;color:#C5CCD3}
+.tcard.al{background:#5C0008;color:#FFC9C4}
+.tcard.al small{color:#FFC9C4}
+.wf .hm{top:58px}
+.wf .dt{top:124px}
+.cmpl{width:62px;height:62px;font-size:10.5px;gap:1px}
+.cmpl .ms{font-size:18px;color:var(--st,#7FD3A0)}
+.cmpl.ring{background:conic-gradient(#7FD3A0 calc(var(--v) * 1%),#2A3036 0);padding:4px}
+.cmpl.ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#1F252B}
+.cmpl.ring>*{position:relative}
+.cmpl.ring{display:flex}
+.wnt{padding:30px 20px 40px}
+.wn{border-radius:24px;background:#1F252B;padding:14px 16px;text-align:left;margin-top:10px}
+.wn small{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#AEB7C0}
+.wn small .ms{font-size:15px;color:#7FD3A0}
+.wn b{display:block;font:500 14px/1.4 var(--f);margin-top:6px}
+.wn p{margin:4px 0 0;font-size:12.5px;color:#C5CCD3}
+.wn.al{background:#3A0F12}
+.wn.al small .ms{color:#FF6B5E}
+.wn-a{display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:20px;background:#FFB4AB;color:#5C0008;font:600 13px var(--f);margin-top:12px}
+.wn-a .ms{font-size:16px}
+.wdl{justify-content:center;gap:6px;padding:0 26px}
+.wdl b{font:500 17px/1.3 var(--f)}
+.wdl p{margin:0;font-size:12.5px}
+.w-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center}
+.w-ic .ms{font-size:30px}
+.w-ic.ok{background:#86D8A8;color:#00391D}
+.w-ic.err{background:#F2B8B5;color:#601410}
+.curve{position:absolute;inset:0;width:100%;height:100%}
+.curve text{fill:#86D8A8;font:500 17px var(--f)}
+
+@media (max-width:640px){
+  .words td[data-l]::before{content:attr(data-l) "　";color:var(--ink3);font-size:13px}
+  .inv td:nth-child(3)::before{content:"位置　";color:var(--ink3);font-size:13px}
+  .phs button{height:36px;padding:0 12px;font-size:13.5px}
+}
+.lockm .ntf .app,.lock .ntf:not(.alert) .app{color:#151A1F}
+.lock .ntf:not(.alert) b{color:#151A1F}
+.wf .hm{top:34px}
+.wf .dt{top:100px}
+.cmpl{width:56px;height:56px}
+.wnt{padding:20px 20px 64px}
 
 .tablet .sheet{left:auto;right:24px;bottom:24px;width:440px;border-radius:28px}
 
@@ -555,7 +1134,7 @@ section.doc{padding:88px 0 0}
   <div class="wrap top-in">
     <div class="brand">地震速报 · 界面重设计</div>
     <nav class="toc" aria-label="目录">
-      <a href="#cmp">对照</a><a href="#rules">规则</a><a href="#phone">手机</a><a href="#alert">预警</a><a href="#tablet">平板</a><a href="#tv">电视</a><a href="#tokens">令牌</a><a href="#impl">落地</a>
+      <a href="#rules">规则</a><a href="#states">状态</a><a href="#phone">手机</a><a href="#settings">设置</a><a href="#sheets">面板</a><a href="#alert">预警</a><a href="#system">通知</a><a href="#fold">折叠</a><a href="#tablet">平板</a><a href="#tv">电视</a><a href="#kiosk">看板</a><a href="#watch">手表</a><a href="#inventory">清单</a>
     </nav>
     <div class="seg" role="group" aria-label="主题">
       <button data-a="theme:system" aria-pressed="true">系统</button><button data-a="theme:light" aria-pressed="false">浅色</button><button data-a="theme:dark" aria-pressed="false">深色</button>
@@ -567,7 +1146,7 @@ section.doc{padding:88px 0 0}
   <div class="wrap intro">
     <h1>地震速报界面重设计</h1>
     <p class="deck">在 2.0 方案的功能和信息架构上重排界面：每屏只讲一件事，关键数字放大，留白加倍，需要拖动或精确点按的控件换成整块可点的选择。后台服务、预警分级、数据源和更新流程都不变。</p>
-    <p class="src">依据 <code>docs/design/eew-redesign.html</code>（2.0 设计稿）和当前实机截图。页面里的手机、平板、电视都是可操作的原型，共用同一份状态：在任何一台上关掉监测，其他设备同步变化。数据是 2026-11-08 10:12 的中国地震台网目录，示例用户在成都市武侯区。</p>
+    <p class="src">依据 <code>docs/design/eew-redesign.html</code>（2.0 设计稿）和当前实机截图。覆盖手机、折叠屏、双屏、平板、电视、看板、手表，以及通知、快捷设置磁贴和桌面小部件，逐个界面重做，文末的<a href="#inventory">界面清单</a>列出每个界面在本文的位置。所有设备都是可操作的原型，共用同一份状态：在任何一台上关掉监测，其他设备同步变化。数据是 2026-11-08 10:12 的中国地震台网目录，示例用户在成都市武侯区。</p>
   </div>
 
   <section class="doc" id="cmp">
@@ -602,7 +1181,7 @@ section.doc{padding:88px 0 0}
 
   <section class="doc" id="rules">
     <div class="wrap">
-      <h2>六条规则</h2>
+      <h2>七条规则</h2>
       <p class="lead">下面每一处改动都能归到其中一条。</p>
       <ul class="rules">
         <li><h3>一屏只讲一件事</h3><p>概览只回答「我现在有没有被保护」：状态直接做成页首大标题，应用名不再占位。心跳、时钟、数据源这些胶囊收进诊断，正常时只剩一行「连接正常」，出问题时这一行才换成具体原因。</p></li>
@@ -611,45 +1190,103 @@ section.doc{padding:88px 0 0}
         <li><h3>能点就不拖</h3><p>阈值从「滑块 + 加减号」改成等宽档位按钮，一次点准，遥控器左右键也能选。概览里的地图只做预览、不响应手势，点开才进入可缩放的全屏地图。</p></li>
         <li><h3>导航里只放目的地</h3><p>底部导航 4 → 3：诊断并入监测状态，从「连接正常」那一行或 设置 › 工具 进入。平板导航栏轨里的「模拟演练」「切换布局」挪进更多菜单，避免误触。</p></li>
         <li><h3>数字用窄体大字</h3><p>震级、倒计时、可用率改用 Roboto Condensed。它是系统自带的 sans-serif-condensed，不增加安装包；窄字身让 86sp 的震级和 112sp 的倒计时在 360dp 宽的屏上放得下。</p></li>
+        <li><h3>行尾说明点了会怎样</h3><p>设置和列表里，行尾元素只有四种含义：› 进入页面，灰字打开一个选择，彩色图标立即执行，开关直接切换。现在「主题」「暂停」「模拟演练」等行点了会弹窗，却和普通行长得一样。</p></li>
       </ul>
+    </div>
+  </section>
+
+  <section class="doc" id="states">
+    <div class="wrap">
+      <h2>监测状态</h2>
+      <p class="lead">后台服务有七种状态。每种状态在所有界面上用同一个形状、同一种颜色、同一套说法：概览大标题、常驻通知、快捷设置磁贴、桌面小部件、手表，全部跟着下面这排按钮一起变。</p>
+      <div class="phs" role="group" aria-label="切换监测状态">
+        <button data-a="phase:on" aria-pressed="true">监测中</button><button data-a="phase:con" aria-pressed="false">连接中</button><button data-a="phase:rec" aria-pressed="false">重连中</button><button data-a="phase:deg" aria-pressed="false">备用通道</button><button data-a="phase:lim" aria-pressed="false">受限</button><button data-a="phase:paused" aria-pressed="false">已暂停</button><button data-a="phase:off" aria-pressed="false">已关闭</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="wrap gal">
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-st" data-route="overview" aria-label="概览"></div></div><figcaption><h3>概览</h3><p>状态就是页首大标题。连接中、重连中时形状缓慢变形，提示「正在发生」；受限时健康行变红，右侧直接给出「去授权」，点进送达检查。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="sys-shade" data-kind="shade" aria-label="常驻通知与快捷设置磁贴"></div></div><figcaption><h3>常驻通知与快捷设置磁贴</h3><p>通知标题和概览大标题同词。磁贴副标题用短标签，点按：运行中 → 关闭，暂停中 → 恢复，已关闭 → 开启。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="sys-home" data-kind="home" aria-label="桌面小部件"></div></div><figcaption><h3>桌面小部件</h3><p>形状、颜色、短标签和手机、手表一致。4 × 2 及以上带一个操作：暂停 1 小时 / 恢复 / 开启。</p></figcaption></figure>
+      </div>
+      <div class="wrap"><div class="states" id="st-gal"></div></div>
+    </div>
+    <div class="wrap">
+      <h3 class="h3">状态词表</h3>
+      <p class="lead" style="margin-top:4px">现在同一个状态在不同界面有五六种说法（如「正在连接…」「连接中」「等待同步」），形状和颜色在手机、小部件、手表上也各不相同。下面这张表是唯一来源。</p>
+      <table class="map-t words">
+        <thead><tr><th>状态</th><th>形状 · 颜色</th><th>大标题（概览、通知、小部件 3 × 2）</th><th>短标签（磁贴、小部件 1 × 1、手表、看板）</th><th>副标题示例</th></tr></thead>
+        <tbody id="words"></tbody>
+      </table>
     </div>
   </section>
 
   <section class="doc" id="phone">
     <div class="wrap">
-      <h2>手机</h2>
-      <p class="lead">每台都是完整原型：底部导航、返回、开关、筛选、档位都能点，状态在所有设备间共享。</p>
+      <h2>手机：概览、地图、地震、诊断</h2>
+      <p class="lead">底部导航只有概览、地震、设置三个目的地。诊断从状态健康行、设置 › 工具、常驻通知进入。每台都能点。</p>
     </div>
     <div class="stage">
       <div class="wrap gal">
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-pause" data-route="overview" data-sheet="pause" aria-label="暂停面板"></div></div>
-          <figcaption><h3>关监测先问暂停多久</h3><p>关掉开关时弹出这张面板，三个选项都是 72dp 的整行。按钮文字随选项变，选「完全关闭」时按钮就叫「关闭监测」。暂停后，状态区那一行变成「立即恢复监测」。</p></figcaption>
-        </figure>
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-map" data-route="map" aria-label="全屏地图"></div></div>
-          <figcaption><h3>全屏地图</h3><p>从概览点地图进入。手机上只留图层和定位两个按钮，缩放交给双指。点震点，底部卡片换成那次地震，再点进详情。图层面板用三张缩略图代替下拉菜单。</p></figcaption>
-        </figure>
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-quakes" data-route="quakes" aria-label="地震列表"></div></div>
-          <figcaption><h3>地震</h3><p>筛选是一行 40dp 的标签，排序和搜索放到顶栏。日期分组标题吸顶，行里只有震级一个数字。</p></figcaption>
-        </figure>
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-detail" data-route="detail" aria-label="地震详情"></div></div>
-          <figcaption><h3>地震详情</h3><p>通栏地图画出估计烈度等值线，86sp 的震级是页面主角。四个参数排成两列，数值用窄体数字，下面列出每一级烈度的范围。</p></figcaption>
-        </figure>
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-diag" data-route="diag" aria-label="诊断"></div></div>
-          <figcaption><h3>诊断</h3><p>先给结论和 24 小时可用率，再看数据链路。指标是一列安静的行，只有异常项会变色；日志收成一行。点「运行自检」看八步依次完成。</p></figcaption>
-        </figure>
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-settings" data-route="settings" aria-label="设置"></div></div>
-          <figcaption><h3>设置</h3><p>每组一张底板，行高 68dp。每行下面直接写当前值，不用点进去也知道设成了什么。</p></figcaption>
-        </figure>
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-thr" data-route="thresholds" aria-label="预警条件"></div></div>
-          <figcaption><h3>预警条件</h3><p>滑块和加减号换成档位按钮。上方色阶实时标出「只记录 / 提醒 / 全屏」三段，最下面用芦山演练说明这套设置下会发生什么。</p></figcaption>
-        </figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-menu" data-route="overview" data-sheet="menu" aria-label="更多菜单"></div></div><figcaption><h3>更多菜单</h3><p>概览顶栏只剩位置和更多菜单：模拟演练、切换布局、关于与更新。位置后面用小字标出定位质量（GPS ±35 m / IP 粗略定位 / 手动）。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-map" data-route="overview/map" aria-label="全屏地图"></div></div><figcaption><h3>全屏地图</h3><p>只留图层和定位两个按钮，缩放交给双指。点震点，底部卡片换成那次地震，再点进详情。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-quakes" data-route="quakes" aria-label="地震"></div></div><figcaption><h3>地震</h3><p>筛选是一行 40dp 的标签，排序和搜索放到顶栏。行里只有震级一个数字，烈度变成下方色条。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-search" data-route="quakes" data-init='{"search":true,"query":"四川"}' aria-label="搜索"></div></div><figcaption><h3>搜索</h3><p>搜索框替换整个页头，标签保留，结果实时过滤。没有结果时说明原因，并给「清除筛选」。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-sort" data-route="quakes" data-sheet="sort" data-init='{"sort":"mag"}' aria-label="排序"></div></div><figcaption><h3>排序</h3><p>按震级、按距离时去掉日期分组，行里改写相对时间。没有位置时「按距离」置灰。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-detail" data-route="quakes/detail" aria-label="地震详情"></div></div><figcaption><h3>地震详情</h3><p>通栏地图画估计烈度等值线；86sp 的震级是主角；「你处估计」用一句话说明会有什么感觉。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-diag" data-route="overview/diag" aria-label="诊断"></div></div><figcaption><h3>诊断</h3><p>结论 → 24 小时可用率 → 数据链路 → 每路数据源 → 十项指标 → 自检。只有异常项变色。点「运行自检」看八步依次完成。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="p-log" data-route="overview/diag/log" aria-label="事件日志"></div></div><figcaption><h3>事件日志</h3><p>级别标签可多选，模块标签单选。等宽字只用在日志正文，时间加粗。复制、导出放顶栏。</p></figcaption></figure>
+      </div>
+      <div class="wrap"><h3 class="h3">列表的其他状态</h3><div class="states" id="qst-gal"></div></div>
+    </div>
+  </section>
+
+  <section class="doc" id="settings">
+    <div class="wrap">
+      <h2>设置</h2>
+      <p class="lead">一级页从 18 行减到 14 行：两个阈值行合成「预警条件」，三个声音开关挪进「声音与操作」，四个地图行合成「地图与离线地图」，「暂停」行并入「后台监测」。行尾元素说明点了会怎样：<b>›</b> 进入页面，灰字打开选择，彩色图标立即执行，开关直接切换。</p>
+    </div>
+    <div class="stage">
+      <div class="wrap gal">
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-root" data-route="settings" aria-label="设置"></div></div><figcaption><h3>设置</h3><p>每组一张底板，行高 68dp，副标题就是当前值。「后台持续监测」「开机自动启动」左边点进页面，右边开关单独可点，中间有分隔线。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-mon" data-route="settings/monitor" aria-label="后台监测"></div></div><figcaption><h3>后台监测</h3><p>状态卡沿用七种状态的配色。送达检查放在第二位：缺一项就在组标题右侧标红「1 项待处理」，每行直接给修复按钮。最近六次启动各有图标。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-boot" data-route="settings/boot" aria-label="开机自动启动"></div></div><figcaption><h3>开机自动启动</h3><p>用一张重启后的锁屏演示「现在的设置下会发生什么」，下面五种情形里标出「当前」。关掉开关、暂停监测，锁屏示意随之改变。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-src" data-route="settings/sources" aria-label="数据源"></div></div><figcaption><h3>数据源</h3><p>五路勾选，副标题写连接状态与延迟。取消最后一路时底部提示「至少保留一路数据源」，不会真的取消。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-thr" data-route="settings/thresholds" aria-label="预警条件"></div></div><figcaption><h3>预警条件</h3><p>滑块和加减号换成档位按钮。色阶实时标出「只记录 / 提醒 / 全屏」三段，最下面用芦山演练说明这套设置下会发生什么。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-snd" data-route="settings/sound" aria-label="声音与操作"></div></div><figcaption><h3>声音与操作</h3><p>两种警报音做成单选卡片，右侧圆钮试听 2.5 秒。越过勿扰缺权限时副标题直接说「点按授予」。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-map" data-route="settings/mapset" aria-label="地图与离线地图"></div></div><figcaption><h3>地图与离线地图</h3><p>样式用三张缩略图；离线地图是一张状态卡：已就绪、下载中（可取消）、等待 Wi-Fi、失败、OpenStreetMap 不可下载。点「立即更新」看进度。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-loc" data-route="settings/location" aria-label="位置来源 · 自动"></div></div><figcaption><h3>位置来源 · 自动</h3><p>两种来源做成单选卡片。点「当前定位」一行切到 IP 定位，下方出现黄色提醒。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-loc2" data-route="settings/location" data-init='{"locView":"manual"}' aria-label="位置来源 · 手动"></div></div><figcaption><h3>位置来源 · 手动</h3><p>地点、纬度、经度三个输入框，纬度越界即时报错并禁用保存。常用城市一点即保存。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-layout" data-route="settings/layout" aria-label="界面布局"></div></div><figcaption><h3>界面布局</h3><p>五个选项各带缩略线框；当前自动判定的结果和依据（宽度、姿态、输入方式）写在下方。折叠屏三个开关独立成组。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-upd" data-route="settings/update" aria-label="关于与更新"></div></div><figcaption><h3>关于与更新</h3><p>更新状态卡是页面主角。镜像源 12 条线路从一排挤在一起的分段按钮，改成灰字当前值 + 单选面板（带测速）。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="s-about" data-route="settings/about" aria-label="开源许可与数据来源"></div></div><figcaption><h3>开源许可与数据来源</h3><p>链接行统一用「在新窗口打开」图标，不带链接的行没有尾部元素。</p></figcaption></figure>
+      </div>
+      <div class="wrap" style="margin-top:56px">
+        <h3 class="h3">更新卡片的全部状态</h3>
+        <p class="lead" style="margin-top:4px">点下面任一状态，上面「关于与更新」原型和电视右下角的下载浮层会一起切换。</p>
+        <div class="phs" id="upd-sw" role="group" aria-label="更新状态"></div>
+        <div class="ucs" id="upd-gal" inert></div>
+        <p class="lead" style="font-size:14px">失败原因沿用现有 23 条文案（网络、频率限制、服务器、发布信息、API 版本、存储、HTTP 状态、大小、SHA-256、签名、包名、版本、读取、降级、文件丢失、策略、取消、损坏、冲突、空间、兼容、超时、未完成），只换卡片外观：红色底板、原因一句话、技术细节一行小字、「取消 / 重试」两个按钮。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="sheets">
+    <div class="wrap">
+      <h2>对话框与面板</h2>
+      <p class="lead">规则：有选项的用底部面板（选项是 72dp 整行，确认按钮写清结果）；只问一句「确定吗」的用居中对话框，危险操作的按钮用红字。现在分散在设置、概览和导航栏轨里的同类入口合并成同一张面板。</p>
+    </div>
+    <div class="stage">
+      <div class="wrap gal">
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-pause" data-route="overview" data-sheet="pause" aria-label="暂停或关闭（关开关时）"></div></div><figcaption><h3>暂停或关闭（关开关时）</h3><p>三个选项，确认按钮随选项变成「暂停监测」或「关闭监测」。「暂停到明天 08:00」按实际日期写今天或明天。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-pause2" data-route="settings/monitor" data-sheet="pause2" aria-label="暂停（从后台监测页）"></div></div><figcaption><h3>暂停（从后台监测页）</h3><p>只有两个时长，没有「完全关闭」。已暂停时标题变成「调整暂停」，次按钮变成「立即恢复」。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-pre" data-route="settings" data-sheet="preflight" aria-label="开启后台监测"></div></div><figcaption><h3>开启后台监测</h3><p>逐项列出决定能否送达的权限，缺的直接给修复按钮。还差几项写在黄色提醒里，开启后进入「受限」。在每台设备上都一样，电视也不再跳过。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-theme" data-route="settings" data-sheet="theme" aria-label="主题"></div></div><figcaption><h3>主题</h3><p>三个选项，点了立即生效并收起。这里切换会改整篇文档的主题。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-drill" data-route="settings" data-sheet="drill" aria-label="模拟演练"></div></div><figcaption><h3>模拟演练</h3><p>三个场景。导航栏轨的演练按钮、概览菜单、设置 › 工具都打开这同一张面板，不再有「直接跑芦山」的捷径。点「开始演练」跳到预警原型。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-layout" data-route="overview" data-sheet="layout" aria-label="切换布局"></div></div><figcaption><h3>切换布局</h3><p>概览菜单、导航栏轨、电视菜单键、设置 › 界面布局 › 仅本次会话，四个入口同一张面板。中等宽度统一叫「双栏」。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-mirror" data-route="settings/update" data-sheet="mirror" aria-label="GitHub 镜像源"></div></div><figcaption><h3>GitHub 镜像源</h3><p>12 条线路竖排，每条写上次测速，自动测速放第一。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-clear" data-route="settings/mapset" data-sheet="clearmap" aria-label="清除地图缓存"></div></div><figcaption><h3>清除地图缓存</h3><p>一句话说明后果，「清除」用红字。确认后底部提示「已清除地图缓存」。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="d-meter" data-route="settings/update" data-sheet="metered" aria-label="使用移动数据下载"></div></div><figcaption><h3>使用移动数据下载</h3><p>「仅在 Wi-Fi 下下载」打开且当前计流量时出现。主按钮是「仍然下载」，次按钮「等待 Wi-Fi」。</p></figcaption></figure>
       </div>
     </div>
   </section>
@@ -658,61 +1295,134 @@ section.doc{padding:88px 0 0}
     <div class="wrap sec-tools">
       <div>
         <h2>预警</h2>
-        <p class="lead">预警界面不受布局设置影响，配色固定。演练取 2022-06-01 芦山 6.1 级参数，示例用户在约 110 km 外的成都。</p>
+        <p class="lead">预警界面不受布局设置影响，配色固定。演练取 2022-06-01 芦山 6.1 级参数，示例用户在约 110 km 外的成都。播放演练时，本节和下面折叠屏、平板、电视、手表上的预警一起倒数。</p>
       </div>
       <button class="play" data-a="play"><i class="ms f" aria-hidden="true">play_arrow</i><span>播放演练</span></button>
     </div>
     <div class="stage">
       <div class="wrap gal">
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone dk" data-frame="a-full" data-kind="alert" aria-label="全屏预警"></div></div>
-          <figcaption><h3>全屏预警（强震或锁屏）</h3><p>倒计时是整屏唯一的大数字（112sp），本地烈度和距离并排在下方。「我已安全」在拇指区，58dp 通栏；静音和关闭各占半行。波到达后数字换成「已到达」和避险口令。</p></figcaption>
-        </figure>
-        <figure>
-          <div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="a-float" data-kind="float" aria-label="浮动预警卡片"></div></div>
-          <figcaption><h3>浮动卡片（提醒级，正在用手机）</h3><p>只占顶部一张卡片，不挡住正在用的应用，状态栏同时出现倒计时胶囊。三个按钮等宽，最常用的「查看」放在右手边。</p></figcaption>
-        </figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone dk" data-frame="a-full" data-kind="alert" aria-label="全屏预警"></div></div><figcaption><h3>全屏预警</h3><p>倒计时是整屏唯一的大数字（112sp），本地烈度和距离并排在下方。「我已安全」在拇指区，58dp 通栏；静音和关闭各占半行。波到达后数字换成「已到达」和避险口令。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="a-float" data-kind="float" aria-label="浮动卡片"></div></div><figcaption><h3>浮动卡片</h3><p>提醒级、正在用手机时。只占顶部一张卡片，状态栏同时出现倒计时胶囊。三个按钮等宽，「查看」在右手边。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone dk" data-frame="a-sum" data-kind="alertsum" data-mode="alert" aria-label="预警摘要"></div></div><figcaption><h3>预警摘要</h3><p>S 波到达 60 秒后，全屏预警换成摘要：到达时刻、提前了几秒、一张参数表。只剩「我已安全」和「查看详情」两个按钮。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="a-lock" data-kind="lock" aria-label="锁屏 · 尚未解锁"></div></div><figcaption><h3>锁屏 · 尚未解锁</h3><p>重启后还没输入密码时不能弹全屏，只发通知：标题就是倒计时，进度条到 S 波到达为止，蓝点是 P 波。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="a-hu" data-kind="headsup" aria-label="横幅与状态栏胶囊"></div></div><figcaption><h3>横幅与状态栏胶囊</h3><p>没有悬浮窗权限时的提醒级预警。Android 16 起状态栏出现倒计时胶囊（Live Update），收起横幅后仍可见。</p></figcaption></figure>
+      </div>
+      <div class="wrap">
         <div class="levels">
           <h3>三级打扰（与 2.0 相同）</h3>
           <p>按本地估计烈度和设备状态决定呈现方式。三个关键数字永远按同一顺序出现：倒计时、本地烈度、距离。</p>
           <dl>
             <div><dt>记录</dt><dd>低于提醒条件，只写进地震列表，不打扰。</dd></div>
-            <div><dt>提醒</dt><dd>正在用手机时弹浮动卡片并响提示音；锁屏时全屏。电视为底部字幕条。</dd></div>
-            <div><dt>强震</dt><dd>本地烈度达到全屏起点：全屏接管，警报音可越过勿扰，语音播报倒计时。</dd></div>
-            <div><dt>演练</dt><dd>按强震样式呈现，处处带「演练」标记，默认不越过勿扰。</dd></div>
+            <div><dt>提醒</dt><dd>正在用手机：浮动卡片 + 提示音；锁屏：全屏；没有悬浮窗权限：横幅。电视为底部字幕条。</dd></div>
+            <div><dt>强震</dt><dd>本地烈度达到全屏条件：全屏接管，警报音可越过勿扰，语音播报倒计时。</dd></div>
+            <div><dt>演练</dt><dd>按所选场景的级别呈现，处处带「演练」标记，默认不越过勿扰。</dd></div>
           </dl>
         </div>
       </div>
     </div>
   </section>
 
+  <section class="doc" id="system">
+    <div class="wrap">
+      <h2>通知、磁贴与小部件</h2>
+      <p class="lead">系统界面不能自定义版式，能改的是文案、图标、动作和颜色。原则：通知标题回答「现在怎样」，正文回答「为什么 / 什么时候恢复」，动作不超过两个。</p>
+    </div>
+    <div class="stage">
+      <div class="wrap gal">
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="sys-upd" data-kind="shade" data-mode="update" aria-label="更新通知"></div></div><figcaption><h3>更新通知</h3><p>发现新版本、下载中（可暂停）、已就绪（安装）、等待确认、失败（重试）。预警进行中不发任何更新通知。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="sys-home2" data-kind="home" data-mode="b" aria-label="小部件 · 其他尺寸"></div></div><figcaption><h3>小部件 · 其他尺寸</h3><p>4 × 3 列三条最近地震；1 × 1 只有形状和短标签；2 × 1 形状加两行短标签。锁屏上不显示「暂停」。</p></figcaption></figure>
+<figure><div class="fit" style="--W:380;--H:820"><div class="dev phone" data-frame="sys-boot" data-kind="lock" data-mode="boot" aria-label="开机未启动"></div></div><figcaption><h3>开机未启动</h3><p>监测开着但关了开机自动启动时，重启后发这条。「设置」动作配设置图标（现在误用了诊断图标）。</p></figcaption></figure>
+      </div>
+      <div class="wrap" style="margin-top:56px">
+        <h3 class="h3">其他通知</h3>
+        <div class="ntf-gal" id="ntf-gal"></div>
+        <h3 class="h3" style="margin-top:40px">每种状态下的小部件（3 × 2）</h3>
+        <div class="wg-gal" id="wg-gal"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="fold">
+    <div class="wrap">
+      <h2>折叠屏与双屏</h2>
+      <p class="lead">分栏边界永远落在铰链上，铰链下不放任何内容。书本姿态 = 导航栏轨 + 列表 | 详情；桌面姿态 = 上半屏看、下半屏按；双屏 = 每块屏各一页。</p>
+    </div>
+    <div class="stage">
+<div class="wrap wide"><figure><div class="fit" style="--W:864;--H:724"><div class="dev fold" data-frame="fb-main" data-kind="foldbook" data-route="overview" aria-label="书本姿态（展开）"></div></div></figure><figcaption><h3>书本姿态（展开）</h3><p>左半屏：导航栏轨 + 概览（状态、最近地震、最近报文）；右半屏：可缩放地图。切到「地震」是列表 | 详情，切到「设置」是设置列表 | 子页，右边可以直接操作。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:864;--H:724"><div class="dev fold" data-frame="fb-alert" data-kind="foldbook" data-mode="alert" aria-label="书本姿态 · 预警"></div></div></figure><figcaption><h3>书本姿态 · 预警</h3><p>地图在左、倒计时和按钮在右，分界正好在铰链。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:724;--H:864"><div class="dev fold" data-frame="ft-main" data-kind="foldtable" aria-label="桌面姿态（半开平放）"></div></div></figure><figcaption><h3>桌面姿态（半开平放）</h3><p>上半屏是地图，下半屏是状态区，适合放在桌上看。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:724;--H:864"><div class="dev fold dk" data-frame="ft-alert" data-kind="foldtable" data-mode="alert" aria-label="桌面姿态 · 预警"></div></div></figure><figcaption><h3>桌面姿态 · 预警</h3><p>上半屏地图 + 112 的倒计时；下半屏烈度、距离和 72dp 的大按钮，补上原来缺的「演练」红色标头。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:1134;--H:748"><div class="dev dual" data-frame="du-main" data-kind="dual" aria-label="双屏 · 日常"></div></div></figure><figcaption><h3>双屏 · 日常</h3><p>左屏概览，右屏最近地震 + 服务状态。去掉原来叠在一起的「最近地震 / 地震目录」两个标题。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:1134;--H:748"><div class="dev dual" data-frame="du-q" data-kind="dual" data-mode="quakes" aria-label="双屏 · 地震"></div></div></figure><figcaption><h3>双屏 · 地震</h3><p>左屏列表，右屏详情，没有返回箭头；点左边任一行右边立即换。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:1134;--H:748"><div class="dev dual" data-frame="du-alert" data-kind="dual" data-mode="alert" aria-label="双屏 · 预警"></div></div></figure><figcaption><h3>双屏 · 预警</h3><p>左屏地图与标头，右屏倒计时与按钮。</p></figcaption></div>
+    </div>
+  </section>
+
   <section class="doc" id="tablet">
     <div class="wrap">
       <h2>平板</h2>
-      <p class="lead">1280 × 800dp 横屏。折叠屏书本姿态和双屏沿用这套「地图 + 侧栏」组合，按铰链分栏的规则不变。</p>
+      <p class="lead">1280 × 800dp 横屏。中等宽度（600–839dp，即「双栏」）用书本姿态那套左右分栏，只是分界在正中。</p>
     </div>
     <div class="stage">
-      <div class="wrap wide">
-        <figure><div class="fit" style="--W:1312;--H:832"><div class="dev tablet" data-frame="t-main" data-kind="tablet" data-route="overview" aria-label="平板原型"></div></div></figure>
-        <figcaption><h3>地图通栏，侧栏加宽</h3><p>地图从带边距的圆角卡片改为通栏，工具条竖排在右下角（平板保留缩放按钮，照顾键鼠）。侧栏 400dp，和手机概览用同一套状态区与列表。导航栏轨只放三个目的地。</p><p style="margin-top:12px">点「地震」「设置」看双栏：左列表、右详情。点地图上的震点会圈出它。</p></figcaption>
-      </div>
+<div class="wrap wide"><figure><div class="fit" style="--W:1312;--H:832"><div class="dev tablet" data-frame="t-main" data-kind="tablet" data-route="overview" aria-label="概览"></div></div></figure><figcaption><h3>概览</h3><p>地图通栏，工具条竖排在右下角（保留缩放，照顾键鼠）。侧栏 400dp：状态区、最近地震、服务状态。导航栏轨只放三个目的地，演练和切换布局进更多菜单。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:1312;--H:832"><div class="dev tablet" data-frame="t-set" data-kind="tablet" data-route="settings/monitor" aria-label="设置"></div></div></figure><figcaption><h3>设置</h3><p>左列表、右子页，当前页的行高亮。子页内容最宽 620dp，居左对齐。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:1312;--H:832"><div class="dev tablet dk" data-frame="t-alert" data-kind="wide" data-mode="alert" aria-label="横屏预警"></div></div></figure><figcaption><h3>横屏预警</h3><p>平板和横屏手机：左边标头、参数和地图，右边倒计时圆环和按钮。</p></figcaption></div>
     </div>
   </section>
 
   <section class="doc" id="tv">
     <div class="wrap">
       <h2>电视</h2>
-      <p class="lead">960 × 540dp 画布，四周留 5% 安全边距。原型里鼠标悬停相当于遥控器焦点。</p>
+      <p class="lead">960 × 540dp 画布，四周留 5% 安全边距。侧边抽屉换成顶部标签；位置做成右上角可聚焦的胶囊。原型里鼠标悬停相当于遥控器焦点。</p>
     </div>
     <div class="stage">
-      <div class="wrap wide">
-        <figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-main" data-kind="tv" aria-label="电视概览"></div></div></figure>
-        <figcaption><h3>概览</h3><p>侧边抽屉换成顶部标签，地图铺满整屏，左侧和底部用渐变压暗保证文字可读。状态区本身就是焦点项，按 OK 暂停；最近地震是一排卡片，方向键左右移动，焦点卡片放大反白，地图上同步圈出那次地震。</p></figcaption>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-main" data-kind="tv" aria-label="概览"></div></div></figure><figcaption><h3>概览</h3><p>地图铺满整屏，左侧和底部用渐变压暗保证文字可读。状态区本身就是焦点项：运行中按 OK 进诊断，暂停时恢复，关闭时先弹开启检查。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-q" data-kind="tv" data-init='{"tab":"quakes"}' aria-label="地震"></div></div></figure><figcaption><h3>地震</h3><p>左列表右详情，焦点移到哪一行，右边就换成哪次地震，不用按 OK。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-s" data-kind="tv" data-init='{"tab":"settings"}' aria-label="设置与诊断"></div></div></figure><figcaption><h3>设置与诊断</h3><p>左边七个入口，右边直接是手机上的子页，字号放大。诊断也在这里。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-pre" data-kind="tv" data-init='{"tvpre":true}' aria-label="开启检查"></div></div></figure><figcaption><h3>开启检查</h3><p>关着时按 OK 不再直接开启，先列出检查项；电视通常只缺电池优化这类可选项。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-loc" data-kind="tvloc" aria-label="设置位置"></div></div></figure><figcaption><h3>设置位置</h3><p>确认按钮放进右侧预览面板，文字跟着城市变成「使用成都」，选城后焦点直接落在它上面。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-coord" data-kind="tvloc" data-init='{"coord":true}' aria-label="手动输入坐标"></div></div></figure><figcaption><h3>手动输入坐标</h3><p>三个输入框加一行格式说明。数值越界时框变红，并在框下写原因。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-alert" data-kind="tvalert" aria-label="提醒级：字幕条"></div></div></figure><figcaption><h3>提醒级：字幕条</h3><p>节目继续播放。左边红块倒计时，中间一句话，右上角小地图。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-strong" data-kind="tvstrong" data-mode="alert" aria-label="强震：全屏"></div></div></figure><figcaption><h3>强震：全屏</h3><p>左边标头、参数、地图，右边 300 的倒计时圆环。</p></figcaption></div>
+    </div>
+  </section>
+
+  <section class="doc" id="kiosk">
+    <div class="wrap">
+      <h2>看板</h2>
+      <p class="lead">挂墙的平板或闲置电视：屏幕常亮、不响应触摸，远处也能看清时间、状态和最近地震。</p>
+    </div>
+    <div class="stage">
+<div class="wrap wide"><figure><div class="fit" style="--W:1312;--H:832"><div class="dev tablet" data-frame="k-main" data-kind="kiosk" aria-label="看板"></div></div></figure><figcaption><h3>看板</h3><p>时钟 120sp、状态 28sp，最近五次地震排在底部一行。点右下角提示可以看到退出对话框。</p></figcaption></div>
+<div class="wrap wide"><figure><div class="fit" style="--W:1312;--H:832"><div class="dev tablet" data-frame="k-exit" data-kind="kiosk" data-sheet="exitkiosk" aria-label="退出看板"></div></div></figure><figcaption><h3>退出看板</h3><p>单按一次返回键时出现；长按返回 3 秒直接退出。</p></figcaption></div>
+    </div>
+  </section>
+
+  <section class="doc" id="watch">
+    <div class="wrap">
+      <h2>手表</h2>
+      <p class="lead">Wear OS 圆屏。和手机共用七种状态，另加三种只在手表上出现的：手机未连接、独立监测、等待同步。底部弧形按钮（EdgeButton）永远只做一件事。</p>
+      <div class="phs" role="group" aria-label="手表连接状态">
+        <button data-a="wph:" aria-pressed="true">跟随手机</button><button data-a="wph:disc" aria-pressed="false">手机未连接</button><button data-a="wph:stand" aria-pressed="false">独立监测</button><button data-a="wph:wait" aria-pressed="false">等待同步</button>
       </div>
-      <div class="wrap wide">
-        <figure><div class="fit" style="--W:976;--H:556"><div class="dev tv dk" data-frame="tv-loc" data-kind="tvloc" aria-label="电视设置位置"></div></div></figure>
-        <figcaption><h3>设置位置</h3><p>确认按钮放进右侧预览面板，文字跟着城市变成「使用成都」，选城后焦点直接落在它上面。省份、城市、预览从左到右排开，遥控器一路往右走就能完成。</p></figcaption>
+    </div>
+    <div class="stage">
+      <div class="wrap gal watches">
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-status" data-kind="wstatus" aria-label="状态"></div></div><figcaption><h3>状态</h3><p>形状、标题、一句说明，下面是最近一次地震。可以往下滚：数据源、最近地震、地图、设置。弧形按钮：暂停 1 小时 / 恢复 / 开启 / 重试。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-alerting" data-kind="wstatus" data-mode="alerting" aria-label="预警进行中"></div></div><figcaption><h3>预警进行中</h3><p>列表最上方多一个红色入口，点回全屏倒计时。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-alert" data-kind="walert" aria-label="全屏预警"></div></div><figcaption><h3>全屏预警</h3><p>沿表圈一周的倒计时环，到达后整圈变红闪烁。中间：秒数、烈度、距离、震中。弧形按钮「我已安全」。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-mapal" data-kind="wmap" data-mode="alert" aria-label="预警地图"></div></div><figcaption><h3>预警地图</h3><p>点倒计时中央进入：P 波蓝圈、S 波红圈、你的位置，底部胶囊带秒数。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-map" data-kind="wmap" aria-label="地图"></div></div><figcaption><h3>地图</h3><p>从状态页进入，表冠缩放，不能平移（滑动仍是返回）。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-set" data-kind="wset" aria-label="设置"></div></div><figcaption><h3>设置</h3><p>独立监测开关；打开后才出现数据源单选。缺权限时才出现权限组。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-tile" data-kind="wtile" aria-label="磁贴"></div></div><figcaption><h3>磁贴</h3><p>一张状态卡 + 最近一次地震；弧形按钮「打开」。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-tilea" data-kind="wtilealert" aria-label="磁贴 · 预警中"></div></div><figcaption><h3>磁贴 · 预警中</h3><p>卡片变红，按钮变成「查看」。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-face" data-kind="wface" aria-label="表盘复杂功能"></div></div><figcaption><h3>表盘复杂功能</h3><p>短文本（图标 + 震级 + 状态）、圆弧（最近震级占 0–9 的比例）、单色图标三种。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-ntf" data-kind="wntf" aria-label="预警通知"></div></div><figcaption><h3>预警通知</h3><p>正文里的秒数随倒计时更新（现在只在弹出时写一次）。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-fg" data-kind="wntf" data-mode="fg" aria-label="独立监测通知"></div></div><figcaption><h3>独立监测通知</h3><p>手机不在身边、手表自己连数据源时常驻。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-ok" data-kind="wdlg" aria-label="操作成功"></div></div><figcaption><h3>操作成功</h3><p>沿表圈的弧形文字 + 对勾，自动消失。</p></figcaption></figure>
+<figure><div class="fit up" style="--W:254;--H:254;--X:1.3"><div class="dev watch dk" data-frame="w-fail" data-kind="wdlg" data-mode="fail" aria-label="操作失败"></div></div><figcaption><h3>操作失败</h3><p>红色图标 + 原因 + 下一步。</p></figcaption></figure>
       </div>
+      <div class="wrap"><h3 class="h3">手表上的十种状态</h3><div class="wph-gal" id="wph-gal"></div></div>
     </div>
   </section>
 
@@ -775,23 +1485,71 @@ section.doc{padding:88px 0 0}
   <section class="doc" id="impl">
     <div class="wrap">
       <h2>落地清单</h2>
-      <p class="lead">只动界面层。服务、状态机、预警分级、数据源与更新流程不变；手表界面不在本次范围。</p>
+      <p class="lead">只动界面层。服务、状态机、预警分级、数据源与更新流程不变。</p>
       <table class="map-t">
         <thead><tr><th>改动</th><th>涉及代码</th><th>做法</th></tr></thead>
         <tbody>
-          <tr><td>状态区做成页首大标题</td><td><code>overview/MonitorStatusCard.kt</code><br><code>overview/OverviewParts.kt</code></td><td>去掉 LargeFlexibleTopAppBar 的应用名，顶栏只留位置和更多菜单。卡片容器换成无底色的区块：形状 + 开关 + 标题 + 副标题 + 一行健康摘要。Pill / SourceChips 移到诊断页。</td></tr>
-          <tr><td>去掉「暂停」「诊断」按钮</td><td><code>overview/MonitorActions.kt</code><br><code>overview/MonitorSheets.kt</code></td><td>暂停只从开关进入，沿用现有暂停面板，选项改为 72dp 整行、确认按钮文字随选项变化；诊断从健康摘要行进入；暂停中摘要行变为「立即恢复监测」。</td></tr>
-          <tr><td>概览地图只读、通栏</td><td><code>overview/OverviewScreen.kt</code></td><td>手机布局 OverviewMapCard(interactive = false)，去掉外边距与圆角，高 180dp；点击打开 FullScreenMapDialog。</td></tr>
-          <tr><td>地图工具条精简</td><td><code>map/MapToolbar.kt</code></td><td>手机只留图层、定位，缩放交给手势；平板与电视保留 +/−。图层菜单改为底部面板，三张缩略图。</td></tr>
-          <tr><td>地震行只留一个数字</td><td><code>components/QuakeComponents.kt</code></td><td>去掉烈度徽章；震级 32sp 窄体，下方 26 × 4dp 烈度色条；heightIn(min = 76.dp)，水平内边距 24dp。</td></tr>
-          <tr><td>档位按钮取代 StepperSlider</td><td><code>settings/PreferencePages.kt</code><br><code>settings/components/<wbr>SettingsComponents.kt</code></td><td>新增 ChoiceRow：等宽 ToggleButton 组，48dp 高，语义为单选；提醒与全屏互相冲突的档位置灰。CsisScale 改为显示三段区间，底部加演练示例句。已存的半级震级（如 3.5）落到最近档位，副标题写出实际值。</td></tr>
-          <tr><td>底部导航 4 → 3</td><td><code>navigation/Destination.kt</code><br><code>main/AppShell.kt</code></td><td>DIAGNOSTICS 不再进 NavigationSuite，改为可返回的子页，从概览摘要行、设置 › 工具、常驻通知「诊断」动作进入。</td></tr>
-          <tr><td>数字字体</td><td><code>theme/Type.kt</code></td><td>新增 Numerals = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))，用于震级、倒计时、可用率和参数值，不打包字体文件。</td></tr>
-          <tr><td>间距令牌</td><td><code>theme/Spacing.kt</code>（新增）</td><td>page 24dp、section 28dp、listRow 76dp、settingsRow 68dp，替换各页手写的 12dp。</td></tr>
-          <tr><td>平板地图通栏、侧栏加宽</td><td><code>overview/OverviewScreen.kt</code><br><code>overview/OverviewParts.kt</code></td><td>TabletOverview 去掉地图 padding 与圆角；SIDE_PANE_WIDTH 360 → 400dp；导航栏轨移除「模拟演练」和「切换布局」，放进 OverviewMenu。</td></tr>
-          <tr><td>电视顶部标签</td><td><code>tv/TvShell.kt</code><br><code>tv/TvHome.kt</code></td><td>NavigationDrawer 换成顶部标签，地图铺满；最近地震改为底部横排卡片，焦点放大 1.07 倍并反白，地图同步圈出焦点地震。</td></tr>
-          <tr><td>电视选城确认按钮</td><td><code>tv/TvLocationPicker.kt</code></td><td>「使用此位置」改为「使用{城市}」，放进右侧预览面板；选城后焦点落到该按钮（沿用 fb6d265 的焦点逻辑）。</td></tr>
-          <tr><td>预警界面</td><td><code>alert/AlertFullScreen.kt</code><br><code>alert/AlertCard.kt</code></td><td>倒计时 112sp 窄体粗体居中；烈度徽章与距离并排；按钮从上到下为「我已安全」（通栏 58dp）、静音 / 关闭（各半行）。浮动卡片按钮等宽，「查看」放右侧。</td></tr>
+          <tr><td>状态词表与形状统一</td><td><code>components/MonitorUi.kt</code><br><code>components/StatusShape.kt</code><br><code>widget/PhaseArt.kt</code><br><code>wear/…/PhaseText.kt</code></td><td>七种状态的标题、短标签、形状、颜色收进一处，手机、通知、磁贴、小部件、手表都从这里取；受限一律红色，暂停一律琥珀色，连接中与重连中都用变形动画。时间统一 HH:mm。</td></tr>
+          <tr><td>状态区做成页首大标题</td><td><code>overview/MonitorStatusCard.kt</code><br><code>overview/OverviewParts.kt</code></td><td>去掉应用名大标题，顶栏只留位置（带定位质量）和更多菜单。状态区：形状 + 开关 + 标题 + 副标题 + 一行健康摘要；胶囊和数据源芯片移到诊断；按钮组只在暂停时变成「立即恢复」一行、受限时变成「去授权」。</td></tr>
+          <tr><td>底部导航 4 → 3</td><td><code>navigation/Destination.kt</code><br><code>main/AppShell.kt</code></td><td>诊断改为可返回的子页，从健康行、设置 › 工具、常驻通知「诊断」进入；电视在设置标签里。</td></tr>
+          <tr><td>概览地图只读、通栏</td><td><code>overview/OverviewScreen.kt</code><br><code>map/MapToolbar.kt</code></td><td>手机地图卡不可拖、无边距、高 180dp，点开全屏地图；手机工具条只留图层、定位。地震列表顶部的小地图卡去掉，地图入口统一在概览。</td></tr>
+          <tr><td>地震行只留一个数字</td><td><code>components/QuakeComponents.kt</code></td><td>去掉烈度徽章；震级 32sp 窄体，下方烈度色条；行高 76dp。搜索框替换页头，排序菜单改单选。</td></tr>
+          <tr><td>设置一级页合并</td><td><code>settings/SettingsRoot.kt</code><br><code>settings/OfflineMapRows.kt</code></td><td>预警阈值 + 强震阈值 → 预警条件；三个声音开关 + 警报音 → 新页「声音与操作」；地图样式、离线地图、仅 Wi-Fi、清除缓存 → 新页「地图与离线地图」；暂停行并入后台监测页。行尾元素规则：› 页面、灰字选择、彩色图标动作、开关切换。</td></tr>
+          <tr><td>档位按钮取代 StepperSlider</td><td><code>settings/PreferencePages.kt</code></td><td>ChoiceRow：等宽 ToggleButton 组，48dp 高，语义为单选；冲突档位置灰。已存的半级震级落到最近档位，副标题写实际值。</td></tr>
+          <tr><td>开机自动启动的锁屏示意</td><td><code>settings/MonitorPages.kt</code></td><td>保留 BootPage 的五种情形，示意卡改为与真实通知同一组件渲染，当前情形加「当前」标记。</td></tr>
+          <tr><td>镜像源改单选面板</td><td><code>about/UpdateItems.kt</code></td><td>12 个分段按钮换成「GitHub 镜像源」一行 + 底部单选面板，每条显示上次测速。</td></tr>
+          <tr><td>对话框归并</td><td><code>settings/SettingsDialogs.kt</code><br><code>main/LayoutChooserSheet.kt</code><br><code>overview/MonitorSheets.kt</code></td><td>临时切换布局对话框与切换布局面板合成一张；导航栏轨演练按钮打开演练面板；「暂停到明早 08:00」按实际日期写今天 / 明天；电视开启监测也走开启检查。</td></tr>
+          <tr><td>预警界面</td><td><code>alert/AlertFullScreen.kt</code><br><code>alert/AlertCard.kt</code><br><code>alert/AlertTicker.kt</code></td><td>倒计时 112sp 窄体居中；烈度与距离并排；「我已安全」58dp 通栏。卡片按钮等宽，「查看」放右侧。桌面姿态补红色标头。摘要页参数改为两列表格。</td></tr>
+          <tr><td>折叠屏与双屏</td><td><code>adaptive/HingeSplit.kt</code><br><code>overview/OverviewScreen.kt</code></td><td>双屏伴随页去掉重复标题，改为「最近地震 + 服务状态」；服务状态卡在暂停时写「已暂停」而不是「监测未运行」。</td></tr>
+          <tr><td>平板与电视</td><td><code>overview/OverviewParts.kt</code><br><code>tv/TvShell.kt</code><br><code>tv/TvHome.kt</code><br><code>tv/TvLocationPicker.kt</code></td><td>平板侧栏 360 → 400dp，导航栏轨只放三个目的地。电视抽屉换顶部标签，位置做成右上角胶囊；选城确认按钮写「使用{城市}」；坐标越界时写出原因。</td></tr>
+          <tr><td>通知与小部件</td><td><code>service/MonitorNotification.kt</code><br><code>service/AppNotifications.kt</code><br><code>widget/StatusWidget.kt</code></td><td>标题沿用状态词表；受限的动作从「暂停」换成「去授权」；开机未启动通知的「设置」改用设置图标；小部件各尺寸取同一套形状和短标签。</td></tr>
+          <tr><td>手表</td><td><code>wear/…/StatusScreen.kt</code><br><code>wear/…/AlertScreen.kt</code><br><code>wear/…/WatchAlerts.kt</code></td><td>三种手表专属状态并入词表；预警通知正文的秒数随倒计时更新；成功与失败对话框文案写出下一步。</td></tr>
+          <tr><td>数字字体与间距</td><td><code>theme/Type.kt</code><br><code>theme/Spacing.kt</code>（新增）</td><td>Numerals = sans-serif-condensed；page 24、section 28、listRow 76、settingsRow 68dp。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="doc" id="inventory">
+    <div class="wrap">
+      <h2>界面清单</h2>
+      <p class="lead">按代码逐一盘点出的全部界面、面板和状态，以及它在本文的位置。「合并」表示和另一个界面并成一个，「去掉」表示新设计里不再需要。</p>
+      <table class="map-t inv">
+        <thead><tr><th>范围</th><th>界面与状态</th><th>本文位置</th></tr></thead>
+        <tbody>
+          <tr><td>外壳与导航</td><td>手机底部导航；中等宽度导航栏轨 + 演练按钮；平板展开导航栏轨；手机布局用在宽窗口（内容 600dp 居中）</td><td><a href="#phone">手机</a> · <a href="#tablet">平板</a> · 演练按钮合并进 <a href="#sheets">演练面板</a></td></tr>
+          <tr><td>外壳与导航</td><td>书本分栏、桌面分栏、双屏跨屏、双屏只用一块屏</td><td><a href="#fold">折叠屏与双屏</a></td></tr>
+          <tr><td>概览</td><td>手机、双栏、平板、桌面姿态下半屏、双屏伴随页</td><td><a href="#states">监测状态</a> · <a href="#fold">折叠屏</a> · <a href="#tablet">平板</a></td></tr>
+          <tr><td>概览</td><td>状态卡七种状态（含受限修复、暂停恢复、关闭说明）；数据源芯片与胶囊</td><td><a href="#states">监测状态</a>；芯片与胶囊移到 <a href="#phone">诊断</a></td></tr>
+          <tr><td>概览</td><td>位置副标题五种（GPS、网络、IP、手动、定位中 / 失败）；更多菜单；最近一次预警报文（有 / 无）</td><td><a href="#phone">手机 · 更多菜单</a> · <a href="#states">概览</a></td></tr>
+          <tr><td>概览</td><td>开启后台监测检查面板；送达检查（修复模式）；暂停面板</td><td><a href="#sheets">对话框</a> · 送达检查并入 <a href="#settings">后台监测</a></td></tr>
+          <tr><td>地震</td><td>列表、筛选、排序菜单、搜索、日期分组 / 不分组</td><td><a href="#phone">手机</a></td></tr>
+          <tr><td>地震</td><td>首次加载、加载失败、刷新失败、无结果（搜索 / 位置未知 / 筛选）、未选择时的占位</td><td><a href="#phone">列表的其他状态</a></td></tr>
+          <tr><td>地震</td><td>列表顶部小地图卡</td><td>去掉，入口统一在概览地图</td></tr>
+          <tr><td>地震</td><td>详情：地图、参数、你处估计、烈度范围、分享；单栏 / 双栏 / 铰链 / 双屏</td><td><a href="#phone">详情</a> · <a href="#fold">折叠屏</a> · <a href="#tablet">平板</a></td></tr>
+          <tr><td>地图</td><td>全屏地图、图层、我的位置、缩放；离线底图与「离线」芯片；预警地图</td><td><a href="#phone">全屏地图</a> · <a href="#phone">列表的其他状态</a> · <a href="#alert">预警</a></td></tr>
+          <tr><td>诊断</td><td>健康头、可用率条、数据链路、数据源、十项指标、自检（含修复）、事件日志（筛选、复制、导出、更早）</td><td><a href="#phone">诊断 · 事件日志</a></td></tr>
+          <tr><td>诊断</td><td>紧凑服务状态卡（平板侧栏、双屏伴随页）</td><td><a href="#tablet">平板</a> · <a href="#fold">双屏</a></td></tr>
+          <tr><td>设置</td><td>设置一级页（双栏时的选中态）；搜索设置</td><td><a href="#settings">设置</a> · <a href="#tablet">平板设置</a></td></tr>
+          <tr><td>设置</td><td>后台监测（状态卡、启动、送达检查、暂停、最近启动、查看诊断）；开机自动启动（锁屏示意五种、重启后、系统限制）</td><td><a href="#settings">设置</a></td></tr>
+          <tr><td>设置</td><td>数据源；预警阈值 + 强震阈值；警报音、越过勿扰、语音播报、返回键关闭</td><td><a href="#settings">数据源 · 预警条件 · 声音与操作</a></td></tr>
+          <tr><td>设置</td><td>主题；地图样式；离线地图（加载、OSM、下载中、等待、已缓存、部分、失败、未缓存）；仅 Wi-Fi；清除缓存</td><td><a href="#sheets">主题面板</a> · <a href="#settings">地图与离线地图</a> · <a href="#sheets">清除缓存</a></td></tr>
+          <tr><td>设置</td><td>位置来源（自动：定位状态、IP 提醒；手动：表单、校验、常用城市）</td><td><a href="#settings">位置来源 · 自动 / 手动</a></td></tr>
+          <tr><td>设置</td><td>界面布局（五个选项、自动判定说明、折叠屏三开关、临时切换、恢复默认）</td><td><a href="#settings">界面布局</a></td></tr>
+          <tr><td>设置</td><td>关于与更新：17 种更新卡片状态、23 条失败原因、更新设置、通道、12 条镜像、校验说明；移动数据确认</td><td><a href="#settings">更新卡片的全部状态</a> · <a href="#sheets">镜像源 · 移动数据</a></td></tr>
+          <tr><td>设置</td><td>开源许可与数据来源</td><td><a href="#settings">设置</a></td></tr>
+          <tr><td>设置</td><td>暂停（两种）、开启检查、主题、地图样式、模拟演练、临时切换布局、切换布局面板、清除缓存、移动数据</td><td><a href="#sheets">对话框与面板</a>；地图样式对话框改为页内缩略图；两种切换布局合并</td></tr>
+          <tr><td>设置</td><td>底部提示（至少保留一路、位置已保存、已清除缓存、日志已复制等 12 条）</td><td>统一为底部提示条，在 <a href="#settings">数据源</a>、<a href="#settings">位置来源</a> 里可触发</td></tr>
+          <tr><td>预警</td><td>手机竖屏、横屏 / 平板、竖向铰链（书本、双屏）、桌面姿态、摘要；倒计时 / P 波到达 / 已到达；第 n 报 / 终报；演练；已静音</td><td><a href="#alert">预警</a> · <a href="#fold">折叠屏</a> · <a href="#tablet">平板</a></td></tr>
+          <tr><td>预警</td><td>浮动卡片（竖屏全宽、横屏 66%）；电视字幕条；电视全屏</td><td><a href="#alert">浮动卡片</a> · <a href="#tv">电视</a></td></tr>
+          <tr><td>预警</td><td>锁屏横幅（尚未解锁）、无悬浮窗时的横幅、Live Update 倒计时胶囊、预警结束通知</td><td><a href="#alert">锁屏 · 横幅</a> · <a href="#system">其他通知</a></td></tr>
+          <tr><td>系统界面</td><td>常驻通知七种状态与动作；快捷设置磁贴各状态</td><td><a href="#states">监测状态</a></td></tr>
+          <tr><td>系统界面</td><td>开机未启动、监测已停止、暂停到期、自检探测；更新通知五种；导出诊断包（系统分享面板，不改）</td><td><a href="#system">通知</a></td></tr>
+          <tr><td>系统界面</td><td>小部件六种尺寸、七种状态、锁屏版、出错时的布局</td><td><a href="#states">监测状态</a> · <a href="#system">小部件</a></td></tr>
+          <tr><td>看板</td><td>看板主屏、退出对话框</td><td><a href="#kiosk">看板</a></td></tr>
+          <tr><td>电视</td><td>概览、地震、诊断、设置、开启检查、首次运行选城、手动坐标、菜单键切换布局、下载浮层</td><td><a href="#tv">电视</a> · <a href="#sheets">切换布局</a> · 下载浮层见 <a href="#settings">更新状态</a>（切到下载中或校验中）</td></tr>
+          <tr><td>手表</td><td>状态页十种状态（含预警入口、数据源、最近地震、弧形按钮）、地图、预警地图、全屏预警（倒计时 / 已到达）、设置（独立监测、数据源、权限、关于）</td><td><a href="#watch">手表</a></td></tr>
+          <tr><td>手表</td><td>磁贴（常态 / 预警）、复杂功能三种、预警通知、独立监测通知、操作成功 / 失败对话框</td><td><a href="#watch">手表</a></td></tr>
         </tbody>
       </table>
     </div>
@@ -811,7 +1569,6 @@ section.doc{padding:88px 0 0}
   <span class="co" style="left:146px;top:558px">5</span>
   <span class="co" style="left:290px;top:684px">6</span>
 </template>
-
 <script>
 'use strict';
 /* ---------------- utils ---------------- */
@@ -956,6 +1713,9 @@ function polar(fn) {
 }
 const SHAPES = {
   cookie: polar(th => 50 * (1 - 0.09 + 0.09 * Math.cos(9 * th))),
+  clover: polar(th => 50 * (1 - 0.14 + 0.14 * Math.cos(4 * th))),
+  penta: polar(th => 50 * (1 - 0.07 + 0.07 * Math.cos(5 * th))),
+  tri: polar(th => 50 * (1 - 0.16 + 0.16 * Math.cos(3 * (th + Math.PI / 2)))),
   squircle: polar(th => 48 / Math.pow(Math.abs(Math.cos(th)) ** 4 + Math.abs(Math.sin(th)) ** 4, 0.25)),
   circle: polar(() => 48),
 };
@@ -965,28 +1725,46 @@ const shapeSVG = k => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${
 const st = { mon: 'on', pauseOpt: '1h', remind: 3, strong: 5, minMag: 0, mapStyle: 'amap', tts: true, dnd: true, selftest: null };
 const STYLE_LBL = { amap: '高德标准', sat: '高德卫星', osm: 'OpenStreetMap' };
 
-function statusInfo() {
-  if (st.mon === 'on') return { cls: 'on', title: '正在监测', sub: '3 路数据源 · 已运行 2 天 3 小时', shape: 'cookie', icon: 'sensors', short: '监测中' };
-  if (st.mon === 'paused') return { cls: 'pau', title: '已暂停', sub: st.pauseOpt === 'morning' ? '到明早 08:00 自动恢复' : '到 11:12 自动恢复 · 还剩 1 小时', shape: 'squircle', icon: 'pause', short: '已暂停' };
-  return { cls: 'off', title: '监测已关闭', sub: '不会收到任何地震预警', shape: 'circle', icon: 'power_settings_new', short: '已关闭' };
+/* every monitor phase of MonitorController, in the order the doc lists them */
+const PHASES = {
+  on: { cls: 'on', title: '正在监测', sub: '3 路数据源 · 已运行 2 天 3 小时', shape: 'cookie', icon: 'sensors', short: '监测中', run: true,
+    health: { dot: '', text: '连接正常 · 15 秒前收到心跳', act: 'go:diag' } },
+  con: { cls: 'con', title: '正在连接', sub: '3 路数据源握手中', shape: 'clover', icon: 'sync', short: '连接中', run: true,
+    health: { dot: 'w', text: '通常 2 秒内完成，期间还不能预警', act: 'go:diag' } },
+  rec: { cls: 'rec', title: '重连中', sub: '第 2 次，8 秒后重试', shape: 'clover', icon: 'sync_problem', short: '重连中', run: true,
+    health: { dot: 'w', text: '四川地震局断开，其余 2 路仍在工作', act: 'go:diag' } },
+  deg: { cls: 'deg', title: '备用通道', sub: 'HTTP 每 10 秒查询一次', shape: 'penta', icon: 'swap_horiz', short: '备用通道', run: true,
+    health: { dot: 'w', text: '实时通道连续失败 3 次，恢复后自动切回', act: 'go:diag' } },
+  lim: { cls: 'lim', title: '受限运行', sub: '缺少全屏通知权限', shape: 'tri', icon: 'warning', short: '受限', run: true,
+    health: { dot: 'e', text: '锁屏时可能弹不出全屏预警', fix: '去授权' } },
+  paused: { cls: 'pau', title: '已暂停', sub: '', shape: 'squircle', icon: 'pause', short: '已暂停', run: false },
+  off: { cls: 'off', title: '监测已关闭', sub: '不会收到任何地震预警', shape: 'circle', icon: 'power_settings_new', short: '已关闭', run: false },
+};
+const PHASE_ORDER = ['on', 'con', 'rec', 'deg', 'lim', 'paused', 'off'];
+function statusInfo(m = st.mon) {
+  const p = { ...PHASES[m] };
+  if (m === 'paused') p.sub = st.pauseOpt === 'morning' ? '到明早 08:00 自动恢复' : '到 11:12 自动恢复 · 还剩 1 小时';
+  return p;
 }
 /* ================= shared fragments ================= */
 const sw = (on, act, cls = '') => act
   ? `<button class="sw ${cls} ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="后台持续监测" data-a="${act}"></button>`
   : `<span class="sw ${cls} ${on ? 'on' : ''}" aria-hidden="true"></span>`;
 
-function hero() {
-  const s = statusInfo();
-  const tail = s.cls === 'on'
-    ? `<button class="health" data-a="go:diag"><span class="hd"></span><span class="ht">连接正常 · 15 秒前收到心跳</span>${ic('chevron_right')}</button>`
-    : s.cls === 'pau'
-      ? `<button class="health res" data-a="resume">${ic('play_arrow', 'hi')}<span class="ht">立即恢复监测</span></button>`
-      : `<p class="note">检测在后台服务里完成，和应用开着与否无关。打开开关后，报文发布约 1 秒内就能收到预警，重启手机也会自动恢复。</p>`;
-  return `<section class="hero st-${s.cls}" aria-label="监测状态"><div class="hero-row"><div class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</div>${sw(st.mon === 'on', 'toggle')}</div>`
-    + `<h1 class="disp">${s.title}</h1><p class="sub">${s.sub}</p>${tail}</section>`;
+function healthRow(s) {
+  if (s.cls === 'pau') return `<button class="health res" data-a="resume">${ic('play_arrow', 'hi')}<span class="ht">立即恢复监测</span></button>`;
+  if (s.cls === 'off') return `<p class="note">检测在后台服务里完成，和应用开着与否无关。打开开关后，报文发布约 1 秒内就能收到预警，重启手机也会自动恢复。</p>`;
+  const h = s.health;
+  if (h.fix) return `<div class="health warn"><span class="hd e"></span><span class="ht">${h.text}</span><button class="fixb" data-a="go:monitor">${h.fix}</button></div>`;
+  return `<button class="health${h.dot ? ' warn' : ''}" data-a="${h.act}"><span class="hd ${h.dot}"></span><span class="ht">${h.text}</span>${ic('chevron_right')}</button>`;
+}
+function hero(m) {
+  const s = statusInfo(m);
+  return `<section class="hero st-${s.cls}" aria-label="监测状态"><div class="hero-row"><div class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</div>${sw(s.run, 'toggle')}</div>`
+    + `<h1 class="disp">${s.title}</h1><p class="sub">${s.sub}</p>${healthRow(s)}</section>`;
 }
 
-const qRow = (q, f, meta) => `<li><button class="q${f && f.kind === 'tablet' && f.tab === 'quakes' && f.sel === q.id ? ' sel' : ''}" data-a="q:${q.id}">`
+const qRow = (q, f, meta) => `<li><button class="q${f && (f.kind === 'tablet' || f.kind === 'foldbook') && f.tab === 'quakes' && f.sel === q.id ? ' sel' : ''}" data-a="q:${q.id}">`
   + `<span class="qm"><b>${q.M.toFixed(1)}</b><i style="background:${csis(q.i)}"></i></span>`
   + `<span class="qt"><span class="qn">${q.loc}</span><span class="qs">${meta || ago(q.ms)} · 距你 ${nf(q.dist)} km</span></span></button></li>`;
 
@@ -1084,7 +1862,7 @@ VIEWS.settings = f => {
   const grp = (h, rows) => `<section class="sgrp"><h2>${h}</h2><div class="sbox">${rows.join('')}</div></section>`;
   return { nav: 'settings', html:
     `<div class="topbar"><span class="fill"></span><button class="ib" aria-label="搜索设置">${ic('search')}</button></div><header class="ph"><h1>设置</h1></header>`
-    + grp('监测', [row('后台持续监测', `${s.short} · 3 路数据源`, sw(st.mon === 'on', '', 'sm'), 'toggle'), row('数据源', '中国地震台网、四川、台湾气象署', '>'), row('开机自动启动', '开 · 上次开机后 9 秒启动', '>')])
+    + grp('监测', [row('后台持续监测', `${s.short} · 3 路数据源`, sw(statusInfo().run, '', 'sm'), 'toggle'), row('数据源', '中国地震台网、四川、台湾气象署', '>'), row('开机自动启动', '开 · 上次开机后 9 秒启动', '>')])
     + grp('预警', [row('预警条件', `${remindLbl()} · ≥ ${st.strong} 度全屏`, '>', 'go:thresholds', 'thresholds'), row('警报音', '预置四音警报', '>'), row('语音播报', '朗读倒计时与烈度', sw(st.tts, '', 'sm'), 'flag:tts'), row('强震越过勿扰', '强震时仍然响警报音', sw(st.dnd, '', 'sm'), 'flag:dnd')])
     + grp('显示', [row('主题', '跟随系统', '>'), row('界面布局', '自动 · 当前为手机', '>'), row('地图', STYLE_LBL[st.mapStyle], '>')])
     + grp('位置', [row('位置来源', '自动 · GPS · ' + USER.name, '>')])
@@ -1115,7 +1893,7 @@ VIEWS.thresholds = f => {
 const SHEETS = {
   pause: f => `<div class="scrim" data-a="sclose"></div><div class="sheet" role="dialog" aria-label="暂停或关闭后台监测"><span class="grab"></span>`
     + `<h2>暂停或关闭后台监测？</h2><p>期间不会收到任何地震预警，打开应用也不会检测。</p>`
-    + [['1h', '暂停 1 小时', '11:12 自动恢复'], ['morning', '暂停到明早 08:00', '21 小时 48 分后自动恢复'], ['off', '完全关闭', '直到你重新打开开关']]
+    + [['1h', '暂停 1 小时', '11:12 自动恢复'], ['morning', '暂停到明天 08:00', '21 小时 48 分后自动恢复'], ['off', '完全关闭', '直到你重新打开开关']]
       .map(([k, t, s]) => `<button class="popt${f.pauseOpt === k ? ' on' : ''}" role="radio" aria-checked="${f.pauseOpt === k}" data-a="popt:${k}"><span class="rd"></span><span><b>${t}</b><small>${s}</small></span></button>`).join('')
     + `<button class="btn-f" data-a="pconfirm">${f.pauseOpt === 'off' ? '关闭监测' : '暂停监测'}</button><button class="btn-t" data-a="sclose">取消</button></div>`,
   menu: () => `<div class="scrim clear" data-a="sclose"></div><div class="menu" role="menu">`
@@ -1127,6 +1905,375 @@ const sbar = (extra = '') => `<div class="sb"><span>10:12</span>${extra}<span cl
 const NAV = [['overview', 'home', '概览'], ['quakes', 'earthquake', '地震'], ['settings', 'settings', '设置']];
 const navbar = cur => `<nav class="nb" aria-label="主导航">${NAV.map(([k, i, l]) => `<button class="${k === cur ? 'on' : ''}" data-a="tab:${k}"${k === cur ? ' aria-current="page"' : ''}><span class="pill">${ic(i)}</span>${l}</button>`).join('')}</nav>`;
 const gest = () => `<div class="gh"><i></i></div>`;
+/* ================= extra state for the settings sub-pages ================= */
+Object.assign(st, {
+  boot: true, alarm: 'preset', backKey: true, wifiOnly: true, ofl: 'cached', oflN: 0, locMode: 'auto', locSrc: 'gps',
+  layout: 'auto', hinge: true, tabletop: true, oneScreen: false, session: null, upd: 'latest', autoCheck: true, updWifi: true,
+  channel: 'stable', mirror: 'auto', theme: 'system', drill: 'lushan',
+  src: { sc_eew: 1, cenc_eew: 1, fj_eew: 0, cq_eew: 0, cwa_eew: 1 },
+  perm: { ntf: 1, ovl: 1, fsi: 1, bat: 0, loc: 1, dnd: 1 },
+});
+const SRC = [['sc_eew', '四川地震局', '四川', 0.6], ['cenc_eew', '中国地震台网', '中国地震台网', 0.8], ['fj_eew', '福建地震局', '福建'], ['cq_eew', '重庆地震局', '重庆'], ['cwa_eew', '台湾中央气象署', '台湾气象署', 1.4]];
+const srcOn = () => SRC.filter(s => st.src[s[0]]);
+const PERMS = [['ntf', '通知', '预警与常驻状态', '授予'], ['ovl', '悬浮窗', '在其他应用上方显示预警卡片', '去开启'], ['fsi', '全屏通知', '锁屏时弹出全屏预警（Android 14+）', '去开启'],
+  ['bat', '忽略电池优化', '防止系统在后台断开连接', '去设置'], ['loc', '精确位置', '计算到达时间与本地烈度', '授予'], ['dnd', '勿扰权限', '强震时越过勿扰播放警报音', '去设置']];
+const missing = () => PERMS.filter(p => !st.perm[p[0]] && !(p[0] === 'loc' && st.locMode !== 'auto') && !(p[0] === 'dnd' && !st.dnd));
+const LAYOUTS = [['auto', '自动（推荐）', '按宽度、折叠姿态与设备类型判定'], ['phone', '手机', '单栏 + 底部导航'], ['tablet', '平板', '导航栏轨 + 地图 + 侧栏'], ['tv', '电视', '大字号与焦点导航'], ['kiosk', '看板', '全屏地图 + 时钟，屏幕常亮']];
+const LAYOUT_LBL = Object.fromEntries(LAYOUTS.map(([k, t]) => [k, t.replace('（推荐）', '')]));
+const THEME_LBL = { system: '跟随系统', light: '浅色', dark: '深色' };
+
+/* ================= row kit: the trailing element says what a tap does =================
+   chevron = opens a page · grey value = opens a choice · coloured icon = runs an action · switch = toggles */
+const R = o => {
+  const sub = o.s ? `<span>${o.s}</span>` : '';
+  const trail = o.trail === '>' ? ic('chevron_right') : o.trail === undefined ? '' : o.trail;
+  return `<button class="srow${o.sel ? ' sel' : ''}${o.dis ? ' dis' : ''}${o.cur ? ' cur' : ''}"${o.act ? ` data-a="${o.act}"` : ''}>${o.lead || ''}<span class="t"><b>${o.t}</b>${sub}</span>${trail}</button>`;
+};
+const NS = o => `<div class="navsw">${R({ ...o, trail: '>' })}<span class="swcell">${sw(o.on, o.swAct, 'sm')}</span></div>`;
+const G = (h, rows, right = '') => `<section class="sgrp">${h ? (right ? `<div class="gh2"><h2>${h}</h2>${right}</div>` : `<h2>${h}</h2>`) : ''}<div class="sbox">${rows.join('')}</div></section>`;
+const V = t => `<span class="tv">${t}</span>`;
+const OK = () => ic('check_circle', 'okic');
+const FIX = (t, a) => `<span class="fixs" data-a="${a}">${t}</span>`;
+const pageHead = (f, t, p) => backBar(f) + `<header class="ph"><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</header>`;
+const selKey = (f, k) => f.kind !== 'phone' && f.spage === k;
+const bootSub = () => !statusInfo().run && st.mon === 'off' ? '后台监测关闭时不可用' : !st.boot ? '重启后需手动开启监测' : '上次开机后 9 秒已自动启动';
+const oflSub = () => ({
+  cached: '已缓存 1,284 张 · 7.6 MB · 今天 07:02', never: '未缓存 · 以你为中心 300 km 内，约 8 MB', run: `正在下载 ${st.oflN} / 1,284`,
+  wait: '流量节省已开启 · 等待 Wi-Fi', fail: '上次下载失败 · 今天 07:02', osm: 'OpenStreetMap 不允许批量下载' })[st.mapStyle === 'osm' ? 'osm' : st.ofl];
+const UPD_NEW = () => ['avail', 'known', 'wait', 'down', 'dpause', 'verify', 'ready', 'perm', 'install'].includes(st.upd);
+
+/* ================= 设置 root ================= */
+VIEWS.settings = f => {
+  const s = statusInfo(), on = srcOn();
+  const pauseSub = st.mon === 'paused' ? `暂停至 ${st.pauseOpt === 'morning' ? '明天 08:00' : '11:12'}` : s.short;
+  return { nav: 'settings', html:
+    `<div class="topbar"><span class="fill"></span><button class="ib" aria-label="搜索设置">${ic('search')}</button></div><header class="ph"><h1>设置</h1></header>`
+    + G('监测', [NS({ t: '后台持续监测', s: pauseSub + ` · ${on.length} 路数据源`, act: 'go:monitor', sel: selKey(f, 'monitor'), on: s.run, swAct: 'toggle' }),
+      NS({ t: '开机自动启动', s: bootSub(), act: 'go:boot', sel: selKey(f, 'boot'), on: st.boot && st.mon !== 'off', swAct: 'flag:boot' }),
+      R({ t: '数据源', s: `${on.map(x => x[2]).join('、')} · ${on.length} 路`, trail: '>', act: 'go:sources', sel: selKey(f, 'sources') })])
+    + G('预警', [R({ t: '预警条件', s: `${remindLbl()} · ≥ ${st.strong} 度全屏`, trail: '>', act: 'go:thresholds', sel: selKey(f, 'thresholds') }),
+      R({ t: '声音与操作', s: `${st.alarm === 'preset' ? '预置警报音' : '系统闹钟铃声'}${st.tts ? ' · 语音播报' : ''}${st.dnd ? ' · 越过勿扰' : ''}`, trail: '>', act: 'go:sound', sel: selKey(f, 'sound') })])
+    + G('显示', [R({ t: '主题', trail: V(THEME_LBL[st.theme]), act: 'sheet:theme' }),
+      R({ t: '界面布局', s: st.session ? `${LAYOUT_LBL[st.session]} · 仅本次会话` : st.layout === 'auto' ? `自动 · 当前为${f.kind === 'phone' ? '手机' : f.kind === 'foldbook' ? '双栏' : '平板'}` : LAYOUT_LBL[st.layout], trail: '>', act: 'go:layout', sel: selKey(f, 'layout') }),
+      R({ t: '地图与离线地图', s: `${STYLE_LBL[st.mapStyle]} · ${st.mapStyle === 'osm' ? '仅缓存浏览过的区域' : st.ofl === 'cached' ? '已缓存 7.6 MB' : st.ofl === 'run' ? '正在下载' : '未缓存'}`, trail: '>', act: 'go:mapset', sel: selKey(f, 'mapset') })])
+    + G('位置', [R({ t: '位置来源', s: st.locMode === 'auto' ? `自动 · 当前为 ${st.locSrc === 'gps' ? 'GPS' : 'IP 定位'}` : `手动 · ${USER.name}`, trail: '>', act: 'go:location', sel: selKey(f, 'location') })])
+    + G('工具', [R({ t: '模拟演练', s: '芦山 6.1 级回放等 3 个场景', trail: ic('play_arrow', 'act'), act: 'sheet:drill' }),
+      R({ t: '诊断', s: s.cls === 'on' ? '服务正常' : s.title, trail: '>', act: 'go:diag', sel: selKey(f, 'diag') }),
+      R({ t: '导出诊断包', s: '日志、指标与自检结果', trail: ic('ios_share', 'act') })])
+    + G('关于', [R({ t: '关于与更新', s: UPD_NEW() ? '1.0.16 · 有新版本 1.0.17' : '版本 1.0.16 · 已是最新', trail: (UPD_NEW() ? '<span class="newpill">新版本</span>' : '') + ic('chevron_right'), act: 'go:update', sel: selKey(f, 'update') }),
+      R({ t: '开源许可与数据来源', s: '数据来源、开源许可与致谢', trail: '>', act: 'go:about', sel: selKey(f, 'about') })])
+    + `<div style="height:8px"></div>` };
+};
+
+/* ================= 后台监测 ================= */
+const STARTS = [['power_settings_new', '开机自动启动', '今天 07:00:09 · 开机后 9 秒'], ['pets', '看门狗拉起', '昨天 23:41:02 · 服务被系统回收后 3 分钟'], ['system_update', '更新后恢复', '11月6日 21:12:40 · 1.0.15 → 1.0.16'],
+  ['play_arrow', '暂停结束后恢复', '11月6日 08:00:00 · 暂停到 08:00'], ['toggle_on', '快捷设置磁贴', '11月5日 22:30:11'], ['watch', '手表', '11月4日 19:02:45 · 从手表开启']];
+VIEWS.monitor = f => {
+  const s = statusInfo(), m = missing();
+  const pills = { on: ['心跳 15 秒前', '延迟 0.8 s', '时钟 +0.02 s'], con: ['sc_eew · cenc_eew · cwa_eew'], rec: ['sc_eew · cenc_eew · cwa_eew'], deg: ['HTTP 轮询 · 四川、中国地震台网'], lim: [`${m.length || 1} 项待处理`], pau: [st.pauseOpt === 'morning' ? '剩余 21 小时 48 分' : '剩余 1 小时', '可随时恢复'] }[s.cls];
+  const title = s.cls === 'pau' ? `已暂停至 ${st.pauseOpt === 'morning' ? '明天 08:00' : '11:12'}` : s.title;
+  const card = `<section class="stbig st-${s.cls}"><div class="row"><span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span><h2>${title}<small>${s.cls === 'pau' ? '到点自动恢复监测' : s.cls === 'lim' ? '缺少全屏通知权限，锁屏时可能弹不出预警' : s.sub}</small></h2>${sw(s.run, 'toggle', 'sm')}</div>`
+    + (pills ? `<div class="pills">${pills.map(p => `<span>${p}</span>`).join('')}</div>` : `<p>检测由后台服务完成，与是否打开应用无关。开启后报文发布约 1 秒内即可收到预警，重启手机后也会自动恢复。</p>`) + `</section>`;
+  const reqs = PERMS.filter(p => !(p[0] === 'loc' && st.locMode !== 'auto') && !(p[0] === 'dnd' && !st.dnd))
+    .map(([k, t, d, b]) => R({ t, s: d, trail: st.perm[k] ? OK() : FIX(b, 'grant:' + k) }));
+  return { nav: null, html: pageHead(f, '后台监测') + card
+    + G('送达检查', reqs, m.length ? `<small class="e">${m.length} 项待处理</small>` : `<small class="ok">全部就绪</small>`)
+    + G('启动', [NS({ t: '开机自动启动', s: bootSub(), act: 'go:boot', on: st.boot && st.mon !== 'off', swAct: 'flag:boot' }),
+      R({ t: '解锁前即可监测', s: '开机后还没输入锁屏密码也会预警', trail: OK() }),
+      R({ t: '系统自启动权限', s: '小米 · 可能拦截开机自启', trail: FIX('去允许', 'sclose') })])
+    + G('暂停', [R({ t: st.mon === 'paused' ? '已暂停' : '暂停', s: st.mon === 'off' ? '后台监测关闭时不可用' : st.mon === 'paused' ? `至 ${st.pauseOpt === 'morning' ? '明天 08:00' : '11:12'} · 剩余 1 小时` : '1 小时，或到明早 08:00',
+      trail: st.mon === 'paused' ? FIX('立即恢复', 'resume') : V('选择时长'), act: st.mon === 'paused' ? '' : 'sheet:pause2', dis: st.mon === 'off' })])
+    + G('最近启动', STARTS.map(([i, t, d]) => R({ lead: `<span class="ric">${ic(i)}</span>`, t, s: d })))
+    + G('', [R({ t: '查看诊断', s: '连接、心跳、延迟与端到端自检', trail: '>', act: 'go:diag' })])
+    + `<p class="note" style="margin:-8px 28px 32px">关闭应用或从最近任务划掉都不影响检测；监测关闭时，打开应用也不会检测。</p>` };
+};
+
+/* ================= 开机自动启动 ================= */
+VIEWS.boot = f => {
+  const mon = st.mon === 'off' ? 'off' : st.mon === 'paused' ? 'pau' : 'on';
+  const kase = mon === 'off' ? 'off' : !st.boot ? 'noboot' : mon;
+  const n = {
+    on: ['sensors', 'var(--ok)', '地震速报 · 后台监测', '监测中 · 开机后 9 秒自动启动', '3 路数据源已连接 · 未解锁也会预警', ''],
+    pau: ['pause', 'var(--warn)', '地震速报 · 后台监测', `已暂停 · ${st.pauseOpt === 'morning' ? '08:00' : '11:12'} 自动恢复`, '重启后已重新登记恢复时间', ''],
+    noboot: ['warning', 'var(--warn)', '地震速报', '地震监测未启动', '开机自动启动已关闭，重启后需要手动开启。', '<div class="ntf-a"><span>立即启动</span><span>设置</span></div>'] }[kase];
+  const lock = `<div class="lockm">${ic('lock', 'f')}<span class="lc">07:01</span><span class="ld">刚刚重启 · 尚未解锁</span>`
+    + (n ? `<div class="ntf"><div class="ntf-h">${ic(n[0], 'f').replace('class="ms f"', `class="ms f" style="color:${n[1]}"`)}<span class="app">${n[2]}</span></div><b>${n[3]}</b><p>${n[4]}</p>${n[5]}</div>`
+      : `<div class="none">后台监测已关闭：重启后不启动，也不提示。</div>`) + `</div>`;
+  const CASES = [['on', '监测开 · 自启开', '收到开机广播即启动，进入「连接中」；还没解锁也能监测和预警。'], ['noboot', '监测开 · 自启关', '不启动，看门狗也不拉起；发一条「地震监测未启动」通知，带「立即启动」。'],
+    ['pau', '暂停中 · 自启开', '暂不启动，重新登记恢复闹钟；到期时间已过则立即启动。'], ['noboot2', '暂停中 · 自启关', '同「监测开 · 自启关」：不启动，发通知。'], ['off', '监测关', '不启动，也不提示。']];
+  const curK = kase === 'noboot' && mon === 'pau' ? 'noboot2' : kase;
+  return { nav: null, html: pageHead(f, '开机自动启动', '重启手机后要不要自动恢复监测。')
+    + G('', [R({ t: '开机自动启动', s: bootSub(), trail: sw(st.boot && st.mon !== 'off', '', 'sm'), act: 'flag:boot', dis: st.mon === 'off' }),
+      R({ t: '本次开机', s: '开机后 9 秒自动启动', trail: OK() })])
+    + `<section class="sgrp"><h2>重启后的锁屏</h2></section>` + lock
+    + G('重启后', CASES.map(([k, t, d]) => R({ t, s: d, cur: k === curK, trail: k === curK ? '<span class="curpill">当前</span>' : '' })))
+    + G('系统限制', [R({ t: '系统自启动权限', s: '本机系统可能拦截开机自启', trail: FIX('去允许', 'sclose') }), R({ t: '忽略电池优化', s: '防止系统在后台断开连接', trail: st.perm.bat ? OK() : FIX('去设置', 'grant:bat') })])
+    + `<div class="infonote">${ic('pets')}<span>看门狗每 15 分钟检查一次服务，只拉起本次开机内启动过的服务；关掉开机自动启动后，重启不会被看门狗绕过。</span></div>`
+    + `<div class="infonote">${ic('system_update')}<span>应用内更新装完后立即恢复监测；这不算开机，不受这个开关影响。</span></div>` };
+};
+
+/* ================= 数据源 ================= */
+VIEWS.sources = f => {
+  const s = statusInfo();
+  const sub = ([id, , , lat]) => !st.src[id] ? `${id} · 未订阅` : !s.run ? id : s.cls === 'deg' ? `${id} · HTTP 轮询` : s.cls === 'con' ? `${id} · 连接中` : s.cls === 'rec' && id === 'sc_eew' ? `${id} · 重连中` : `${id} · 已连接${lat ? ` · 延迟 ${lat.toFixed(1)} s` : ''}`;
+  return { nav: null, html: pageHead(f, '数据源', `已订阅 ${srcOn().length} 路。多订几路更快、更稳，不会重复预警。`)
+    + G('', SRC.map(x => R({ lead: `<span class="cbx${st.src[x[0]] ? ' on' : ''}">${st.src[x[0]] ? ic('check') : ''}</span>`, t: x[1], s: sub(x), act: 'src:' + x[0] })))
+    + `<p class="note" style="margin:-8px 28px 32px">报文按事件去重。中国地震台网覆盖全国，四川、福建、重庆为省级预警网，台湾气象署覆盖台湾及近海。</p>` };
+};
+
+/* ================= 声音与操作 ================= */
+VIEWS.sound = f => {
+  const alarm = (k, t, d) => `<button class="popt${st.alarm === k ? ' on' : ''}" role="radio" aria-checked="${st.alarm === k}" data-a="alarm:${k}"><span class="rd"></span><span class="grow"><b>${t}</b><small>${d}</small></span>`
+    + `<span class="tryb${f.trying === k ? ' on' : ''}" data-a="try:${k}" aria-label="试听">${ic(f.trying === k ? 'stop' : 'play_arrow', 'f')}</span></button>`;
+  return { nav: null, html: pageHead(f, '声音与操作', '预警响起时听到什么、能怎么关。')
+    + `<section class="sgrp"><h2>警报音</h2><div class="sbox rbox" role="radiogroup">${alarm('preset', '预置警报音', '上扬四音，每秒一次，一响就是满音量')}${alarm('system', '系统闹钟铃声', '跟随系统闹钟；默认铃声若由弱渐强，会听到得晚一些')}</div></section>`
+    + G('强震时', [R({ t: '越过勿扰', s: st.dnd && !st.perm.dnd ? '需要勿扰权限，点按授予' : '勿扰模式下仍然响警报音', trail: sw(st.dnd, '', 'sm'), act: 'flag:dnd' }),
+      R({ t: '语音播报', s: '朗读倒计时与烈度', trail: sw(st.tts, '', 'sm'), act: 'flag:tts' })])
+    + G('关闭预警', [R({ t: '返回键关闭预警', s: st.backKey ? '按返回键即可关闭' : '只能用屏幕上的按钮关闭', trail: sw(st.backKey, '', 'sm'), act: 'flag:backKey' })])
+    + `<div class="infonote">${ic('info')}<span>达到提醒条件：浮动卡片与提示音。达到全屏条件：全屏接管、警报音与振动。都没达到：只记在地震列表里。</span></div>` };
+};
+
+/* ================= 地图与离线地图 ================= */
+VIEWS.mapset = f => {
+  const osm = st.mapStyle === 'osm', run = st.ofl === 'run';
+  const pct = Math.round(st.oflN / 1284 * 100);
+  const btn = osm ? '' : run ? `<button class="btn-tonal" data-a="ofl:cancel">取消</button>` : st.ofl === 'wait' ? `<button class="btn-tonal" data-a="ofl:go">用移动数据下载</button>` : `<button class="btn-tonal" data-a="ofl:go">${st.ofl === 'cached' ? '立即更新' : st.ofl === 'fail' ? '重试' : '下载离线地图'}</button>`;
+  return { nav: null, html: pageHead(f, '地图与离线地图')
+    + `<section class="sgrp"><h2>地图样式</h2><div class="sbox stylepick">${['amap', 'sat', 'osm'].map(s => `<button class="lopt${st.mapStyle === s ? ' on' : ''}" data-a="style:${s}" aria-pressed="${st.mapStyle === s}"><span class="lthumb">${mapSVG({ w: 96, h: 70, c: [104.5, 31], ppd: 9, style: s, user: 1 })}</span>${STYLE_LBL[s]}</button>`).join('')}</div>`
+    + `<p class="fn">${{ amap: '国内道路与地名最全。', sat: '卫星影像，叠加道路与地名。', osm: '开放地图，适合境外。' }[st.mapStyle]}</p></section>`
+    + `<section class="sgrp"><h2>离线地图</h2><div class="sbox"><div class="ofl"><div class="ofl-h">${ic(osm ? 'cloud_off' : run ? 'downloading' : st.ofl === 'cached' ? 'offline_pin' : 'map', st.ofl === 'cached' && !osm ? 'okic' : '')}<b>${osm ? '不可下载' : run ? `正在下载 ${pct}%` : st.ofl === 'cached' ? '已就绪' : st.ofl === 'wait' ? '等待 Wi-Fi' : st.ofl === 'fail' ? '上次下载失败' : '未缓存'}<small>${oflSub()}</small></b></div>`
+    + (run ? `<div class="bar"><i style="width:${pct}%"></i></div>` : '') + (osm ? `<p class="note" style="margin-top:12px">OpenStreetMap 不允许批量下载，浏览过的区域仍会缓存。</p>` : '') + btn + `</div>`
+    + R({ t: '仅 Wi-Fi', s: '只在不计流量的网络下预取', trail: sw(st.wifiOnly, '', 'sm'), act: 'flag:wifiOnly' })
+    + R({ t: '清除缓存', s: st.ofl === 'never' ? '没有已存的地图瓦片' : '本机已存地图瓦片 9.3 MB', trail: ic('delete', 'act'), act: 'sheet:clearmap', dis: st.ofl === 'never' }) + `</div></section>` };
+};
+/* ================= 位置来源 ================= */
+const CITIES = ['北京', '上海', '广州', '深圳', '成都', '重庆', '西安', '昆明', '兰州', '拉萨', '乌鲁木齐', '福州', '台北', '杭州'];
+VIEWS.location = f => {
+  const lm = f.locView || st.locMode, auto = lm === 'auto';
+  const mode = (k, t, d) => `<button class="popt${lm === k ? ' on' : ''}" role="radio" aria-checked="${lm === k}" data-a="locmode:${k}"><span class="rd"></span><span class="grow"><b>${t}</b><small>${d}</small></span></button>`;
+  const body = auto
+    ? G('定位状态', [R({ t: '当前定位', s: st.locSrc === 'gps' ? 'GPS · ±35 m · 更新于 3 分钟前' : 'IP 定位 · ±25 km · 更新于 1 小时前', trail: V(st.locSrc === 'gps' ? 'GPS' : 'IP'), act: 'locsrc' }),
+      R({ t: '精确位置', s: '计算到达时间与本地烈度', trail: st.perm.loc ? OK() : FIX('授予', 'grant:loc') })])
+      + (st.locSrc === 'ip' ? `<div class="warnnote">${ic('warning', 'f')}<span>只有 IP 定位时误差可达数十公里，到达时间和本地烈度可能不准。建议授予精确位置，或改成手动指定。</span></div>` : '')
+    : `<section class="sgrp"><h2>手动位置</h2><div class="sbox form"><label class="fld"><span>地点名称</span><input value="${f.locName ?? USER.name}" maxlength="40" data-in="locName"></label>`
+      + `<div class="fld-row"><label class="fld${f.latErr ? ' err' : ''}"><span>纬度</span><input value="${f.lat ?? '30.6420'}" inputmode="decimal" data-in="lat">${f.latErr ? '<em>纬度应在 -90 到 90 之间</em>' : ''}</label><label class="fld"><span>经度</span><input value="${f.lon ?? '104.0430'}" inputmode="decimal" data-in="lon"></label></div>`
+      + `<div class="acts"><button class="t" data-a="usegps">${'使用当前定位'}</button><button class="p" data-a="saveloc"${f.latErr ? ' disabled' : ''}>保存位置</button></div></div></section>`
+      + `<section class="sgrp"><h2>常用城市</h2></section><div class="chips wrap" style="margin-top:-18px;margin-bottom:24px">${CITIES.map(c => `<button class="chip${f.city2 === c ? ' on' : ''}" data-a="city2:${c}">${f.city2 === c ? ic('check') : ''}${c}</button>`).join('')}</div>`
+      + `<p class="note" style="margin:0 28px 32px">手动位置只在本机计算到达时间和本地烈度，不会上传。</p>`;
+  return { nav: null, html: pageHead(f, '位置来源', '用来算震中距离、本地烈度和 S 波到达时间。')
+    + `<section class="sgrp"><div class="sbox rbox" role="radiogroup">${mode('auto', '自动定位', 'GPS，失败时用 IP 估算')}${mode('manual', '手动指定', '固定位置，不需要定位权限')}</div></section>` + body };
+};
+
+/* ================= 界面布局 ================= */
+const LT = { // mini wireframes: [left, top, width, height] in % of a 64×44 thumb
+  auto: [[8, 14, 22, 70], [36, 14, 56, 30], [36, 52, 56, 32]], phone: [[34, 8, 32, 84]], tablet: [[4, 10, 8, 80], [16, 10, 52, 80], [72, 10, 24, 80]],
+  tv: [[8, 16, 40, 34], [8, 62, 16, 22], [28, 62, 16, 22], [48, 62, 16, 22]], kiosk: [[6, 10, 30, 22], [6, 74, 88, 14]] };
+const ltSVG = k => `<span class="lt" aria-hidden="true">${LT[k].map(([l, t, w, h]) => `<i style="left:${l}%;top:${t}%;width:${w}%;height:${h}%"></i>`).join('')}</span>`;
+const layoutOpt = (k, t, d, cur, act) => `<button class="popt${cur === k ? ' on' : ''}" role="radio" aria-checked="${cur === k}" data-a="${act}:${k}"><span class="rd"></span><span class="grow"><b>${t}</b><small>${d}</small></span>${k === 'none' ? '' : ltSVG(k)}</button>`;
+VIEWS.layout = f => {
+  const kind = f.kind === 'phone' ? '手机' : f.kind === 'foldbook' ? '双栏' : '平板';
+  const dims = f.kind === 'phone' ? '紧凑宽度 · 360 × 780 dp · 竖屏 · 触摸' : f.kind === 'foldbook' ? '中等宽度 · 840 × 700 dp · 书本姿态 · 触摸' : '扩展宽度 · 1280 × 800 dp · 横屏 · 触摸';
+  const dirty = st.layout !== 'auto' || !st.hinge || !st.tabletop || st.oneScreen || st.session;
+  return { nav: null, html: pageHead(f, '界面布局')
+    + `<section class="sgrp"><div class="sbox rbox" role="radiogroup">${LAYOUTS.map(([k, t, d]) => layoutOpt(k, t, d, st.layout, 'layout')).join('')}</div></section>`
+    + `<div class="infonote">${ic(f.kind === 'phone' ? 'smartphone' : 'devices_fold')}<span><b>当前自动判定：${kind}</b>${dims}${st.layout !== 'auto' || st.session ? `<br>生效中：${LAYOUT_LBL[st.session || st.layout]}（${st.session ? '仅本次会话' : '设置中指定'}）` : ''}</span></div>`
+    + G('折叠屏与双屏', [R({ t: '跨铰链分栏', s: '展开时列表与详情分在铰链两侧', trail: sw(st.hinge, '', 'sm'), act: 'flag:hinge' }),
+      R({ t: '桌面姿态预警分屏', s: '半开时上半屏地图、下半屏按钮', trail: sw(st.tabletop, '', 'sm'), act: 'flag:tabletop' }),
+      R({ t: '双屏时只用一块屏', s: '关闭时跨两块屏显示', trail: sw(st.oneScreen, '', 'sm'), act: 'flag:oneScreen' })])
+    + G('临时切换', [R({ t: '仅本次会话', s: st.session ? `当前：${LAYOUT_LBL[st.session]} · 退出应用后恢复` : '退出应用后恢复；概览菜单里也能切换', trail: V(st.session ? LAYOUT_LBL[st.session] : '不切换'), act: 'sheet:layout' }),
+      R({ t: '恢复默认', s: '自动判定，折叠屏选项恢复默认', trail: ic('restart_alt', 'act'), act: 'layoutreset', dis: !dirty })])
+    + `<div class="infonote">${ic('crisis_alert')}<span>预警界面不受这里影响，始终按设备真实尺寸显示。</span></div>` };
+};
+
+/* ================= 关于与更新: every state of the update card ================= */
+const UV = (pre) => `<div class="uv"><b>1.0.17</b>${pre ? '<span>预览版</span>' : ''}</div>`;
+const UC = {
+  latest: { lbl: '已是最新', cls: 'ok', h: ['check_circle', '已是最新版本'], b: `<p>上次检查 今天 07:02 · 稳定版</p>`, a: [['检查更新', 'upd:checking']] },
+  never: { lbl: '尚未检查', cls: 'ok', h: ['check_circle', '尚未检查更新'], b: `<p>每天自动检查一次</p>`, a: [['检查更新', 'upd:checking']] },
+  checking: { lbl: '检查中', h: ['sync', '正在检查更新…'], b: `<p><span class="spin"></span>正在查询 GitHub Releases…</p>` },
+  known: { lbl: '已知有新版', h: ['new_releases', '发现新版本'], b: UV() + `<p>上次检查发现了新版本，获取下载信息后即可安装。</p>`, a: [['获取更新', 'upd:avail', 1]] },
+  avail: { lbl: '可更新', h: ['new_releases', '发现新版本'], b: UV() + `<p class="meta">9.8 MB · 发布于 2026-11-07 · 稳定版</p><ul><li>新增台湾中央气象署订阅源</li><li>预置警报音改为上扬四音</li><li>修复重连后心跳显示过期</li></ul>`, a: [['稍后', 'upd:latest'], ['下载并安装', 'upd:down', 1]] },
+  metered: { lbl: '移动数据', h: ['new_releases', '发现新版本'], b: UV() + `<p class="meta">9.8 MB · 发布于 2026-11-07 · 稳定版</p>`, a: [['稍后', 'upd:latest'], ['下载并安装', 'sheet:metered', 1]] },
+  wait: { lbl: '等待 Wi-Fi', h: ['wifi', '等待 Wi-Fi'], b: UV() + `<p>连上 Wi-Fi 后自动开始下载。下载期间后台监测照常运行。</p>`, a: [['取消下载', 'upd:avail'], ['仍然下载', 'upd:down', 1]] },
+  waitnet: { lbl: '等待网络', h: ['signal_wifi_off', '等待网络'], b: UV() + `<p class="pr"><span>38% · 3.7 / 9.8 MB</span></p><p>网络恢复后自动继续下载。</p>`, a: [['取消下载', 'upd:avail']] },
+  retry: { lbl: '连接中断', h: ['sync_problem', '连接中断'], b: UV() + `<p class="pr"><span>38% · 3.7 / 9.8 MB</span></p><p>稍后自动重试，从断点接着下载。</p>`, a: [['取消下载', 'upd:avail']] },
+  down: { lbl: '下载中', h: ['downloading', '正在下载'], b: UV() + `<div class="bar"><i style="width:62%"></i></div><p class="pr"><span>62% · 6.1 / 9.8 MB</span><span>1.2 MB/s</span></p><p>下载期间后台监测照常运行。</p>`, a: [['取消下载', 'upd:avail'], ['暂停', 'upd:dpause']] },
+  dpause: { lbl: '已暂停', h: ['pause_circle', '下载已暂停'], b: UV() + `<div class="bar"><i style="width:62%"></i></div><p>已下载 6.1 / 9.8 MB（62%），继续时从断点接着下载。</p>`, a: [['取消下载', 'upd:avail'], ['继续', 'upd:down', 1]] },
+  verify: { lbl: '校验中', h: ['verified', '正在校验'], b: UV() + `<p><span class="spin"></span>核对安装包签名与完整性…</p>` },
+  ready: { lbl: '可安装', h: ['verified', '已下载并通过校验'], b: UV() + `<p>签名与当前版本一致，SHA-256 与 Release 一致。安装完成后后台监测立即恢复，不受「开机自动启动」影响。</p>`, a: [['稍后', 'upd:latest'], ['立即安装', 'upd:install', 1]] },
+  busy: { lbl: '预警进行中', h: ['verified', '已下载并通过校验'], b: UV() + `<p>${ic('warning')} 预警进行中，结束后再安装。</p>`, a: [['立即安装', '', 1, 1]] },
+  perm: { lbl: '需要安装权限', h: ['shield', '需要安装权限'], b: UV() + `<p>Android 要求应用获得「安装未知应用」授权，才能安装自己下载的安装包。本应用只用它安装从 GitHub Releases 下载并通过校验的自身更新。</p>`, a: [['取消', 'upd:latest'], ['去授权', 'upd:install', 1]] },
+  install: { lbl: '安装中', h: ['install_mobile', '正在安装'], b: UV() + `<p><span class="spin"></span>请在系统安装界面确认。装好后应用会重新启动，监测自动恢复。</p>`, a: [['继续安装', '', 1]] },
+  error: { lbl: '失败', cls: 'err', h: ['error', '校验未通过'], b: `<p>SHA-256 与 Release 不一致，安装包已删除。</p><p class="meta">期望 3f9c…a1e2 · 实际 77b0…09cd</p>`, a: [['取消', 'upd:latest'], ['重试', 'upd:down', 1]] },
+};
+const UPD_ORDER = Object.keys(UC);
+const updCard = k => {
+  const c = UC[k];
+  return `<section class="uc${c.cls ? ' ' + c.cls : ''}"><div class="uc-h">${ic(c.h[0], 'f')}${c.h[1]}</div>${c.b}`
+    + (c.a ? `<div class="uc-a">${c.a.map(([t, a, p, dis]) => `<button class="${p ? 'p' : ''}"${a ? ` data-a="${a}"` : ''}${dis ? ' disabled' : ''}>${t}</button>`).join('')}</div>` : '') + `</section>`;
+};
+const MIRRORS = [['auto', '自动测速', '并发测速所有线路，选最快的'], ['direct', 'GitHub 直连', '直连 github.com'], ...['gh-proxy.org', 'gh-proxy.com', 'ghfile.geekertao.top', 'ghfast.top', 'gh.3w.pm', 'cors.isteed.cc', 'ghproxy.net', 'raw.githack.com', 'rawcdn.githack.com', 'githack.com'].map(m => [m, m, '优先这条线路，失败仍按顺序回退'])];
+const ident = () => `<div class="ident"><span class="shape">${shapeSVG('cookie')}${ic('earthquake', 'f')}</span><h1>地震速报</h1><p>版本 1.0.16（116）· ${st.channel === 'stable' ? '稳定版' : '预览版'}</p></div>`;
+VIEWS.update = f => ({ nav: null, html: backBar(f) + ident() + updCard(st.upd)
+  + G('更新设置', [R({ t: '自动检查更新', s: '每天自动检查一次', trail: sw(st.autoCheck, '', 'sm'), act: 'flag:autoCheck' }),
+    R({ t: '仅在 Wi-Fi 下下载', s: '用移动数据时先问你', trail: sw(st.updWifi, '', 'sm'), act: 'flag:updWifi' }),
+    `<div class="srow tall"><span class="t"><b>更新通道</b><span>${st.channel === 'stable' ? '经过验证的正式版本' : '抢先体验新功能，可能不够稳定'}</span></span><div class="sgm" style="--n:2">${[['stable', '稳定版'], ['preview', '预览版']].map(([k, t]) => `<button class="${st.channel === k ? 'on' : ''}" data-a="channel:${k}">${t}</button>`).join('')}</div></div>`,
+    R({ t: 'GitHub 镜像源', s: (MIRRORS.find(m => m[0] === st.mirror) || MIRRORS[0])[2], trail: V((MIRRORS.find(m => m[0] === st.mirror) || MIRRORS[0])[1]), act: 'sheet:mirror' }),
+    R({ t: '安装包校验', s: '安装前核对签名与 SHA-256，不通过不会安装', trail: OK() })])
+  + G('更多', [R({ t: '更新日志', s: 'GitHub Releases', trail: ic('open_in_new', 'act') }), R({ t: '开源许可与数据来源', trail: '>', act: 'go:about' })]) });
+
+/* ================= 开源许可与数据来源 ================= */
+VIEWS.about = f => {
+  const L = (t, s, link = 1, lead = '') => R({ t, s, lead, trail: link ? ic('open_in_new', 'act') : '' });
+  const heart = `<span class="ric">${ic('favorite', 'f')}</span>`;
+  return { nav: null, html: backBar(f) + ident().replace('</p></div>', '</p><p class="desc">基于 Jetpack Compose 的地震预警应用，支持手机、平板、电视和手表。</p></div>')
+    + G('数据来源', [L('地震预警数据', 'Wolfx 地震预警接口 · 中国地震台网、四川、福建、重庆'), L('台湾地震预警', '台湾中央气象署'), L('地震目录', '中国地震台网速报目录'), L('地图服务', '高德地图 · © OpenStreetMap 贡献者'), L('算法参考', '烈度估算与走时表参考 kanameishi')])
+    + G('开源协议', [L('本应用许可', 'Apache License 2.0'), L('源代码', 'github.com/mytv-android/myEarthquakeAlert'), L('开源组件', 'Jetpack Compose、Material 3、OkHttp、Retrofit、osmdroid 等', 0), L('更新日志', 'GitHub Releases')])
+    + G('致谢', [L('Wolfx Project', '提供地震预警数据接口', 1, heart), L('kanameishi 项目', '烈度估算与走时表', 1, heart), L('OpenStreetMap 贡献者', '地图数据', 1, heart), L('所有提供帮助的开发者', '感谢每一位贡献者', 0, heart)]) };
+};
+/* ================= every dialog and sheet ================= */
+const sheetBox = (title, p, inner, cls = '') => `<div class="scrim" data-a="sclose"></div><div class="sheet ${cls}" role="dialog" aria-label="${title}"><span class="grab"></span><h2>${title}</h2>${p ? `<p>${p}</p>` : ''}${inner}</div>`;
+const radio = (on, act, t, d, tail = '') => `<button class="popt${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-a="${act}"><span class="rd"></span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span>${tail}</button>`;
+const dialog = (title, p, acts) => `<div class="scrim" data-a="sclose"></div><div class="dlg" role="alertdialog" aria-label="${title}"><h2>${title}</h2><p>${p}</p><div class="da">${acts.map(([t, a, c]) => `<button class="${c || ''}" data-a="${a}">${t}</button>`).join('')}</div></div>`;
+
+/* 暂停后台监测 (from the 暂停 row: two options, no 完全关闭) */
+SHEETS.pause2 = f => sheetBox(st.mon === 'paused' ? '调整暂停' : '暂停后台监测', st.mon === 'paused' ? `当前已暂停至 ${st.pauseOpt === 'morning' ? '明天 08:00' : '11:12'}。` : '期间不会收到任何地震预警，打开应用也不会检测。',
+  [['1h', '暂停 1 小时', '11:12 自动恢复'], ['morning', '暂停到明天 08:00', '21 小时 48 分后自动恢复']].map(([k, t, s]) => radio(f.pauseOpt === k, 'popt:' + k, t, s)).join('')
+  + `<button class="btn-f" data-a="pconfirm">暂停监测</button><button class="btn-t" data-a="${st.mon === 'paused' ? 'resume' : 'sclose'}">${st.mon === 'paused' ? '立即恢复' : '取消'}</button>`);
+
+/* 开启后台监测: what decides whether an alert reaches you */
+SHEETS.preflight = f => {
+  const req = PERMS.filter(p => p[0] !== 'dnd'), miss = req.filter(p => !st.perm[p[0]]), hard = miss.some(p => REQ.includes(p[0]));
+  return sheetBox('开启后台监测', '下面几项决定预警能不能及时送到你面前。',
+    `<div class="reqs">${req.map(([k, t, d, b]) => R({ t, s: d, trail: st.perm[k] ? OK() : FIX(b, 'grant:' + k) })).join('')}`
+    + R({ t: '开机自动启动', s: '重启后自动恢复，解锁前即可监测', trail: sw(st.boot, '', 'sm'), act: 'flag:boot' }) + `</div>`
+    + (miss.length ? `<div class="warnnote">${ic('warning', 'f')}<span>${hard ? `还差 ${miss.length} 项。现在开启也可以，但会处于「受限」状态，锁屏时可能弹不出全屏预警。` : `还差 ${miss.length} 项可选设置。预警能正常送达，但后台可能被系统断开。`}</span></div>` : '')
+    + `<button class="btn-f" data-a="startmon">开启监测</button><button class="btn-t" data-a="sclose">取消</button>`, 'tall');
+};
+
+SHEETS.theme = () => sheetBox('主题', '', Object.entries(THEME_LBL).map(([k, t]) => radio(st.theme === k, 'settheme:' + k, t, k === 'system' ? '跟随系统的深浅色设置' : '')).join(''));
+
+const DRILLS = [['lushan', '芦山 6.1 级回放', '2022-06-01 四川芦山 · 深 17 km · 按真实震中计算'], ['near', '近场强震', 'M6.5 · 约 85 km 外 · 全屏强预警'], ['far', '远处中强震', 'M5.0 · 约 300 km 外 · 浮动卡片提醒']];
+SHEETS.drill = () => sheetBox('模拟演练', '后台服务注入一条模拟报文，走完解析、评估和呈现的全流程。预警界面会标明「演练」。',
+  DRILLS.map(([k, t, d]) => radio(st.drill === k, 'drillpick:' + k, t, d)).join('')
+  + `<button class="btn-f" data-a="drillgo">开始演练</button><button class="btn-t" data-a="sclose">取消</button>`);
+
+/* 切换布局: one sheet for the overview menu, the rail item, the TV Menu key and 设置 › 仅本次会话 */
+SHEETS.layout = f => {
+  const cur = st.session || 'none';
+  return sheetBox('切换布局', '只在本次有效，退出应用后恢复。长期设置在 设置 › 显示 › 界面布局。',
+    [['none', '不临时切换', `使用设置中的布局（${LAYOUT_LBL[st.layout]}）`], ...LAYOUTS].map(([k, t, d]) => layoutOpt(k, t, d, cur, 'session')).join('')
+    + `<div class="infonote" style="margin:14px 0 0">${ic('crisis_alert')}<span>预警界面不受影响，始终按设备真实尺寸显示。</span></div>`, 'tall');
+};
+
+SHEETS.mirror = () => sheetBox('GitHub 镜像源', '下载失败时按列表顺序回退。',
+  MIRRORS.map(([k, t, d], i) => radio(st.mirror === k, 'mirror:' + k, t, k === 'auto' ? d : k === 'direct' ? '直连 github.com · 312 ms' : `${[148, 165, 201, 233, 260, 288, 340, 410, 455, 520][i - 2]} ms`)).join(''), 'tall');
+
+SHEETS.clearmap = () => dialog('清除地图缓存？', '离线地图和浏览时留下的瓦片都会删除，地图将重新从网络加载。', [['取消', 'sclose'], ['清除', 'clearmap', 'x']]);
+SHEETS.metered = () => dialog('使用移动数据下载？', '当前不是 Wi-Fi 网络，安装包约 9.8 MB。', [['等待 Wi-Fi', 'upd:wait'], ['仍然下载', 'upd:down', 'p']]);
+SHEETS.exitkiosk = () => dialog('退出看板？', '屏幕不再常亮，回到设置中的布局。后台监测不受影响。', [['取消', 'sclose'], ['退出', 'sclose', 'p']]);
+
+/* overview ⋮ menu */
+SHEETS.menu = () => `<div class="scrim clear" data-a="sclose"></div><div class="menu" role="menu">`
+  + [['science', '模拟演练', 'sheet:drill'], ['dashboard', '切换布局', 'sheet:layout'], ['system_update', '关于与更新', 'go:update']].map(([i, t, a]) => `<button role="menuitem" data-a="${a}">${ic(i)}${t}</button>`).join('') + `</div>`;
+/* ================= 概览: adds the latest-report row and the location quality ================= */
+const LOCQ = () => st.locMode === 'manual' ? '手动' : st.locSrc === 'gps' ? 'GPS ±35 m' : 'IP 粗略定位';
+VIEWS.overview = f => {
+  const s = statusInfo();
+  const rep = s.run || s.cls === 'pau'
+    ? `<div class="sec-h"><h2>最近一次预警报文</h2></div><button class="lastrep" data-a="q:${findQ(/芦山|雅安/)}"><span class="ric">${ic('crisis_alert', 'f')}</span><span class="qt"><span class="qn">四川雅安市芦山县 M6.1</span><span class="qs">四川地震局 · 第 3 报（终报）· 11-06 17:00</span></span>${ic('chevron_right')}</button>` : '';
+  return { nav: 'overview', html:
+    `<div class="topbar"><span class="loc">${ic('near_me', 'f')}${USER.name}<small>${LOCQ()}</small></span><span class="fill"></span><button class="ib" data-a="menu" aria-label="更多">${ic('more_vert')}</button></div>`
+    + hero()
+    + `<button class="mapband" data-a="go:map" aria-label="打开全屏地图">${mapSVG({ w: 360, h: 180, c: [101.5, 34.2], ppd: 6.2, quakes: Q, user: 1 })}`
+    + `<span class="mchip">${ic('history')}近 ${DAYS} 天 · ${Q.length} 次</span><span class="mexp">${ic('open_in_full')}</span></button>`
+    + `<div class="sec-h"><h2>最近地震</h2><button class="tbtn" data-a="tab:quakes">全部</button></div>`
+    + `<ul class="ql">${Q.slice(0, 5).map(q => qRow(q, f)).join('')}</ul>` + rep + `<div style="height:20px"></div>` };
+};
+
+/* ================= 地震: search, sort, every empty state ================= */
+const SORTS = [['time', '按时间'], ['mag', '按震级'], ['dist', '按距离']];
+VIEWS.quakes = f => {
+  const qy = (f.query || '').trim();
+  let list = filterQ(f.filter).filter(q => !qy || q.loc.includes(qy));
+  if (f.sort === 'mag') list = [...list].sort((a, b) => b.M - a.M); else if (f.sort === 'dist') list = [...list].sort((a, b) => a.dist - b.dist);
+  let body = '';
+  if (f.qstate === 'loading') body = `<div class="empty">${'<span class="spin" style="width:32px;height:32px;margin:0"></span>'}<p>正在加载地震目录…</p></div>`;
+  else if (f.qstate === 'error') body = `<div class="empty">${ic('sync_problem', 'big')}<p>加载失败，请检查网络连接</p><button class="btn-f" style="width:auto;padding:0 28px;margin:8px auto 0" data-a="qstate:">重试</button></div>`;
+  else if (!list.length) body = `<div class="empty">${ic('earthquake', 'big')}<p>${qy ? `没有与“${qy}”匹配的地震` : '没有符合筛选条件的地震'}</p><button class="tbtn" data-a="qclear">清除筛选</button></div>`;
+  else if (f.sort && f.sort !== 'time') body = `<ul class="ql">${list.map(q => qRow(q, f)).join('')}</ul>`;
+  else {
+    let cur = null, rows = [];
+    const flush = () => { if (cur !== null) body += `<h3 class="day">${dayLabel(rows[0].ms)}</h3><ul class="ql">${rows.map(q => qRow(q, f, hm(q.ms))).join('')}</ul>`; };
+    for (const q of list) { const d = dayIdx(q.ms); if (d !== cur) { flush(); cur = d; rows = []; } rows.push(q); }
+    flush();
+  }
+  const top = f.search
+    ? `<div class="topbar srch"><label class="sfield">${ic('search')}<input placeholder="搜索地点" value="${f.query || ''}" data-in="query" aria-label="搜索地点">${f.query ? `<button class="ib" data-a="qclear" aria-label="清除">${ic('close')}</button>` : ''}</label><button class="tbtn" data-a="qsearch">取消</button></div>`
+    : `<div class="topbar"><span class="fill"></span><button class="ib" data-a="sheet:sort" aria-label="排序">${ic('sort')}</button><button class="ib" data-a="qsearch" aria-label="搜索">${ic('search')}</button></div>`;
+  return { nav: 'quakes', html: top
+    + (f.search ? '' : `<header class="ph"><h1>地震</h1><p>中国地震台网目录 · 最近 ${Q.length} 条${f.sort && f.sort !== 'time' ? ' · ' + SORTS.find(s => s[0] === f.sort)[1] : ''}</p></header>`)
+    + `<div class="chips" role="group" aria-label="筛选">${FILTERS.map(([k, l]) => `<button class="chip${f.filter === k ? ' on' : ''}" aria-pressed="${f.filter === k}" data-a="filter:${k}">${f.filter === k ? ic('check') : ''}${l}</button>`).join('')}</div>`
+    + (f.qstate === 'stale' ? `<div class="warnnote" style="margin:12px 16px 0">${ic('sync_problem', 'f')}<span>刷新失败，显示的是上次的列表。<button class="tbtn" style="height:28px;padding:0 6px" data-a="qstate:">重试</button></span></div>` : '')
+    + body };
+};
+SHEETS.sort = f => `<div class="scrim clear" data-a="sclose"></div><div class="menu" role="menu" style="top:84px">`
+  + SORTS.map(([k, t]) => `<button role="menuitemradio" aria-checked="${(f.sort || 'time') === k}" data-a="qsort:${k}">${(f.sort || 'time') === k ? ic('check') : '<span style="width:22px"></span>'}${t}</button>`).join('') + `</div>`;
+
+/* ================= 详情: adds what you would feel ================= */
+const FEEL = ['无感', '个别静止的人有感', '少数静止的人有感', '室内多数人有感', '多数人惊醒，门窗作响', '站立不稳，少数人惊逃户外', '大多数人惊逃户外', '行走困难', '行动的人摔倒', '骑车的人会摔倒', '房屋大量毁坏', '毁灭', '毁灭'];
+const baseDetail = VIEWS.detail;
+VIEWS.detail = f => {
+  const v = baseDetail(f), q = Q[f.sel] || Q[0], I = Math.round(q.local), h = Math.hypot(q.dist, q.d);
+  const local = `<div class="local"><span class="ibadge" style="background:${csis(I)};color:${onCsis(I)}">${I}</span><span><b>你处估计：${FEEL[clamp(I, 0, 12)]}</b><small>震后 P 波 ${Math.round(h / VP)} 秒、S 波 ${Math.round(h / VS)} 秒到达你这里</small></span></div>`;
+  v.html = v.html.replace('<h2 class="sh">估计烈度范围</h2>', local + '<h2 class="sh">估计烈度范围</h2>');
+  return v;
+};
+
+/* ================= 诊断: per-source rows, all ten metrics, event log ================= */
+const SRCDIAG = () => {
+  const s = statusInfo();
+  return srcOn().map(([id, name]) => {
+    let dot = 'ok', d = '心跳 15 秒前', v = '0.8 s';
+    if (!s.run) { dot = 'off'; d = '监测未运行'; v = ''; }
+    else if (s.cls === 'con') { dot = 'w'; d = '握手中…'; v = ''; }
+    else if (s.cls === 'rec' && id === 'sc_eew') { dot = 'w'; d = '第 2 次重连，8 秒后 · 期间由其余 2 路覆盖'; v = ''; }
+    else if (s.cls === 'deg') { dot = 'w'; d = 'HTTP 每 10 秒查询 · WebSocket 连续失败 3 次'; v = '4.2 s'; }
+    else if (id === 'sc_eew') { d = '最近：芦山 M6.1 · 2 天前'; v = '0.6 s'; }
+    else if (id === 'cwa_eew') v = '1.4 s';
+    return `<li><span class="dot ${dot}"></span><span class="l"><b>${name}</b><span><code>${id}</code> · ${d}</span></span><span class="v2">${v}</span></li>`;
+  }).join('');
+};
+METRICS.push(['检测进程', '与界面无关 · 2 天 3 小时', '后台服务'], ['24 h 可用率', '最长中断 42 秒', '99.8 %'], ['重连次数', '过去 24 小时', '3 次']);
+const baseDiag = VIEWS.diag;
+VIEWS.diag = f => {
+  const v = baseDiag(f);
+  v.html = v.html.replace('<section class="pad"><h2 class="sh">指标</h2>', `<section class="pad"><h2 class="sh">数据源<small>${statusInfo().run ? `${srcOn().length} / ${srcOn().length} 路已连接` : ''}</small></h2><ul class="mx srcs">${SRCDIAG()}</ul></section><section class="pad"><h2 class="sh">指标</h2>`)
+    .replace('<button class="rowlink">', '<button class="rowlink" data-a="go:log">');
+  return v;
+};
+const LOG = [['10:11:58.204', 'HB', 'ok', 'sc_eew heartbeat 15 s'], ['10:11:43.877', 'HB', 'ok', 'cenc_eew heartbeat 15 s'], ['10:09:02.016', 'CAT', 'info', '目录刷新 126 条 · 412 ms'],
+  ['09:52:40.551', 'WS', 'warn', 'cwa_eew 断开 code=1006，2 s 后重连'], ['09:52:42.610', 'WS', 'ok', 'cwa_eew 已连接 · 握手 180 ms'], ['07:02:11.300', 'MAP', 'info', '离线地图更新完成 1,284 张'],
+  ['07:01:05.002', 'TEST', 'ok', '自检 8 项全部通过'], ['07:00:09.118', 'BOOT', 'info', '开机后 9 秒自动启动 · 解锁前'], ['23:41:02.930', 'DOG', 'err', '服务被系统回收，看门狗已拉起'], ['17:00:22.410', 'EEW', 'warn', '演练 芦山 M6.1 第 3 报（终报）']];
+VIEWS.log = f => {
+  const lv = f.lv || { ok: 1, warn: 1, err: 1, info: 1 };
+  const rows = LOG.filter(r => lv[r[2]] && (!f.tag || r[1] === f.tag));
+  return { nav: null, html: backBar(f, `<button class="tbtn" data-a="toast:日志已复制">复制</button><button class="ib" aria-label="导出诊断包">${ic('ios_share')}</button>`)
+    + `<header class="ph"><h1>事件日志</h1><p>最近 128 条 · 新的在上</p></header>`
+    + `<div class="chips">${[['ok', '正常'], ['warn', '警告'], ['err', '错误'], ['info', '信息']].map(([k, t]) => `<button class="chip${lv[k] ? ' on' : ''}" data-a="lv:${k}">${lv[k] ? ic('check') : ''}${t}</button>`).join('')}<span class="vsep"></span>`
+    + ['HB', 'WS', 'BOOT', 'EEW'].map(t => `<button class="chip mono${f.tag === t ? ' on' : ''}" data-a="tag:${t}">${t}</button>`).join('') + `</div>`
+    + `<div class="logbox">${rows.length ? rows.map(([t, g, l, m]) => `<p><b>${t}</b> <span class="lg-${l}">${g}</span> ${m}</p>`).join('') : '<p class="none">没有符合筛选条件的日志</p>'}</div>`
+    + `<button class="btn-t" style="margin:6px auto 28px;width:auto;padding:0 20px">显示更早的 118 条</button>` };
+};
+
+/* compact service card for tablet side pane and the dual companion screen */
+const svcCard = () => {
+  const s = statusInfo();
+  return `<div class="sec-h"><h2>服务状态</h2><button class="tbtn" data-a="go:diag">诊断</button></div>`
+    + `<div class="svc st-${s.cls}"><div class="row"><span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span><span><b>${s.run ? (s.cls === 'on' ? '服务正常' : s.title) : s.cls === 'pau' ? '已暂停 · 以下为历史' : '监测未运行'}</b><small>24 小时可用率 99.8% · 重连 3 次</small></span></div>`
+    + `<div class="avail" style="margin-top:14px">${AVAIL.map(c => `<i class="${c}" style="height:16px"></i>`).join('')}</div>`
+    + `<div class="mini3"><span><small>心跳</small><b>15 s</b></span><span><small>延迟 p95</small><b>1.6 s</b></span><span><small>时钟</small><b>+0.02 s</b></span></div></div>`;
+};
 /* ================= device renderers ================= */
 const topR = f => f.stack[f.stack.length - 1];
 const KINDS = {};
@@ -1173,7 +2320,7 @@ KINDS.tablet = f => {
   } else if (t === 'quakes') {
     main = `<div class="tb-list">${VIEWS.quakes(f).html}</div><div class="tb-detail">${VIEWS.detail({ ...f, wide: 1, dw: 784 }).html}</div>`;
   } else {
-    const page = VIEWS[f.spage] ? f.spage : 'thresholds';
+    const page = VIEWS[f.spage] ? f.spage : 'monitor';
     main = `<div class="tb-list">${VIEWS.settings(f).html}</div><div class="tb-detail"><div class="inner">${VIEWS[page]({ ...f, wide: 1 }).html}</div></div>`;
   }
   return `<div class="tsb"><span>10:12</span><span class="fill"></span>${ic('wifi', 'f')}${ic('battery_full', 'f')}</div>`
@@ -1188,9 +2335,9 @@ KINDS.tv = f => {
   return `<div class="tvh">${mapSVG({ w: 960, h: 540, c: [104.5, 33.8], ppd: 12.5, quakes: Q, user: 1, style: 'dark', sel: fo > 0 ? Q[fo - 1].id : null })}<div class="tv-scrim"></div>`
     + `<header class="tv-top"><nav class="tv-tabs"><span class="on">概览</span><span>地震</span><span>设置</span></nav><div class="tv-clock"><b>10:12</b><span>11月8日 星期日</span></div></header>`
     + `<button class="tv-status st-${s.cls}${fo === 0 ? ' fo' : ''}" data-a="tvmon" data-h="tvfocus:0"><span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span>`
-    + `<h1>${s.title}</h1><p>${sub}</p><span class="tv-ok"><kbd>OK</kbd>${st.mon === 'on' ? '暂停 1 小时' : '开启监测'}</span></button>`
+    + `<h1>${s.title}</h1><p>${sub}</p><span class="tv-ok"><kbd>OK</kbd>${s.run ? '暂停 1 小时' : '开启监测'}</span></button>`
     + `<section class="tv-recent"><h2>最近地震</h2><div class="tv-cards">${Q.slice(0, 5).map((q, i) => `<button class="tvc${fo === i + 1 ? ' fo' : ''}" data-h="tvfocus:${i + 1}" data-a="tvfocus:${i + 1}"><b>${q.M.toFixed(1)}</b><span class="n">${q.loc}</span><span class="t">${ago(q.ms)}</span></button>`).join('')}</div></section>`
-    + `<p class="tv-hint">方向键 选择　OK 查看详情　菜单键 切换布局</p></div>`;
+    + `<p class="tv-hint">方向键 选择　OK 查看详情　菜单键 切换布局</p>${TVUPD()}</div>`;
 };
 
 /* TV location picker (cities from ui/map/ChinaCities.kt) */
@@ -1221,37 +2368,44 @@ function draw(f) {
   const keep = prevBody && f.lastKey === key(f) ? prevBody.scrollTop : 0;
   const keepL = f.scr.querySelector('.tb-list')?.scrollTop || 0;
   f.scr.classList.toggle('anim', !!f.sheetNew);
-  f.scr.innerHTML = KINDS[f.kind](f);
+  const out = KINDS[f.kind](f);
+  if (Array.isArray(out)) f.scrs.forEach((s, i) => { s.innerHTML = out[i]; });
+  else f.scr.innerHTML = out + (f.toast ? `<div class="toast" role="status">${f.toast}</div>` : '');
   f.sheetNew = false;
   f.lastKey = key(f);
   const nb = f.scr.querySelector('.body,.tb-pane');
   if (nb && f.kind !== 'float') nb.scrollTop = keep;
   const tl = f.scr.querySelector('.tb-list'); if (tl) tl.scrollTop = keepL;
-  if (f.kind === 'alert' || f.kind === 'float') updAlert(f);
+  if (f.scr.querySelector('[data-r="cd"]')) updAlert(f);
 }
-const key = f => f.kind === 'phone' ? topR(f) : f.kind === 'tablet' ? f.tab + (f.spage || '') : f.kind;
+const TWO = f => f.kind === 'tablet' || f.kind === 'foldbook';
+function toast(f, t) { f.toast = t; draw(f); clearTimeout(f.tt); f.tt = setTimeout(() => { f.toast = null; draw(f); }, 2200); }
+const key = f => f.kind === 'phone' ? topR(f) : TWO(f) ? f.tab + (f.spage || '') : f.kind;
 const drawAll = () => Object.values(frames).forEach(draw);
 
 function mount(el) {
   const id = el.dataset.frame;
-  let scr = el.querySelector('.scr');
-  if (!scr) { scr = document.createElement('div'); scr.className = 'scr'; el.appendChild(scr); }
-  if (el.dataset.kind === 'alert') scr.classList.add('al-scr');
-  frames[id] = { id, el, scr, kind: el.dataset.kind || 'phone', stack: [el.dataset.route || 'overview'], sheet: el.dataset.sheet || null,
+  let scr = el.querySelector('.scr'), scrs = null;
+  if (el.dataset.kind === 'dual') { scrs = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'scr'; el.appendChild(d); return d; }); scr = el; }
+  else if (!scr) { scr = document.createElement('div'); scr.className = 'scr'; el.appendChild(scr); }
+  if (el.dataset.kind === 'alert' || el.dataset.mode === 'alert') (scrs || [scr]).forEach(s => s.classList.add('al-scr'));
+  if (el.dataset.dark) scr.classList.add('dk');
+  const route = (el.dataset.route || 'overview').split('/');
+  frames[id] = { id, el, scr, scrs, mode: el.dataset.mode || null, kind: el.dataset.kind || 'phone', stack: route, sheet: el.dataset.sheet || null,
     pauseOpt: '1h', filter: 'all', sel: DEF_SEL, msel: el.dataset.kind === 'tablet' ? null : DEF_MSEL, layers: false,
-    tab: el.dataset.route || 'overview', spage: 'thresholds', focus: 1, prov: '四川', city: 0 };
+    tab: route[0], spage: route[1] || el.dataset.spage || 'monitor', focus: 1, prov: '四川', city: 0, ...JSON.parse(el.dataset.init || '{}') };
   el.setAttribute('role', 'region');
   draw(frames[id]);
 }
 
 /* ================= actions ================= */
 const ACT = {
-  go(f, v) { if (f.kind === 'tablet') { f.tab = 'settings'; f.spage = v; } else { f.stack.push(v); f.sheet = null; } draw(f); },
+  go(f, v) { f.sheet = null; if (TWO(f)) { f.tab = 'settings'; f.spage = v; } else f.stack.push(v); draw(f); },
   back(f) { if (f.stack.length > 1) f.stack.pop(); f.layers = false; draw(f); },
-  tab(f, v) { if (f.kind === 'tablet') f.tab = v; else { f.stack = [v]; f.sheet = null; } draw(f); },
-  q(f, v) { f.sel = +v; if (f.kind === 'tablet') f.tab = 'quakes'; else f.stack.push('detail'); draw(f); },
+  tab(f, v) { if (TWO(f)) f.tab = v; else { f.stack = [v]; f.sheet = null; } draw(f); },
+  q(f, v) { f.sel = +v; if (TWO(f)) f.tab = 'quakes'; else f.stack.push('detail'); draw(f); },
   msel(f, v) { f.msel = +v; draw(f); },
-  toggle(f) { if (st.mon === 'on') { f.sheet = 'pause'; f.pauseOpt = '1h'; f.sheetNew = true; draw(f); } else { st.mon = 'on'; drawAll(); } },
+  toggle(f) { if (statusInfo().run) { f.sheet = 'pause'; f.pauseOpt = '1h'; f.sheetNew = true; draw(f); } else if (st.mon === 'off') { f.sheet = 'preflight'; f.sheetNew = true; draw(f); } else { st.mon = 'on'; drawAll(); } },
   popt(f, v) { f.pauseOpt = v; draw(f); },
   pconfirm(f) { st.mon = f.pauseOpt === 'off' ? 'off' : 'paused'; st.pauseOpt = f.pauseOpt; f.sheet = null; drawAll(); },
   sclose(f) { f.sheet = null; draw(f); },
@@ -1265,7 +2419,7 @@ const ACT = {
   minmag(f, v) { st.minMag = +v; drawAll(); },
   flag(f, v) { st[v] = !st[v]; drawAll(); },
   selftest() { runSelfTest(); },
-  tvmon() { if (st.mon === 'on') { st.mon = 'paused'; st.pauseOpt = '1h'; } else st.mon = 'on'; drawAll(); },
+  tvmon() { if (statusInfo().run) { st.mon = 'paused'; st.pauseOpt = '1h'; } else st.mon = 'on'; drawAll(); },
   tvfocus(f, v) { if (f.focus !== +v) { f.focus = +v; draw(f); } },
   prov(f, v) { f.prov = v; f.city = 0; draw(f); },
   city(f, v) { f.city = +v; draw(f); },
@@ -1329,11 +2483,371 @@ function playDrill() {
   const t0 = performance.now(); let last = 0;
   const step = now => {
     const t = RECV + (now - t0) / 1000;
-    if (now - last > 60) { last = now; drill.t = Math.min(t, DR.tS + 6); Object.values(frames).forEach(f => { if (f.kind === 'alert' || f.kind === 'float') updAlert(f); }); }
+    if (now - last > 60) { last = now; drill.t = Math.min(t, DR.tS + 6); Object.values(frames).forEach(f => { if (f.scr.querySelector('[data-r="cd"]')) updAlert(f); }); }
     if (t < DR.tS + 6) requestAnimationFrame(step); else { drill.running = false; updPlay(); }
   };
   requestAnimationFrame(step);
 }
+
+/* ================= alert building blocks shared by every device ================= */
+const alertMap = (w, h, ppd = 50, extra = {}) => mapSVG({ w, h, c: [103.55, 30.52], ppd, style: 'dark', waves: 1, user: 1,
+  labels: [{ lon: USER.lon, lat: USER.lat, text: '成都', dx: 10, dy: 4, size: 12 }, { lon: DR.lon, lat: DR.lat, text: '芦山', dx: -12, dy: 4, size: 12, anchor: 'end' }], ...extra });
+const alertHead = () => `<div class="al-top"><span class="drill">演练</span><b>地震预警</b><span class="fill"></span><span class="al-rep" data-r="rep"></span></div>`
+  + `<h1 class="al-place">${DR.place}</h1><p class="al-meta" data-r="meta"></p>`;
+const alertRing = (size = 228) => `<div class="ring" style="width:${size}px;height:${size}px" role="timer"><svg viewBox="0 0 240 240" aria-hidden="true"><circle class="rt" cx="120" cy="120" r="110"/><circle class="rp" data-r="ring" cx="120" cy="120" r="110" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>`
+  + `<div class="rc"><b data-r="cd" style="font-size:${Math.round(size * 0.49)}px">17</b><b class="arr">已到达</b><span data-r="cdl">秒后 S 波到达</span></div></div>`;
+const alertFacts = () => `<div class="al-facts"><div><small>本地烈度（估计）</small><div class="fv"><span class="ibadge" style="background:${csis(4)};color:${onCsis(4)}">4</span>度</div></div>`
+  + `<div><small>距震中</small><div class="fv"><b>${Math.round(DR.dist)}</b>km</div></div></div>`;
+const alertActs = () => `<div class="al-acts"><button class="a-safe">我已安全</button><div class="a-row"><button>${ic('volume_off')}静音</button><button>${ic('close')}关闭</button></div></div>`;
+
+/* ================= foldable: book posture (vertical hinge, list | detail) ================= */
+KINDS.foldbook = f => {
+  const t = f.tab;
+  if (f.mode === 'alert') return `<div class="tsb" style="background:#150A0C;color:#F6EEEE"><span>10:12</span><span class="fill"></span>${ic('wifi', 'f')}${ic('battery_full', 'f')}</div>`
+    + `<div class="split" style="background:#150A0C;color:#F6EEEE"><div class="pane" style="width:420px;position:relative">${alertMap(420, 674, 40)}<div style="position:absolute;left:24px;top:16px;right:24px">${alertHead()}</div></div>`
+    + `<div class="pane al" style="width:420px;padding:20px 32px 22px">${alertRing(240)}${alertFacts()}${alertActs()}</div></div><span class="hinge-v" style="left:420px"></span>`;
+  const rail = `<nav class="rail" style="width:80px;padding-top:20px" aria-label="主导航">${TNAV.map(([k, i, l]) => `<button class="${k === t ? 'on' : ''}" data-a="tab:${k}" style="width:72px"><span class="pill">${ic(i)}</span>${l}</button>`).join('')}</nav>`;
+  let left, right;
+  if (t === 'overview') {
+    left = VIEWS.overview(f).html.replace(/<button class="mapband"[\s\S]*?<\/button>/, '');
+    right = `<div style="position:relative;height:100%">${mapSVG({ w: 420, h: 674, c: [104, 33.5], ppd: 11.5, quakes: Q, user: 1, hit: 1, sel: f.msel })}<span class="mchip" style="top:16px;bottom:auto">${ic('history')}近 ${DAYS} 天 · ${Q.length} 次</span></div>`;
+  } else if (t === 'quakes') {
+    left = VIEWS.quakes(f).html;
+    right = VIEWS.detail({ ...f, wide: 1, dw: 420 }).html;
+  } else {
+    left = VIEWS.settings(f).html;
+    right = VIEWS[f.spage] ? VIEWS[f.spage]({ ...f, wide: 1 }).html : '';
+  }
+  return `<div class="tsb"><span>10:12</span><span class="fill"></span>${ic('wifi', 'f')}${ic('battery_full', 'f')}</div>`
+    + `<div class="split">${rail}<div class="pane" style="width:340px">${left}</div><div class="pane" style="width:420px;border-left:1px solid var(--line)">${right}</div></div>`
+    + `<span class="hinge-v" style="left:420px"></span>` + (f.sheet ? SHEETS[f.sheet](f) : '');
+};
+
+/* ================= foldable: tabletop posture (horizontal hinge) ================= */
+KINDS.foldtable = f => {
+  const top = f.mode === 'alert'
+    ? `<div style="position:relative;height:420px">${alertMap(700, 420, 34)}<div style="position:absolute;left:28px;top:22px;right:28px;color:#F6EEEE">${alertHead()}</div>`
+      + `<div style="position:absolute;right:28px;bottom:26px;text-align:right;color:#fff"><b data-r="cd" style="display:block;font:700 112px/1 var(--fn)">17</b><span data-r="cdl" style="font-size:16px">秒后 S 波到达</span></div></div>`
+    : `<div style="position:relative;height:420px">${mapSVG({ w: 700, h: 420, c: [104, 33], ppd: 9.5, quakes: Q, user: 1 })}<span class="mchip" style="top:16px;bottom:auto">${ic('history')}近 ${DAYS} 天 · ${Q.length} 次</span></div>`;
+  const bottom = f.mode === 'alert'
+    ? `<div class="al" style="padding:28px 36px 24px;background:#150A0C;color:#F6EEEE;height:394px">${alertFacts()}<div class="al-acts" style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px"><button class="a-safe" style="height:72px;border-radius:36px">我已安全</button><button class="a-row-b">${ic('volume_off')}静音</button><button class="a-row-b">${ic('close')}关闭</button></div></div>`
+    : `<div style="height:394px;display:flex;flex-direction:column"><div class="body">${hero().replace('class="hero', 'class="hero tt')}<div class="sec-h" style="padding-top:0"><h2>最近地震</h2><button class="tbtn" data-a="tab:quakes">全部</button></div><ul class="ql">${Q.slice(0, 3).map(q => qRow(q, f)).join('')}</ul></div>${navbar('overview')}</div>`;
+  return `<div class="tsb"${f.mode === 'alert' ? ' style="background:#150A0C;color:#F6EEEE"' : ''}><span>10:12</span><span class="fill"></span>${ic('wifi', 'f')}${ic('battery_full', 'f')}</div>`
+    + `<div class="split col" style="${f.mode === 'alert' ? 'background:#150A0C' : ''}">${top}${bottom}</div><span class="hinge-h" style="top:446px"></span>`;
+};
+
+/* ================= dual screen: two panels, nothing under the hinge ================= */
+KINDS.dual = f => {
+  const sb = dark => `<div class="tsb"${dark ? ' style="background:#150A0C;color:#F6EEEE"' : ''}><span>10:12</span><span class="fill"></span>${ic('wifi', 'f')}${ic('battery_full', 'f')}</div>`;
+  if (f.mode === 'alert') {
+    return [`${sb(1)}<div style="flex:1;position:relative;background:#150A0C">${alertMap(540, 694, 42)}<div style="position:absolute;left:24px;top:16px;right:24px;color:#F6EEEE">${alertHead()}</div></div>`,
+      `${sb(1)}<div class="al" style="background:#150A0C;color:#F6EEEE;padding:24px 28px 22px">${alertRing(250)}${alertFacts()}${alertActs()}</div>`];
+  }
+  if (f.mode === 'quakes') return [`${sb()}<div class="body">${VIEWS.quakes(f).html}</div>${navbar('quakes')}`, `${sb()}<div class="body">${VIEWS.detail({ ...f, wide: 1, dw: 540 }).html}</div>`];
+  const ov = VIEWS.overview(f).html.replace(/<div class="sec-h"><h2>最近地震<\/h2>[\s\S]*?<\/ul>/, '');
+  return [`${sb()}<div class="body">${ov}</div>${navbar('overview')}`,
+    `${sb()}<div class="body"><div class="sec-h" style="padding-top:20px"><h2>最近地震</h2><button class="tbtn" data-a="tab:quakes">全部</button></div><ul class="ql">${Q.slice(0, 6).map(q => qRow(q, f)).join('')}</ul>${svcCard()}<div style="height:24px"></div></div>`];
+};
+
+/* ================= kiosk: wall-mounted tablet, screen always on ================= */
+KINDS.kiosk = f => {
+  const s = statusInfo();
+  return `<div class="kiosk">${mapSVG({ w: 1280, h: 800, c: [106, 33.6], ppd: 17, quakes: Q, user: 1, style: 'dark', sel: Q[1].id })}<div class="k-scrim"></div>`
+    + `<div class="k-top"><div class="k-clock"><b>10:12</b><span>11月8日 星期日 · ${USER.name}</span></div>`
+    + `<div class="k-st st-${s.cls}"><div><b>${s.title}</b><small>${s.run ? '3 路数据源 · 心跳 15 秒前' : s.sub}</small></div><span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span></div></div>`
+    + `<button class="k-hint" data-a="kexit">${ic('fullscreen_exit')}看板模式 · 长按返回 3 秒退出</button>`
+    + `<div class="k-tick">${Q.slice(0, 5).map((q, i) => `${i ? '<span class="k-sep"></span>' : ''}<div class="k-item"><b>${q.M.toFixed(1)}</b><span>${q.loc}<small>${ago(q.ms)} · ${nf(q.dist)} km</small></span></div>`).join('')}</div></div>` + (f.sheet ? SHEETS[f.sheet](f) : '');
+};
+
+/* ================= TV alerts ================= */
+KINDS.tvalert = () => `<div class="tvh"><div class="tvprog"></div><div class="tvcorner">${alertMap(260, 170, 30)}</div>`
+  + `<div class="tvcap"><div class="cd"><b data-r="cd">17</b><small data-r="sec">秒后到达</small></div>`
+  + `<div><h3><span class="drill" style="margin-right:10px;vertical-align:3px">演练</span>地震预警 · ${DR.place} M6.1</h3><p>本地烈度 4 度 · 距震中 ${Math.round(DR.dist)} km · 请远离窗户和悬挂物，保护头部</p></div>`
+  + `<div class="keys">OK 关闭<br>返回键保留字幕</div></div></div>`;
+
+KINDS.tvstrong = () => `<div class="al" data-r="al" style="background:#150A0C;color:#F6EEEE;padding:34px 48px 30px;display:grid;grid-template-columns:1fr 1fr;gap:40px;height:100%">`
+  + `<div style="display:flex;flex-direction:column">${alertHead()}${alertFacts()}<div class="al-map" style="height:170px;margin-top:20px">${alertMap(412, 170, 40)}</div></div>`
+  + `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center">${alertRing(300)}<p style="margin:18px 0 0;font-size:15px;color:#CDB7B9">按 OK 或返回键关闭</p></div></div>`;
+
+/* wide alert: landscape tablet, same split as TV but touch sized */
+KINDS.wide = () => `<div class="tsb" style="background:#150A0C;color:#F6EEEE"><span>10:12</span><span class="fill"></span>${ic('wifi', 'f')}${ic('battery_full', 'f')}</div>` + KINDS.tvstrong().replace('按 OK 或返回键关闭', '').replace('padding:34px 48px 30px', 'padding:20px 40px 24px;height:auto;flex:1;zoom:1.3').replace(alertRing(300), alertRing(280) + alertActs().replace('class="al-acts"', 'class="al-acts" style="width:100%;margin-top:22px"'));
+/* ================= system surfaces: one wording per phase, used everywhere ================= */
+const NTF = { // persistent notification: title / text / action
+  on: ['后台监测中', '已连接 四川、中国地震台网、台湾气象署 · 2 天 3 小时', ['暂停 1 小时', '诊断']],
+  con: ['正在连接', '正在连接 四川、中国地震台网、台湾气象署', ['暂停 1 小时', '诊断']],
+  rec: ['重连中', '四川地震局断开，第 2 次重连；其余 2 路仍在工作', ['暂停 1 小时', '诊断']],
+  deg: ['备用通道', '实时通道不可用，改用 HTTP 每 10 秒查询', ['暂停 1 小时', '诊断']],
+  lim: ['受限', '缺少全屏通知权限，锁屏时可能弹不出预警', ['去授权', '诊断']],
+  paused: ['已暂停至 11:12', '到点自动恢复监测', ['恢复', '诊断']],
+  off: ['后台监测已关闭', '不会收到任何地震预警', ['开启']],
+};
+const ntfCard = (o) => `<div class="ntf${o.cls ? ' ' + o.cls : ''}"><div class="ntf-h">${ic(o.icon || 'sensors', 'f')}<span class="app">地震速报</span>${o.when ? `<span>· ${o.when}</span>` : ''}${o.chip ? `<span class="nchip">${o.chip}</span>` : ''}</div>`
+  + `<b>${o.t}</b><p>${o.p}</p>${o.bar != null ? `<div class="bar"><i style="width:${o.bar}%"></i>${o.pp != null ? `<em style="left:${o.pp}%"></em>` : ''}</div>` : ''}`
+  + (o.a ? `<div class="ntf-a">${o.a.map(x => `<span>${x}</span>`).join('')}</div>` : '') + `</div>`;
+const ntfOf = m => { const n = NTF[m], s = statusInfo(m); return { t: s.title, p: m === 'paused' ? s.sub : n[1], a: n[2], icon: s.icon, cls: 'ph-' + s.cls }; };
+const persistNtf = () => ntfCard(ntfOf(st.mon));
+
+/* notification shade: QS tile + persistent notification, follows the global phase */
+KINDS.shade = f => {
+  const s = statusInfo();
+  const tileSub = { on: '监测中', con: '连接中', rec: '重连中', deg: '备用通道', lim: '受限', pau: '暂停至 11:12', off: '已关闭' }[s.cls];
+  return `<div class="wall"></div><div class="shade">${sbar()}<div class="qs-time"><b>10:12</b><span>11月8日 星期日</span></div>`
+    + `<div class="qs"><button class="qtile${s.run || s.cls === 'pau' ? ' on' : ''}" data-a="qstile">${ic(s.icon, 'f')}<span><b>地震监测</b><small>${tileSub}</small></span></button>`
+    + `<span class="qtile na">${ic('wifi', 'f')}<span><b>WLAN</b><small>Home-5G</small></span></span><span class="qtile na">${ic('bluetooth', 'f')}<span><b>蓝牙</b><small>手表已连接</small></span></span><span class="qtile na">${ic('do_not_disturb_on', 'f')}<span><b>勿扰</b><small>关闭</small></span></span></div>`
+    + `<div class="ntfs">${persistNtf()}${f.mode === 'update' ? UPD_NTF.map(ntfCard).join('') : ''}</div></div>`;
+};
+
+/* lock screen: before-unlock heads-up / alert with live countdown */
+KINDS.lock = f => `<div class="wall"></div><div class="lock">${sbar()}${ic('lock', 'f')}<div class="clock">10:12</div><div class="date">11月8日 星期日</div>`
+  + `<div class="stack">${f.mode === 'boot'
+    ? ntfCard({ t: '地震监测未启动', p: '开机自动启动已关闭，重启后需要手动开启。', a: ['立即启动', '设置'], icon: 'warning', when: '刚刚' })
+    : ntfCard({ cls: 'alert', icon: 'crisis_alert', chip: `<span data-r="cd2">17 秒</span>`, t: '<span class="drill">演练</span> S 波 <span data-r="cd">17</span> 秒后到达', p: `本地烈度 4 · 四川雅安市芦山县 M6.1 · 距你 ${Math.round(DR.dist)} km`, bar: 40, pp: 20, a: ['我已安全', '静音'], when: '第 3 报' })
+    + `<p class="lk-hint">尚未解锁：只显示通知，不弹全屏。解锁后点按进入全屏预警。</p>`}</div></div>`;
+
+/* status bar with the Live Update chip, as seen while using another app */
+KINDS.headsup = () => `<div class="under" inert>${sbar(`<span class="live">${ic('crisis_alert', 'f')}<span data-r="cd2">17 秒</span></span>`)}<div class="body">${VIEWS.quakes({ filter: 'all', sel: 0 }).html}</div></div>`
+  + `<div class="hu">${ntfCard({ cls: 'alert', icon: 'crisis_alert', t: '<span class="drill">演练</span> S 波 <span data-r="cd">17</span> 秒后到达', p: `本地烈度 4 · 四川雅安市芦山县 M6.1 · 距你 ${Math.round(DR.dist)} km`, bar: 40, pp: 20, a: ['我已安全'], when: '演练 · 第 3 报' })}</div>`;
+
+/* every other notice the app posts, as static cards */
+const UPD_NTF = [
+  { t: '发现新版本 1.0.17', p: '稳定版 · 点按查看更新内容并更新', icon: 'system_update' },
+  { t: '正在下载更新 1.0.17', p: '62% · 6.1 / 9.8 MB', bar: 62, a: ['暂停'], icon: 'downloading' },
+  { t: '更新 1.0.17 已就绪', p: '已下载并通过校验，点按安装。', a: ['安装'], icon: 'verified' },
+  { t: '继续安装 1.0.17', p: '点按确认安装。', icon: 'install_mobile' },
+  { t: '更新下载失败', p: 'SHA-256 与 Release 不一致，安装包已删除。', a: ['重试'], icon: 'error' },
+];
+const OTHER_NTF = [
+  ['预警结束', { t: '四川雅安市芦山县 M6.1 预警结束', p: '第 3 报（终报）· 本地烈度 4 · 距你 110 km', icon: 'crisis_alert', when: '17:01' }],
+  ['开机未启动', { t: '地震监测未启动', p: '开机自动启动已关闭，重启后需要手动开启。', a: ['立即启动', '设置'], icon: 'warning' }],
+  ['系统拦截', { t: '监测已停止', p: '系统没有允许监测在后台恢复，点按即可恢复。', a: ['恢复'], icon: 'warning' }],
+  ['暂停到期', { t: '地震监测已恢复', p: '暂停已到期，后台监测重新开始。', icon: 'play_arrow' }],
+  ['自检', { t: '自检：通知通道测试', p: '自检时出现一瞬间，随即撤回。', icon: 'science' }],
+];
+
+/* home screen with every widget size */
+const wShape = s => `<span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span>`;
+const wQ = q => `<span class="wq"><b style="background:${csis(q.i)};color:${onCsis(q.i)}">M${q.M.toFixed(1)}</b><span><span class="qn">${q.loc}</span><span class="qs">${ago(q.ms)} · 距你 ${nf(q.dist)} km</span></span></span>`;
+const wAct = s => `<span class="wact" data-a="${s.run ? 'wpause' : 'resume'}">${ic(s.run ? 'pause' : s.cls === 'pau' ? 'play_arrow' : 'power_settings_new', 'f')}${s.run ? '暂停 1 小时' : s.cls === 'pau' ? '恢复' : '开启'}</span>`;
+const WIDGETS = {
+  compact: s => `<div class="wg c1 st-${s.cls}">${wShape(s)}<b>${s.short}</b></div>`,
+  small: s => `<div class="wg c2 st-${s.cls}"><div class="wg-row">${wShape(s)}<b>${s.short}</b></div></div>`,
+  wide: s => `<div class="wg c4 st-${s.cls}"><div class="wg-row">${wShape(s)}<b>${s.short}</b><small class="one">M${Q[0].M.toFixed(1)} ${Q[0].loc} · ${ago(Q[0].ms)}</small></div></div>`,
+  medium: s => `<div class="wg st-${s.cls}"><div class="wg-row">${wShape(s)}<span><b>${s.title}</b><small>${s.sub}</small></span></div>${wQ(Q[0])}</div>`,
+  large: (s, n = 2) => `<div class="wg st-${s.cls}"><div class="wg-row">${wShape(s)}<span><b>${s.title}</b><small>${s.sub}</small></span></div><div class="wg-mid"><small>最近地震</small>${wAct(s)}</div>${Q.slice(0, n).map(wQ).join('')}</div>`,
+};
+KINDS.home = f => {
+  const s = statusInfo();
+  return `<div class="wall"></div><div class="home">${sbar()}`
+    + (f.mode === 'b' ? WIDGETS.large(s, 3) + `<p class="wg-lbl">4 × 3</p><div class="wg-grid">${WIDGETS.compact(s)}${WIDGETS.small(s)}</div><p class="wg-lbl">1 × 1 · 2 × 1</p>`
+      : WIDGETS.medium(s) + `<p class="wg-lbl">3 × 2（默认）</p>` + WIDGETS.wide(s) + `<p class="wg-lbl">4 × 1</p>` + WIDGETS.large(s) + `<p class="wg-lbl">4 × 2</p>`)
+    + `<div class="icons"><i></i><i></i><i></i><i></i></div></div>`;
+};
+
+/* alert after the S wave + 60 s: the summary replaces the countdown */
+KINDS.alertsum = () => sbar() + `<div class="al">${'<div class="al-top"><span class="drill">演练</span><b>预警摘要</b><span class="fill"></span><span class="al-rep">第 3 报 · 终报</span></div>'}`
+  + `<h1 class="al-place" style="font-size:28px;margin-top:18px">地震波 17:00:39 到达</h1><p class="al-meta">预警提前 25 秒</p>`
+  + `<div class="sumcard"><div class="row"><span class="ibadge" style="background:${csis(4)};color:${onCsis(4)}">4</span><span><b>本地烈度 · 估计 4.1</b><small>室内多数人有感</small></span></div>`
+  + `<dl>${[['震中', DR.place], ['震级', 'M6.1'], ['深度', '17 km'], ['发震时刻', '17:00:08'], ['距震中', Math.round(DR.dist) + ' km'], ['报文', '四川地震局 · 第 3 报 · 终报']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`
+  + `<p class="al-hint">确认安全后点「我已安全」结束预警。如有余震，继续远离危险建筑。</p>`
+  + `<div class="al-acts"><button class="a-safe">${ic('check')} 我已安全</button><div class="a-row" style="grid-template-columns:1fr"><button>查看详情</button></div></div></div>` + gest();
+/* ================= TV shell: tabs, quakes, settings, diagnostics, dialogs ================= */
+const TVUPD = () => ['down', 'verify'].includes(st.upd) ? `<div class="tvupd"><b>${ic(st.upd === 'down' ? 'downloading' : 'verified', 'f')}正在更新到 1.0.17</b>`
+  + (st.upd === 'down' ? `<div class="bar"><i style="width:62%"></i></div><small>62% · 6.1 / 9.8 MB · 1.2 MB/s</small>` : `<small>核对安装包签名与完整性…</small>`) + `</div>` : '';
+const TVTABS = [['overview', '概览'], ['quakes', '地震'], ['settings', '设置']];
+const tvTop = f => `<header class="tv-top"><nav class="tv-tabs">${TVTABS.map(([k, t]) => `<button class="${(f.tab || 'overview') === k ? 'on' : ''}" data-a="tvtab:${k}">${t}</button>`).join('')}</nav>`
+  + `<div class="tv-right"><button class="tv-loc" data-a="tvtab:loc">${ic('location_on', 'f')}${USER.name}</button><div class="tv-clock"><b>10:12</b><span>11月8日 星期日</span></div></div></header>`;
+const baseTv = KINDS.tv;
+KINDS.tv = f => {
+  const t = f.tab || 'overview';
+  if (t === 'loc') return KINDS.tvloc(f);
+  if (t === 'overview') return baseTv(f).replace(/<header class="tv-top">[\s\S]*?<\/header>/, tvTop(f)) + (f.tvpre ? TVPRE() : '');
+  let main;
+  if (t === 'quakes') {
+    const q = Q[f.sel] || Q[0];
+    main = `<div class="tvq"><ul class="tvq-l">${Q.slice(0, 7).map(x => `<li><button class="${x.id === q.id ? 'on' : ''}" data-a="tvq:${x.id}" data-h="tvq:${x.id}"><b>${x.M.toFixed(1)}</b><span>${x.loc}<small>${ago(x.ms)} · 距你 ${nf(x.dist)} km</small></span></button></li>`).join('')}</ul>`
+      + `<div class="tvq-d"><div class="tvq-map">${mapSVG({ w: 520, h: 250, c: [q.lon, q.lat], ppd: 26, style: 'dark', quakes: [q], user: 1 })}</div>`
+      + `<div class="tvq-f"><div class="bigm"><span>M</span><b>${q.M.toFixed(1)}</b></div><div><h2>${q.loc}</h2><p>${md(q.ms)} ${hm(q.ms)} · 深 ${q.d} km · 距你 ${nf(q.dist)} km · 你处${q.local < 0.5 ? '无感' : '约 ' + Math.round(q.local) + ' 度'}</p></div></div></div></div>`;
+  } else {
+    const page = f.spage || 'monitor';
+    const rows = [['monitor', '后台监测', statusInfo().short], ['sources', '数据源', `${srcOn().length} 路`], ['thresholds', '预警条件', remindLbl()], ['sound', '声音与操作', st.alarm === 'preset' ? '预置警报音' : '系统铃声'],
+      ['layout', '界面布局', '自动 · 电视'], ['diag', '诊断', statusInfo().run ? '服务正常' : '未运行'], ['update', '关于与更新', UPD_NEW() ? '有新版本' : '1.0.16']];
+    main = `<div class="tvs"><ul class="tvs-l">${rows.map(([k, a, b]) => `<li><button class="${page === k ? 'on' : ''}" data-a="tvs:${k}" data-h="tvs:${k}"><b>${a}</b><small>${b}</small></button></li>`).join('')}</ul>`
+      + `<div class="tvs-d dk">${VIEWS[page]({ ...f, kind: 'tv', wide: 1 }).html}</div></div>`;
+  }
+  return `<div class="tvh tvbg">${tvTop(f)}${main}<p class="tv-hint">方向键 选择　OK 确认　返回 上一级　菜单键 切换布局</p>${TVUPD()}</div>`;
+};
+const TVPRE = () => `<div class="tv-dim"></div><div class="tvdlg"><h2>开启后台监测</h2><p>下面几项决定预警能不能及时送到。电视通常只需要通知和悬浮窗。</p>`
+  + `<ul>${[['通知', 1], ['悬浮窗', 1], ['忽略电池优化', 0], ['开机自动启动', 1]].map(([t, ok], i) => `<li class="${i === 2 ? 'fo' : ''}"><span>${t}</span>${ok ? ic('check_circle', 'f okic') : '<span class="fixs">去设置</span>'}</li>`).join('')}</ul>`
+  + `<div class="tvdlg-a"><button data-a="tvpre">取消</button><button class="p" data-a="tvstart">开启监测</button></div></div>`;
+
+/* manual coordinates on the TV location picker */
+const baseTvloc = KINDS.tvloc;
+KINDS.tvloc = f => baseTvloc(f).replace('<button>稍后</button>', '<button data-a="tvtab:overview">稍后</button>').replace(`<button>${ic('keyboard')}手动输入坐标</button>`, `<button data-a="tvcoord">${ic('keyboard')}手动输入坐标</button>`)
+  + (f.coord ? `<div class="tv-dim"></div><div class="tvdlg"><h2>手动输入坐标</h2><div class="tvfld"><label><span>纬度</span><b>30.5728</b></label><label><span>经度</span><b>104.0668</b></label><label><span>地名（可选）</span><b class="ph">留空时显示坐标</b></label></div>`
+    + `<p>十进制度数；南纬、西经填负数。</p><div class="tvdlg-a"><button data-a="tvcoord">取消</button><button class="p" data-a="tvcoord">完成</button></div></div>` : '');
+/* ================= Wear OS ================= */
+st.wph = null; st.standalone = false; st.wsrc = 'cenc_eew';
+const WPH = { // watch-only phases on top of the phone's
+  disc: { cls: 'lim', title: '手机未连接', short: '未连接', sub: '预警由手机转发', shape: 'circle', icon: 'phonelink_off' },
+  stand: { cls: 'on', title: '独立监测', short: '独立', sub: '手表直连中国地震台网', shape: 'penta', icon: 'watch' },
+  wait: { cls: 'con', title: '等待同步', short: '同步中', sub: '正在等待手机同步', shape: 'clover', icon: 'sync' },
+};
+const WSUB = { on: '3 路数据源 · 手机已连接', con: '手机正在连接数据源', rec: '数据源断开，正在重连', deg: '实时通道断开，HTTP 查询中', lim: '手机缺少必要权限', pau: '点「恢复」立即恢复监测', off: '手机端监测已关闭' };
+const wInfo = () => st.wph ? WPH[st.wph] : { ...statusInfo(), sub: WSUB[statusInfo().cls] };
+const wEdge = (t, i, a, cls = '') => `<button class="w-edge ${cls}"${a ? ` data-a="${a}"` : ''}>${ic(i, 'f')}${t}</button>`;
+const short = q => { const r = q.loc.replace(DOM, ''), m = r.match(/(?:市|州|地区)(.+?)(?:县|市|区)?$/); return (m && m[1] !== '直辖' ? m[1] : r.replace(/直辖区$/, '')).slice(0, 6); };
+
+KINDS.wstatus = f => {
+  const s = wInfo();
+  const edge = st.wph ? wEdge('重试', 'sync', 'wph:') : s.cls === 'pau' ? wEdge('恢复', 'play_arrow', 'resume') : s.cls === 'off' ? wEdge('开启', 'play_arrow', 'resume') : wEdge('暂停 1 小时', 'pause', 'wpause');
+  return `<div class="w"><div class="w-scroll"><span class="w-time">10:12</span>`
+    + (f.mode === 'alerting' ? `<button class="w-alertbtn" data-a="sclose">${ic('crisis_alert', 'f')}<span><b>正在预警 · M6.1</b><small>芦山</small></span></button>` : '')
+    + `<span class="shape st-${s.cls}">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span><h4>${s.title}</h4><p>${s.sub}</p>`
+    + `<span class="w-chip"><b>${Q[0].M.toFixed(1)}</b><span>${short(Q[0])} · ${ago(Q[0].ms)}</span></span>`
+    + (st.wph || s.cls === 'off' ? '' : `<h5>数据源</h5><div class="w-list">${srcOn().map(x => `<div class="w-row"><span><i class="dot ${s.cls === 'rec' && x[0] === 'sc_eew' ? 'w' : s.cls === 'con' ? 'w' : 'ok'}"></i>${x[2]}</span><small>${s.cls === 'deg' ? '查询中' : s.cls === 'rec' && x[0] === 'sc_eew' ? '重连中' : s.cls === 'con' ? '连接中' : '已连接'}</small></div>`).join('')}</div>`)
+    + `<h5>最近地震</h5><div class="w-list">${Q.slice(0, 3).map(q => `<div class="w-row q"><b style="background:${csis(q.i)};color:${onCsis(q.i)}">${q.M.toFixed(1)}</b><span>${short(q)}<small>${ago(q.ms)} · ${nf(q.dist)} km</small></span></div>`).join('')}`
+    + `<div class="w-row btn">${ic('map', 'f')}地图</div><div class="w-row btn">${ic('settings', 'f')}设置</div></div></div>${edge}</div>`;
+};
+
+KINDS.walert = () => `<div class="w wal" data-r="al"><svg class="w-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" stroke="rgba(255,255,255,.16)"/><circle class="rp" data-r="ring" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>`
+  + `<span class="w-lbl" data-r="wl">S 波抵达</span><span class="w-cd"><b data-r="cd">17</b><small data-r="sec">秒</small></span>`
+  + `<span class="w-int"><i style="background:${csis(4)};color:${onCsis(4)}">4</i>烈度 4 · ${Math.round(DR.dist)} km</span><span class="w-epi">芦山 M6.1 <em>演练</em>${ic('map')}</span>`
+  + wEdge('我已安全', 'check', '', 'red') + `</div>`;
+
+KINDS.wmap = f => `<div class="w">${mapSVG({ w: 228, h: 228, c: f.mode === 'alert' ? [103.5, 30.5] : [103.2, 31], ppd: f.mode === 'alert' ? 70 : 26, style: 'dark', quakes: f.mode === 'alert' ? null : Q, sel: f.mode === 'alert' ? null : DEF_MSEL, waves: f.mode === 'alert' ? 1 : 0, user: 1 })}`
+  + `<span class="w-chip bot">${f.mode === 'alert' ? `芦山 M6.1 · <span data-r="cd">17</span>s` : `${short(Q[DEF_MSEL])} M${Q[DEF_MSEL].M.toFixed(1)}`}</span></div>`;
+
+KINDS.wset = () => `<div class="w"><div class="w-scroll"><span class="w-time">10:12</span><h5 style="margin-top:14px">设置</h5><div class="w-list">`
+  + `<button class="w-row tall" data-a="flag:standalone"><span><b>独立监测</b><small>手机不在身边时，手表自己连数据源</small></span>${sw(st.standalone, '', 'sm')}</button>`
+  + (st.standalone ? `</div><h5>数据源</h5><div class="w-list">${SRC.map(x => `<button class="w-row" data-a="wsrc:${x[0]}"><span>${x[2]}</span><span class="rd${st.wsrc === x[0] ? ' on' : ''}"></span></button>`).join('')}` : '')
+  + `</div><h5>权限</h5><div class="w-list"><div class="w-row tall"><span><b>允许全屏预警</b><small>在表盘之上显示倒计时</small></span><span class="fixs">允许</span></div></div>`
+  + `<h5>关于</h5><p>版本 1.0.16（116）</p><div class="w-list"><div class="w-row btn">${ic('system_update', 'f')}在手机上查看更新</div></div></div></div>`;
+
+KINDS.wtile = () => {
+  const s = wInfo();
+  return `<div class="w"><div class="w-tile"><span class="w-time">地震速报</span><div class="tcard st-${s.cls}"><span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span><b>${s.short}</b><small>${short(Q[0])} M${Q[0].M.toFixed(1)} · ${ago(Q[0].ms)}</small></div></div>${wEdge('打开', 'open_in_new', '')}</div>`;
+};
+KINDS.wtilealert = () => `<div class="w"><div class="w-tile"><span class="w-time">地震速报</span><div class="tcard al"><b>【演练】地震预警 M6.1</b><small>四川雅安市芦山县</small></div></div>${wEdge('查看', 'crisis_alert', '', 'red')}</div>`;
+
+KINDS.wface = () => {
+  const s = wInfo(), m = Q[0].M;
+  return `<div class="w wf"><span class="hm">10:12</span><span class="dt">11月8日 周日</span>`
+    + `<span class="cmpl" style="left:26px;top:140px">${ic(s.icon, 'f')}<b>M${m.toFixed(1)}</b>${s.short}</span>`
+    + `<span class="cmpl ring" style="left:86px;top:146px;--v:${(m / 9 * 100).toFixed(0)}"><b>M${m.toFixed(1)}</b>${s.short}</span>`
+    + `<span class="cmpl" style="right:26px;top:140px">${ic(s.icon, 'f')}</span></div>`;
+};
+
+KINDS.wntf = f => `<div class="w"><div class="w-scroll wnt"><span class="w-time">10:12</span>`
+  + (f.mode === 'fg' ? `<div class="wn"><small>${ic('sensors', 'f')}独立监测</small><b>正在监测中国地震台网</b><p>手机不在身边，手表直接连数据源</p></div>`
+    : `<div class="wn al"><small>${ic('crisis_alert', 'f')}地震速报 · 现在</small><b>【演练】四川雅安市芦山县 M6.1</b><p><span data-r="cd">17</span> 秒后 S 波抵达 · 烈度 4 · ${Math.round(DR.dist)} km</p><span class="wn-a">${ic('check')}我已安全</span></div>`)
+  + `</div></div>`;
+
+KINDS.wdlg = f => f.mode === 'fail'
+  ? `<div class="w wdl"><span class="w-ic err">${ic('phonelink_off', 'f')}</span><b>手机未连接</b><p>靠近手机或打开蓝牙后再试</p></div>`
+  : `<div class="w wdl"><svg class="curve" viewBox="0 0 228 228" aria-hidden="true"><path id="cv" d="M34 114a80 80 0 0 0 160 0" fill="none"/><text><textPath href="#cv" startOffset="50%" text-anchor="middle">已暂停 1 小时</textPath></text></svg><span class="w-ic ok">${ic('check', 'f')}</span></div>`;
+/* ================= actions added for the full inventory ================= */
+const REQ = ['ntf', 'ovl', 'fsi'];
+const later = (f, ms, fn) => setTimeout(() => { fn(); drawAll(); }, ms);
+Object.assign(ACT, {
+  sheet(f, v) { f.sheet = v; f.sheetNew = true; if (v === 'pause2') f.pauseOpt = st.pauseOpt === 'morning' ? 'morning' : '1h'; draw(f); },
+  grant(f, k) { st.perm[k] = 1; if (st.mon === 'lim' && !REQ.some(r => !st.perm[r])) st.mon = 'on'; drawAll(); syncPhase(); },
+  startmon(f) { f.sheet = null; st.mon = REQ.some(r => !st.perm[r]) ? 'lim' : 'con'; drawAll(); if (st.mon === 'con') later(f, 1600, () => { if (st.mon === 'con') st.mon = 'on'; }); },
+  src(f, id) { if (st.src[id] && srcOn().length === 1) return toast(f, '至少保留一路数据源'); st.src[id] = st.src[id] ? 0 : 1; drawAll(); },
+  alarm(f, v) { st.alarm = v; drawAll(); },
+  try(f, v) { f.trying = f.trying === v ? null : v; draw(f); clearTimeout(f.tryT); if (f.trying) f.tryT = setTimeout(() => { f.trying = null; draw(f); }, 2500); },
+  ofl(f, v) {
+    if (v === 'cancel') { st.ofl = 'never'; clearInterval(st.oflT); return drawAll(); }
+    st.ofl = 'run'; st.oflN = 0; clearInterval(st.oflT);
+    st.oflT = setInterval(() => { st.oflN = Math.min(1284, st.oflN + 97); if (st.oflN >= 1284) { st.ofl = 'cached'; clearInterval(st.oflT); } Object.values(frames).forEach(x => { if (x.kind === 'phone' && topR(x) === 'mapset' || TWO(x) && x.spage === 'mapset') draw(x); }); }, 180);
+    drawAll();
+  },
+  clearmap(f) { st.ofl = 'never'; f.sheet = null; drawAll(); toast(f, '已清除地图缓存'); },
+  locmode(f, v) { st.locMode = v; Object.values(frames).forEach(x => { if (x.locView) x.locView = v; }); drawAll(); },
+  locsrc() { st.locSrc = st.locSrc === 'gps' ? 'ip' : 'gps'; drawAll(); },
+  usegps(f) { f.lat = '30.6420'; f.lon = '104.0430'; f.locName = USER.name; f.latErr = false; f.city2 = null; draw(f); },
+  saveloc(f) { toast(f, '位置已保存'); },
+  city2(f, v) { f.city2 = v; f.locName = v; toast(f, '位置已保存'); },
+  layout(f, v) { st.layout = v; drawAll(); },
+  session(f, v) { st.session = v === 'none' ? null : v; f.sheet = null; drawAll(); },
+  layoutreset() { Object.assign(st, { layout: 'auto', hinge: true, tabletop: true, oneScreen: false, session: null }); drawAll(); },
+  upd(f, v) { f.sheet = null; st.upd = v; drawAll(); if (v === 'checking') later(f, 1400, () => { if (st.upd === 'checking') st.upd = 'avail'; }); if (v === 'install') later(f, 1800, () => { if (st.upd === 'install') st.upd = 'latest'; }); },
+  updstate(f, v) { st.upd = v; drawAll(); $$('[data-a^="updstate:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === 'updstate:' + v)); },
+  channel(f, v) { st.channel = v; drawAll(); },
+  mirror(f, v) { st.mirror = v; f.sheet = null; drawAll(); },
+  settheme(f, v) { st.theme = v; f.sheet = null; ACT.theme(null, v); drawAll(); },
+  drillpick(f, v) { st.drill = v; draw(f); },
+  drillgo(f) { f.sheet = null; draw(f); playDrill(); $('#alert')?.scrollIntoView({ behavior: 'smooth' }); },
+  qsearch(f) { f.search = !f.search; if (!f.search) f.query = ''; f.focusIn = f.search ? 'query' : null; draw(f); },
+  qclear(f) { f.query = ''; f.filter = 'all'; draw(f); },
+  qsort(f, v) { f.sort = v; f.sheet = null; draw(f); },
+  qstate(f, v) { f.qstate = v || null; draw(f); },
+  lv(f, k) { f.lv = { ...(f.lv || { ok: 1, warn: 1, err: 1, info: 1 }) }; f.lv[k] = f.lv[k] ? 0 : 1; draw(f); },
+  tag(f, v) { f.tag = f.tag === v ? null : v; draw(f); },
+  toast(f, v) { toast(f, v); },
+  wpause() { st.mon = 'paused'; st.pauseOpt = '1h'; drawAll(); },
+  wph(f, v) { st.wph = v || null; drawAll(); $$('[data-a^="wph:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === 'wph:' + v)); },
+  wsrc(f, v) { st.wsrc = v; drawAll(); },
+  qstile() { if (st.mon === 'off') st.mon = 'on'; else if (st.mon === 'paused') st.mon = 'on'; else st.mon = 'off'; drawAll(); syncPhase(); },
+  phase(f, v) { st.mon = v; st.perm.fsi = v === 'lim' ? 0 : 1; drawAll(); syncPhase(); },
+  tvtab(f, v) { f.tab = v; f.sheet = null; draw(f); },
+  tvq(f, v) { if (f.sel !== +v) { f.sel = +v; draw(f); } },
+  tvs(f, v) { if (f.spage !== v) { f.spage = v; draw(f); } },
+  tvpre(f) { f.tvpre = false; draw(f); },
+  tvstart(f) { f.tvpre = false; st.mon = 'on'; drawAll(); syncPhase(); },
+  tvcoord(f) { f.coord = !f.coord; draw(f); },
+  kexit(f) { f.sheet = 'exitkiosk'; f.sheetNew = true; draw(f); },
+});
+const baseTvmon = ACT.tvmon;
+ACT.tvmon = f => { if (st.mon === 'off') { f.tvpre = true; draw(f); } else if (!statusInfo().run) baseTvmon(f); else { f.tab = 'settings'; f.spage = 'diag'; draw(f); } };
+const basePconfirm = ACT.pconfirm, baseResume = ACT.resume, baseToggle = ACT.toggle;
+ACT.pconfirm = (f, v) => { basePconfirm(f, v); syncPhase(); };
+ACT.resume = (f, v) => { if (f) f.sheet = null; baseResume(f, v); syncPhase(); };
+ACT.toggle = (f, v) => { baseToggle(f, v); syncPhase(); };
+function syncPhase() { $$('[data-a^="phase:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === 'phase:' + st.mon)); }
+
+/* typing into in-device fields keeps focus across redraws */
+document.addEventListener('input', e => {
+  const t = e.target.closest('[data-in]'), fe = t?.closest('[data-frame]'); if (!fe) return;
+  const f = frames[fe.dataset.frame], k = t.dataset.in;
+  f[k] = t.value; f.focusIn = k;
+  if (k === 'lat') f.latErr = !(Math.abs(parseFloat(t.value)) <= 90);
+  draw(f);
+});
+const baseDraw = draw;
+draw = f => {
+  baseDraw(f);
+  if (f.focusIn) { const el = f.scr.querySelector(`[data-in="${f.focusIn}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+};
+const baseUpd = updAlert;
+updAlert = f => { baseUpd(f); const el = f.scr.querySelector('[data-r="wl"]'); if (el) el.textContent = DR.tS - drill.t <= 0 ? '地震波' : 'S 波抵达'; };
+/* ================= static galleries generated from the same data ================= */
+const fill = (id, html) => { const el = $('#' + id); if (el) el.innerHTML = html; };
+const COLOR_LBL = { on: '绿', con: '主色蓝', rec: '琥珀', deg: '琥珀', lim: '红', pau: '琥珀', off: '灰' };
+const SHAPE_LBL = { cookie: '九角饼干，慢转', clover: '四叶草，变形', penta: '五边', tri: '三角', squircle: '圆角方', circle: '圆' };
+const WHERE = { on: '常驻通知动作：暂停 1 小时 · 诊断', con: '连接超过 10 秒转为重连中', rec: '其余数据源照常预警', deg: '实时通道恢复后自动切回', lim: '常驻通知动作：去授权 · 诊断', paused: '常驻通知动作：恢复 · 诊断', off: '只有快捷设置磁贴和小部件还能一键开启' };
+function galleries() {
+  fill('st-gal', PHASE_ORDER.map(m => {
+    const s = statusInfo(m);
+    return `<div class="stcard st-${s.cls}"><span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span><h4>${s.title}</h4><p>${s.sub}</p>`
+      + `<div class="why">${s.health ? s.health.text : m === 'paused' ? '健康行换成「立即恢复监测」' : '健康行换成一段说明'}<span class="where">${WHERE[m]}</span></div></div>`;
+  }).join(''));
+  fill('words', PHASE_ORDER.map(m => {
+    const s = statusInfo(m);
+    return `<tr><td class="st-${s.cls}"><span class="shape">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span>${s.short}</td><td data-l="形状">${SHAPE_LBL[s.shape]} · ${COLOR_LBL[s.cls]}</td><td data-l="大标题">${s.title}</td><td data-l="短标签">${s.short}</td><td data-l="副标题">${s.sub}</td></tr>`;
+  }).join('') + Object.values(WPH).map(w => `<tr><td class="st-${w.cls}"><span class="shape">${shapeSVG(w.shape)}${ic(w.icon, 'f')}</span>${w.short}</td><td data-l="形状">${SHAPE_LBL[w.shape]} · ${COLOR_LBL[w.cls]}（仅手表）</td><td data-l="大标题">${w.title}</td><td data-l="短标签">${w.short}</td><td data-l="副标题">${w.sub}</td></tr>`).join(''));
+  const QST = [['首次加载', `<span class="spin" style="width:32px;height:32px;margin:0"></span><p>正在加载地震目录…</p>`], ['加载失败', `${ic('sync_problem', 'big')}<p>加载失败，请检查网络连接</p><span class="tbtn">重试</span>`],
+    ['刷新失败', `${ic('history', 'big')}<p>刷新失败，显示的是上次的列表。</p><span class="tbtn">重试</span>`], ['搜索无结果', `${ic('search', 'big')}<p>没有与“雅加达”匹配的地震</p><span class="tbtn">清除筛选</span>`],
+    ['位置未知', `${ic('location_on', 'big')}<p>位置未知，无法筛选 500 km 内的地震</p><span class="tbtn">设置位置</span>`], ['筛选无结果', `${ic('earthquake', 'big')}<p>没有符合筛选条件的地震</p><span class="tbtn">清除筛选</span>`],
+    ['双栏未选择', `${ic('earthquake', 'big')}<p>选择一次地震查看详情</p>`], ['地图离线', `${ic('cloud_off', 'big')}<p>瓦片 8 秒未加载，改用内置轮廓底图，右上角显示「离线」</p>`]];
+  fill('qst-gal', QST.map(([h, b]) => `<div class="stcard"><h4 style="font-size:17px;margin:0">${h}</h4><div class="empty">${b}</div></div>`).join(''));
+  fill('upd-sw', UPD_ORDER.map(k => `<button data-a="updstate:${k}" aria-pressed="${st.upd === k}">${UC[k].lbl}</button>`).join(''));
+  fill('upd-gal', UPD_ORDER.map(k => `<figure>${updCard(k)}<figcaption>${UC[k].lbl}</figcaption></figure>`).join(''));
+  fill('ntf-gal', PHASE_ORDER.map(m => `<figure>${ntfCard(ntfOf(m))}<figcaption>常驻 · ${statusInfo(m).short}</figcaption></figure>`).join('')
+    + OTHER_NTF.map(([l, o]) => `<figure>${ntfCard(o)}<figcaption>${l}</figcaption></figure>`).join(''));
+  fill('wg-gal', PHASE_ORDER.map(m => WIDGETS.medium(statusInfo(m))).join('') + `<div class="wg"><div class="wg-row">${ic('error')}<span><b style="color:var(--ink)">无法显示状态</b><small>点按打开应用</small></span></div></div>`);
+  fill('wph-gal', [...PHASE_ORDER.map(m => ({ ...statusInfo(m), sub: WSUB[statusInfo(m).cls] })), ...Object.values(WPH)].map(s => `<div class="wph"><span class="shape st-${s.cls}">${shapeSVG(s.shape)}${ic(s.icon, 'f')}</span><b>${s.short}</b><small>${s.sub}</small></div>`).join(''));
+}
+galleries();
 
 /* ================= boot ================= */
 const ro = new ResizeObserver(es => { for (const e of es) { const W = parseFloat(getComputedStyle(e.target).getPropertyValue('--W')); e.target.firstElementChild.style.setProperty('--k', e.target.clientWidth / W); } });
