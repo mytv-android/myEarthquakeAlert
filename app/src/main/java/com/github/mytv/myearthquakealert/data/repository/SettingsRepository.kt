@@ -45,6 +45,8 @@ data class UserSettings(
     val spanHinge: Boolean = true,
     val tabletopSplit: Boolean = true,
     val singleScreen: Boolean = false,
+    /** Light haptic feedback for taps on app controls. */
+    val touchFeedbackEnabled: Boolean = true,
     val mapStyle: EewMapStyle = EewMapStyle.AMAP,
     // 位置
     val locationMode: LocationMode = LocationMode.AUTO,
@@ -87,6 +89,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val SPAN_HINGE = booleanPreferencesKey("span_hinge")
         val TABLETOP_SPLIT = booleanPreferencesKey("tabletop_split")
         val SINGLE_SCREEN = booleanPreferencesKey("single_screen")
+        val TOUCH_FEEDBACK_ENABLED = booleanPreferencesKey("touch_feedback_enabled")
         val MAP_STYLE = stringPreferencesKey("map_style")
         val LOCATION_MODE = stringPreferencesKey("location_mode")
         val MANUAL_LAT = doublePreferencesKey("manual_lat")
@@ -121,6 +124,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             spanHinge = prefs[Keys.SPAN_HINGE] ?: true,
             tabletopSplit = prefs[Keys.TABLETOP_SPLIT] ?: true,
             singleScreen = prefs[Keys.SINGLE_SCREEN] ?: false,
+            touchFeedbackEnabled = prefs[Keys.TOUCH_FEEDBACK_ENABLED] ?: true,
             mapStyle = EewMapStyle.fromName(prefs[Keys.MAP_STYLE]),
             locationMode = enumOrDefault(prefs[Keys.LOCATION_MODE], LocationMode.AUTO),
             manualLatitude = prefs[Keys.MANUAL_LAT],
@@ -200,6 +204,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun updateSingleScreen(enabled: Boolean) {
         dataStore.edit { it[Keys.SINGLE_SCREEN] = enabled }
+    }
+
+    suspend fun updateTouchFeedbackEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.TOUCH_FEEDBACK_ENABLED] = enabled }
     }
 
     suspend fun updateMapStyle(style: EewMapStyle) {

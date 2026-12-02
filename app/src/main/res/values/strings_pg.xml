@@ -195,6 +195,8 @@
     <string name="pg_alert_sound_system_desc">Follows the system alarm; a default ringtone that fades in is heard later</string>
     <string name="pg_alert_sound_preview">Preview</string>
     <string name="pg_theme">Theme</string>
+    <string name="pg_touch_feedback">Touch feedback</string>
+    <string name="pg_touch_feedback_desc">A subtle vibration when you tap controls</string>
     <string name="pg_theme_system">System default</string>
     <string name="pg_theme_light">Light</string>
     <string name="pg_theme_dark">Dark</string>

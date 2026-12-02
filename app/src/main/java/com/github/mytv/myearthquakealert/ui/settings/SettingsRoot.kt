@@ -37,6 +37,7 @@ import com.github.mytv.myearthquakealert.ui.settings.components.RowValue
 import com.github.mytv.myearthquakealert.ui.settings.components.SettingsGroup
 import com.github.mytv.myearthquakealert.ui.settings.components.SettingsPageScaffold
 import com.github.mytv.myearthquakealert.ui.settings.components.SettingsRow
+import com.github.mytv.myearthquakealert.ui.settings.components.SwitchSettingsRow
 
 /** Requirements the 开启后台监测 check lists; turning monitoring on asks first when one is missing. */
 internal val StartCheckRequirements = listOf(
@@ -194,6 +195,14 @@ private fun DisplayGroup(env: SettingsEnv, selected: SettingsPage?, onOpen: (Set
                 title = stringResource(R.string.pg_theme),
                 onClick = { onShowDialog(SettingsDialog.THEME) },
                 trailing = { RowValue(themeLabel(settings.themeMode)) },
+            )
+        }
+        row {
+            SwitchSettingsRow(
+                title = stringResource(R.string.pg_touch_feedback),
+                subtitle = stringResource(R.string.pg_touch_feedback_desc),
+                checked = settings.touchFeedbackEnabled,
+                onCheckedChange = { on -> env.actions.edit { updateTouchFeedbackEnabled(on) } },
             )
         }
         row {

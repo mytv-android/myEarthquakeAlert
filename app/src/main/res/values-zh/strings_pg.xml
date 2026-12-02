@@ -195,6 +195,8 @@
     <string name="pg_alert_sound_system_desc">跟随系统闹钟；默认铃声若由弱渐强，会听到得晚一些</string>
     <string name="pg_alert_sound_preview">试听</string>
     <string name="pg_theme">主题</string>
+    <string name="pg_touch_feedback">触感反馈</string>
+    <string name="pg_touch_feedback_desc">点按按钮和开关时轻微振动</string>
     <string name="pg_theme_system">跟随系统</string>
     <string name="pg_theme_light">浅色</string>
     <string name="pg_theme_dark">深色</string>

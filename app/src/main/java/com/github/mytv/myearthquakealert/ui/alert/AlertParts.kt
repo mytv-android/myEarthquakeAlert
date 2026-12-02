@@ -83,6 +83,7 @@ import com.github.mytv.myearthquakealert.data.source.EewSource
 import com.github.mytv.myearthquakealert.domain.SeismicCalculator
 import com.github.mytv.myearthquakealert.service.AlertData
 import com.github.mytv.myearthquakealert.ui.components.IntensityBadge
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.components.rememberAnimationsEnabled
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMap
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMapMode
@@ -667,7 +668,7 @@ internal fun PrimaryAlertButton(
 ) {
     val shape = RoundedCornerShape(50)
     Button(
-        onClick = onClick,
+        onClick = hapticClick(onClick),
         modifier = modifier
             .heightIn(min = height)
             .optionalFocusRequester(focusRequester)
@@ -720,7 +721,7 @@ internal fun SoftAlertButton(
 ) {
     val shape = RoundedCornerShape(50)
     Button(
-        onClick = onClick,
+        onClick = hapticClick(onClick),
         enabled = enabled,
         modifier = modifier
             .heightIn(min = height)

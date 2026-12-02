@@ -64,6 +64,7 @@ import com.github.mytv.myearthquakealert.service.AlertData
 import com.github.mytv.myearthquakealert.ui.adaptive.Posture
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
 import com.github.mytv.myearthquakealert.ui.components.IntensityBadge
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
 import com.github.mytv.myearthquakealert.ui.settings.components.rememberFormats
 import kotlin.math.min
@@ -623,7 +624,7 @@ private fun TvAlert(
                     indication = null,
                     role = Role.Button,
                     onClickLabel = stringResource(R.string.pg_alert_safe),
-                    onClick = actions.onSafe,
+                    onClick = hapticClick(actions.onSafe),
                 ),
             contentAlignment = Alignment.Center,
         ) {

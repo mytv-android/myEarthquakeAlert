@@ -52,6 +52,7 @@ import com.github.mytv.myearthquakealert.ui.components.ageText
 import com.github.mytv.myearthquakealert.ui.components.monitorTexts
 import com.github.mytv.myearthquakealert.ui.components.rememberNow
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.theme.Spacing
 import com.github.mytv.myearthquakealert.ui.theme.status
 
@@ -95,7 +96,7 @@ fun MonitorHero(
             StatusShape(phase, size = shapeSize)
             Switch(
                 checked = on,
-                onCheckedChange = onSwitch,
+                onCheckedChange = hapticClick(onSwitch),
                 modifier = Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).semantics { contentDescription = switchLabel },
                 thumbContent = if (on) {
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
@@ -141,7 +142,7 @@ private fun HealthRow(
             modifier = Modifier.padding(top = 18.dp),
         )
         MonitorPhase.PAUSED -> Surface(
-            onClick = onResume,
+            onClick = hapticClick(onResume),
             shape = shape,
             color = cardSurface(),
             border = BorderStroke(1.dp, colors.outlineVariant),
@@ -179,7 +180,7 @@ private fun HealthRow(
                 modifier = Modifier.weight(1f),
             )
             Button(
-                onClick = onFix,
+                onClick = hapticClick(onFix),
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier.height(36.dp).tvFocusHighlight(RoundedCornerShape(18.dp)),
             ) {
@@ -187,7 +188,7 @@ private fun HealthRow(
             }
         }
         else -> Surface(
-            onClick = onDiagnostics,
+            onClick = hapticClick(onDiagnostics),
             shape = shape,
             color = cardSurface(),
             border = BorderStroke(1.dp, colors.outlineVariant),

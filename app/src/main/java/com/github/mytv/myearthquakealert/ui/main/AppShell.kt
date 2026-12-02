@@ -62,6 +62,7 @@ import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.ShellArrangement
 import com.github.mytv.myearthquakealert.ui.diagnostics.DiagnosticsScreen
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.kiosk.KioskScreen
 import com.github.mytv.myearthquakealert.ui.map.mapZoomButtons
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
@@ -414,7 +415,7 @@ private fun NavigationShell(
             Destination.primary.forEach { d ->
                 NavigationSuiteItem(
                     selected = d == current,
-                    onClick = { onNavigate(d) },
+                    onClick = hapticClick { onNavigate(d) },
                     icon = { DestinationIcon(d, selected = d == current) },
                     label = { Text(d.label()) },
                     navigationSuiteType = shown,
@@ -423,7 +424,7 @@ private fun NavigationShell(
             if (rail) {
                 NavigationSuiteItem(
                     selected = false,
-                    onClick = nav.chooseLayout,
+                    onClick = hapticClick(nav.chooseLayout),
                     icon = { Icon(Icons.Outlined.Dashboard, contentDescription = null) },
                     label = { Text(stringResource(R.string.ui_switch_layout)) },
                     navigationSuiteType = shown,
@@ -435,12 +436,12 @@ private fun NavigationShell(
                 val drill = stringResource(R.string.ui_drill)
                 if (type == NavigationSuiteType.WideNavigationRailExpanded) {
                     ExtendedFloatingActionButton(
-                        onClick = nav.openDrill,
+                        onClick = hapticClick(nav.openDrill),
                         icon = { Icon(Icons.Outlined.Science, contentDescription = null) },
                         text = { Text(drill) },
                     )
                 } else {
-                    FloatingActionButton(onClick = nav.openDrill) {
+                    FloatingActionButton(onClick = hapticClick(nav.openDrill)) {
                         Icon(Icons.Outlined.Science, contentDescription = drill)
                     }
                 }

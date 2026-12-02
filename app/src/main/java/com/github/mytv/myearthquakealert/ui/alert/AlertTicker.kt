@@ -2,7 +2,6 @@ package com.github.mytv.myearthquakealert.ui.alert
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.service.AlertData
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
 
 /**
@@ -99,7 +99,7 @@ internal fun AlertTicker(
                 .fillMaxWidth()
                 .background(AlertColors.TickerBar)
                 .focusRequester(focus)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.pg_alert_close), onClick = onDismiss)
+                .appClickable(role = Role.Button, onClickLabel = stringResource(R.string.pg_alert_close), onClick = onDismiss)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .heightIn(min = 118.dp)
                 .height(IntrinsicSize.Min),

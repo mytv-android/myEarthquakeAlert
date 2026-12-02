@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -65,6 +64,8 @@ import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.ui.components.SheetHeader
 import com.github.mytv.myearthquakealert.ui.components.SheetOption
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.haptics.appSelectable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.main.SheetOptions
 import com.github.mytv.myearthquakealert.ui.main.ShellSheet
 import com.github.mytv.myearthquakealert.ui.theme.Spacing
@@ -92,10 +93,10 @@ internal fun QuakesTopBar(onSort: () -> Unit, onSearch: () -> Unit, modifier: Mo
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onSort, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+        IconButton(onClick = hapticClick(onSort), modifier = Modifier.tvFocusHighlight(CircleShape)) {
             Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(R.string.ui_sort), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = onSearch, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+        IconButton(onClick = hapticClick(onSearch), modifier = Modifier.tvFocusHighlight(CircleShape)) {
             Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.ui_search), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -148,12 +149,12 @@ internal fun QuakeSearchBar(query: String, onQueryChange: (String) -> Unit, onCa
                 },
             )
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape)) {
+                IconButton(onClick = hapticClick { onQueryChange("") }, modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape)) {
                     Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.ui_clear), tint = colors.onSurfaceVariant)
                 }
             }
         }
-        TextButton(onClick = onCancel, modifier = Modifier.height(40.dp).tvFocusHighlight(RoundedCornerShape(20.dp))) {
+        TextButton(onClick = hapticClick(onCancel), modifier = Modifier.height(40.dp).tvFocusHighlight(RoundedCornerShape(20.dp))) {
             Text(stringResource(R.string.cancel), style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))
         }
     }
@@ -175,10 +176,11 @@ fun PillChip(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
+    val feedbackClick = hapticClick(onClick)
     val select = if (role == Role.Checkbox) {
-        Modifier.toggleable(value = selected, role = role, onValueChange = { onClick() })
+        Modifier.toggleable(value = selected, role = role, onValueChange = { feedbackClick() })
     } else {
-        Modifier.selectable(selected = selected, role = role, onClick = onClick)
+        Modifier.appSelectable(selected = selected, role = role, onClick = feedbackClick)
     }
     Row(
         modifier
@@ -278,7 +280,7 @@ fun QuakeListState(
             modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
         )
         if (action != null && onAction != null) {
-            TextButton(onClick = onAction, modifier = Modifier.heightIn(min = 40.dp).tvFocusHighlight(RoundedCornerShape(20.dp))) {
+            TextButton(onClick = hapticClick(onAction), modifier = Modifier.heightIn(min = 40.dp).tvFocusHighlight(RoundedCornerShape(20.dp))) {
                 Text(action, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))
             }
         }
@@ -306,7 +308,7 @@ internal fun RefreshFailedNote(onRetry: () -> Unit, modifier: Modifier = Modifie
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
         )
-        TextButton(onClick = onRetry, modifier = Modifier.tvFocusHighlight(RoundedCornerShape(20.dp))) {
+        TextButton(onClick = hapticClick(onRetry), modifier = Modifier.tvFocusHighlight(RoundedCornerShape(20.dp))) {
             Text(stringResource(R.string.retry), style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))
         }
     }

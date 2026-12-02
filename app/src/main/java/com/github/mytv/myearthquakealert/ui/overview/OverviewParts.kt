@@ -2,7 +2,6 @@ package com.github.mytv.myearthquakealert.ui.overview
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,6 +86,8 @@ import com.github.mytv.myearthquakealert.ui.components.monitorTexts
 import com.github.mytv.myearthquakealert.ui.components.phaseStyle
 import com.github.mytv.myearthquakealert.ui.components.toMarkers
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.main.LocalShellNavigator
 import com.github.mytv.myearthquakealert.ui.main.LocalUserSettings
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMap
@@ -187,7 +188,7 @@ fun OverviewMenu() {
     val nav = LocalShellNavigator.current
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape)) {
+        IconButton(onClick = hapticClick { open = true }, modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape)) {
             Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.ui_more))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(18.dp)) {
@@ -199,7 +200,7 @@ fun OverviewMenu() {
                 DropdownMenuItem(
                     text = { Text(stringResource(label), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp)) },
                     leadingIcon = { Icon(icon, contentDescription = null) },
-                    onClick = {
+                    onClick = hapticClick {
                         open = false
                         action()
                     },
@@ -300,7 +301,7 @@ fun OverviewMapBand(
             Modifier
                 .matchParentSize()
                 .tvFocusHighlight(RoundedCornerShape(0.dp))
-                .clickable(role = Role.Button, onClickLabel = openLabel) { fullscreen = true }
+                .appClickable(role = Role.Button, onClickLabel = openLabel) { fullscreen = true }
                 .semantics { contentDescription = openLabel },
         )
     }
@@ -410,7 +411,7 @@ fun RecentQuakesSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                TextButton(onClick = onRetry, modifier = Modifier.tvFocusHighlight()) { Text(stringResource(R.string.retry)) }
+                TextButton(onClick = hapticClick(onRetry), modifier = Modifier.tvFocusHighlight()) { Text(stringResource(R.string.retry)) }
             }
             else -> Text(
                 stringResource(R.string.no_earthquakes),
@@ -456,7 +457,7 @@ fun LastReportSection(
                 .fillMaxWidth()
                 .then(
                     if (match != null) {
-                        Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onOpenQuake(match.key) }
+                        Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).appClickable(role = Role.Button) { onOpenQuake(match.key) }
                     } else {
                         Modifier
                     },

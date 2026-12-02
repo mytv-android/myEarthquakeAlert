@@ -2,7 +2,6 @@ package com.github.mytv.myearthquakealert.ui.diagnostics
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +57,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.diagnostics.AvailabilitySlot
 import com.github.mytv.myearthquakealert.diagnostics.SlotStatus
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
 import com.github.mytv.myearthquakealert.ui.theme.status
 
@@ -134,7 +135,7 @@ internal fun DiagTopBar(onBack: (() -> Unit)?, modifier: Modifier = Modifier, ac
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+            IconButton(onClick = hapticClick(onBack), modifier = Modifier.tvFocusHighlight(CircleShape)) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ui_back))
             }
         }
@@ -263,7 +264,7 @@ internal fun DiagRowLink(icon: ImageVector, title: String, value: String?, onCli
                 drawLine(line, Offset(0f, w / 2), Offset(size.width, w / 2), strokeWidth = w)
             }
             .tvFocusHighlight(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .appClickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

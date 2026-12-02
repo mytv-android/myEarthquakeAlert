@@ -33,6 +33,7 @@ import com.github.mytv.myearthquakealert.data.repository.UserSettings
 import com.github.mytv.myearthquakealert.ui.alert.AlertOverlay
 import com.github.mytv.myearthquakealert.ui.alert.AlertPresentation
 import com.github.mytv.myearthquakealert.ui.alert.alertPresentation
+import com.github.mytv.myearthquakealert.ui.haptics.AppTouchFeedbackProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -155,17 +156,19 @@ class AlertOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     override val onBackPressedDispatcher get() = backPressedDispatcher
                 }
             ) {
-                val alertData by ActiveAlertHolder.activeAlert.collectAsState()
-                alertData?.let { data ->
-                    AlertOverlay(
-                        alertData = data,
-                        onDismiss = { postDismiss() },
-                        allowBackDismiss = settings.allowDismissWithBack,
-                        intenseThreshold = settings.intenseThreshold,
-                        mapStyle = settings.mapStyle,
-                        wideLayout = landscape,
-                        presentation = presentation,
-                    )
+                AppTouchFeedbackProvider(settings.touchFeedbackEnabled) {
+                    val alertData by ActiveAlertHolder.activeAlert.collectAsState()
+                    alertData?.let { data ->
+                        AlertOverlay(
+                            alertData = data,
+                            onDismiss = { postDismiss() },
+                            allowBackDismiss = settings.allowDismissWithBack,
+                            intenseThreshold = settings.intenseThreshold,
+                            mapStyle = settings.mapStyle,
+                            wideLayout = landscape,
+                            presentation = presentation,
+                        )
+                    }
                 }
             }
         }

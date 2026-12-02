@@ -5,7 +5,6 @@ package com.github.mytv.myearthquakealert.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.ui.adaptive.LayoutKind
 import com.github.mytv.myearthquakealert.ui.adaptive.LocalResolvedLayout
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
 
 /** Small rounded label tinted with the current content colour (design .pill). */
 @Composable
@@ -130,7 +130,7 @@ fun SectionHeader(
                 modifier = Modifier
                     .tvFocusHighlight(RoundedCornerShape(8.dp))
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClick = onLink)
+                    .appClickable(role = Role.Button, onClick = onLink)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             )
         }

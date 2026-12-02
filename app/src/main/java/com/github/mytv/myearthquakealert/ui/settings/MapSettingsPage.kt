@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -61,6 +60,8 @@ import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.map.offline.OfflineMapStatus
 import com.github.mytv.myearthquakealert.map.offline.OfflineMapStore
 import com.github.mytv.myearthquakealert.map.offline.OfflineMaps
+import com.github.mytv.myearthquakealert.ui.haptics.appSelectable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
 import com.github.mytv.myearthquakealert.ui.settings.components.GroupHeading
 import com.github.mytv.myearthquakealert.ui.settings.components.RowActionIcon
@@ -206,12 +207,12 @@ private fun ClearMapDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.focusHighlight(pill)) {
+            TextButton(onClick = hapticClick(onConfirm), modifier = Modifier.focusHighlight(pill)) {
                 Text(stringResource(R.string.wg_offline_clear_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusHighlight(pill)) {
+            TextButton(onClick = hapticClick(onDismiss), modifier = Modifier.focusHighlight(pill)) {
                 Text(stringResource(R.string.wg_offline_cancel))
             }
         },
@@ -293,7 +294,7 @@ private fun OfflineCard(env: SettingsEnv, status: OfflineMapStatus?, wifiOnly: B
         }
         if (action != null) {
             FilledTonalButton(
-                onClick = action.second,
+                onClick = hapticClick(action.second),
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(44.dp).focusHighlight(RoundedCornerShape(22.dp)),
             ) {
                 Text(action.first, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))
@@ -345,7 +346,7 @@ private fun StyleOption(style: EewMapStyle, selected: Boolean, onSelect: () -> U
         modifier
             .focusHighlight(RoundedCornerShape(18.dp))
             .clip(RoundedCornerShape(18.dp))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
+            .appSelectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

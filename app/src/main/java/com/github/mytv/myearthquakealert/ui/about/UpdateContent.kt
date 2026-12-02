@@ -78,6 +78,7 @@ import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.data.model.UpdateChannel
 import com.github.mytv.myearthquakealert.data.model.UpdateInfo
 import com.github.mytv.myearthquakealert.service.ActiveAlertHolder
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.about.AboutViewModel.UpdateState
 import com.github.mytv.myearthquakealert.ui.adaptive.LayoutKind
 import com.github.mytv.myearthquakealert.ui.adaptive.LocalResolvedLayout
@@ -376,12 +377,12 @@ private fun MeteredDialog(size: String, onWait: () -> Unit, onDownload: () -> Un
             )
         },
         confirmButton = {
-            Button(onClick = onDownload, modifier = Modifier.focusHighlight(PillShape)) {
+            Button(onClick = hapticClick(onDownload), modifier = Modifier.focusHighlight(PillShape)) {
                 Text(stringResource(R.string.pg_update_download_anyway))
             }
         },
         dismissButton = {
-            TextButton(onClick = onWait, modifier = Modifier.focusHighlight(PillShape)) {
+            TextButton(onClick = hapticClick(onWait), modifier = Modifier.focusHighlight(PillShape)) {
                 Text(stringResource(R.string.upd_wait_wifi))
             }
         },
@@ -502,7 +503,7 @@ private fun UpdateCard(
                     actions.forEach { action ->
                         val focus = if (action.primary) Modifier.focusRequester(primaryFocus) else Modifier
                         Button(
-                            onClick = action.onClick,
+                            onClick = hapticClick(action.onClick),
                             enabled = action.enabled,
                             colors = if (action.primary) {
                                 ButtonDefaults.buttonColors()

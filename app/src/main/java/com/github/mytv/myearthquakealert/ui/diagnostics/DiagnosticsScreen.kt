@@ -78,6 +78,7 @@ import com.github.mytv.myearthquakealert.service.EewMonitorService
 import com.github.mytv.myearthquakealert.service.LinkState
 import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.service.MonitorState
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.service.MonitorStatus
 import com.github.mytv.myearthquakealert.service.SourceHealth
 import com.github.mytv.myearthquakealert.service.StartOrigin
@@ -150,7 +151,7 @@ fun DiagnosticsScreen(
         Column(modifier) {
             ServiceCard(phase, monitor, metrics, now, Modifier.fillMaxWidth())
             if (onOpenFull != null) {
-                TextButton(onClick = onOpenFull, modifier = Modifier.align(Alignment.End).tvFocusHighlight(RoundedCornerShape(20.dp))) {
+                TextButton(onClick = hapticClick(onOpenFull), modifier = Modifier.align(Alignment.End).tvFocusHighlight(RoundedCornerShape(20.dp))) {
                     Text(stringResource(R.string.pg_diag_open_full))
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
@@ -216,7 +217,7 @@ private fun DiagnosticsPage(
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         DiagTopBar(onBack = onBack) {
-            IconButton(onClick = onExport, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+            IconButton(onClick = hapticClick(onExport), modifier = Modifier.tvFocusHighlight(CircleShape)) {
                 Icon(Icons.Outlined.IosShare, contentDescription = stringResource(R.string.pg_export))
             }
         }

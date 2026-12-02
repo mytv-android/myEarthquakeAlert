@@ -81,6 +81,7 @@ import com.github.mytv.myearthquakealert.service.DeliveryChecks
 import com.github.mytv.myearthquakealert.service.DeliveryRequirement
 import com.github.mytv.myearthquakealert.ui.components.PageHeader
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.quakes.PillChip
 import com.github.mytv.myearthquakealert.ui.settings.components.Formats
 import com.github.mytv.myearthquakealert.ui.theme.Spacing
@@ -191,7 +192,7 @@ internal fun SelfTestSection(
             )
             if (!running) {
                 FilledTonalButton(
-                    onClick = onRun,
+                    onClick = hapticClick(onRun),
                     modifier = Modifier.padding(top = 14.dp).fillMaxWidth().height(48.dp).tvFocusHighlight(RoundedCornerShape(24.dp)),
                 ) {
                     Text(
@@ -230,7 +231,7 @@ private fun StepRow(result: SelfTestStepResult, onFix: (FixAction) -> Unit) {
         }
         val fix = result.fix
         if (problem && fix != null) {
-            TextButton(onClick = { onFix(fix) }, modifier = Modifier.height(36.dp).tvFocusHighlight(RoundedCornerShape(18.dp))) {
+            TextButton(onClick = hapticClick { onFix(fix) }, modifier = Modifier.height(36.dp).tvFocusHighlight(RoundedCornerShape(18.dp))) {
                 Text(stringResource(R.string.pg_selftest_fix), style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp))
             }
         }
@@ -296,7 +297,7 @@ internal fun EventLogPage(
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         DiagTopBar(onBack = onBack) {
             TextButton(
-                onClick = {
+                onClick = hapticClick {
                     val text = filtered.joinToString("\n") { logLine(it, formats) }
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("log", text))
                     notify(R.string.pg_log_copied)
@@ -306,7 +307,7 @@ internal fun EventLogPage(
             ) {
                 Text(stringResource(R.string.pg_log_copy), style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))
             }
-            IconButton(onClick = onExport, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+            IconButton(onClick = hapticClick(onExport), modifier = Modifier.tvFocusHighlight(CircleShape)) {
                 Icon(Icons.Outlined.IosShare, contentDescription = stringResource(R.string.pg_export))
             }
         }
@@ -365,7 +366,7 @@ internal fun EventLogPage(
             if (filtered.size > limit) {
                 item(key = "more") {
                     TextButton(
-                        onClick = { limit += LOG_PAGE * 3 },
+                        onClick = hapticClick { limit += LOG_PAGE * 3 },
                         modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp).tvFocusHighlight(RoundedCornerShape(24.dp)),
                     ) {
                         Text(stringResource(R.string.pg_log_more, filtered.size - limit), style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))

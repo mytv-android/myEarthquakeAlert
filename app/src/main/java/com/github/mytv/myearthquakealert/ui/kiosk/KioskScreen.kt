@@ -85,6 +85,8 @@ import com.github.mytv.myearthquakealert.ui.map.EarthquakeMapMode
 import com.github.mytv.myearthquakealert.ui.overview.collectOverviewModel
 import com.github.mytv.myearthquakealert.ui.quakes.QuakeUi
 import com.github.mytv.myearthquakealert.ui.quakes.QuakesViewModel
+import com.github.mytv.myearthquakealert.ui.haptics.LocalAppHapticFeedback
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.theme.EeqNumerals
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -116,6 +118,7 @@ private val Separator = Color(0x2EFFFFFF)
 @Composable
 fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Modifier) {
     val model = collectOverviewModel(vm)
+    val haptics = LocalAppHapticFeedback.current
     val clock = rememberNow(1_000L)
     val texts = monitorTexts(model.phase, model.monitor, model.settings, model.now)
     val markers = remember(model.quakes.all) { model.quakes.all.toMarkers() }
@@ -261,7 +264,7 @@ fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Mo
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 40.dp, bottom = 132.dp)
-                .pointerInput(Unit) { detectTapGestures { confirm = true } },
+                .pointerInput(haptics) { detectTapGestures { haptics.performClick(); confirm = true } },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -296,7 +299,7 @@ fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Mo
             text = { Text(stringResource(R.string.ui_kiosk_exit_desc)) },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = hapticClick {
                         confirm = false
                         exit()
                     },
@@ -304,7 +307,7 @@ fun KioskScreen(vm: QuakesViewModel, onExit: () -> Unit, modifier: Modifier = Mo
                 ) { Text(stringResource(R.string.ui_kiosk_exit)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = false }, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+                TextButton(onClick = hapticClick { confirm = false }, modifier = Modifier.tvFocusHighlight(CircleShape)) {
                     Text(stringResource(R.string.cancel))
                 }
             },

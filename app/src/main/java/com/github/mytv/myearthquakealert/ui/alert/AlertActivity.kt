@@ -18,6 +18,7 @@ import com.github.mytv.myearthquakealert.data.repository.UserSettings
 import com.github.mytv.myearthquakealert.service.ActiveAlertHolder
 import com.github.mytv.myearthquakealert.ui.adaptive.LocalResolvedLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.rememberResolvedLayout
+import com.github.mytv.myearthquakealert.ui.haptics.AppTouchFeedbackProvider
 import com.github.mytv.myearthquakealert.ui.theme.MyEarthQuakeAlertTheme
 
 /**
@@ -60,17 +61,19 @@ class AlertActivity : ComponentActivity() {
                     if (data != null) {
                         // Never wait for settings: an alert renders with the defaults until they load.
                         val settings = stored ?: UserSettings()
-                        AlertOverlay(
-                            alertData = data,
-                            onDismiss = { ActiveAlertHolder.dismissAlert() },
-                            allowBackDismiss = settings.allowDismissWithBack,
-                            intenseThreshold = settings.intenseThreshold,
-                            mapStyle = settings.mapStyle,
-                            wideLayout = true,
-                            presentation = AlertPresentation.FULL_SCREEN,
-                            layout = layout,
-                            tabletopSplit = settings.tabletopSplit,
-                        )
+                        AppTouchFeedbackProvider(settings.touchFeedbackEnabled) {
+                            AlertOverlay(
+                                alertData = data,
+                                onDismiss = { ActiveAlertHolder.dismissAlert() },
+                                allowBackDismiss = settings.allowDismissWithBack,
+                                intenseThreshold = settings.intenseThreshold,
+                                mapStyle = settings.mapStyle,
+                                wideLayout = true,
+                                presentation = AlertPresentation.FULL_SCREEN,
+                                layout = layout,
+                                tabletopSplit = settings.tabletopSplit,
+                            )
+                        }
                     }
                 }
             }

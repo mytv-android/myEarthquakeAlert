@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,6 +59,7 @@ import com.github.mytv.myearthquakealert.service.DeliveryRequirement
 import com.github.mytv.myearthquakealert.service.LinkState
 import com.github.mytv.myearthquakealert.service.SourceHealth
 import com.github.mytv.myearthquakealert.ui.components.RadioDot
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.settings.components.Formats
 import com.github.mytv.myearthquakealert.ui.settings.components.BoardRadioRow
 import com.github.mytv.myearthquakealert.ui.settings.components.GroupHeading
@@ -315,7 +315,7 @@ internal fun LocationPage(env: SettingsEnv, onBack: (() -> Unit)?) {
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 FilledTonalButton(
-                                    onClick = {
+                                    onClick = hapticClick {
                                         val fix = lastKnownLocation(context)
                                         if (fix == null) {
                                             if (DeliveryRequirement.LOCATION in env.missing) actions.fix(DeliveryRequirement.LOCATION) else actions.notice(R.string.pg_loc_no_fix)
@@ -327,7 +327,7 @@ internal fun LocationPage(env: SettingsEnv, onBack: (() -> Unit)?) {
                                     modifier = Modifier.weight(1f).height(48.dp).focusHighlight(RoundedCornerShape(24.dp)),
                                 ) { Text(stringResource(R.string.pg_loc_use_current), maxLines = 1) }
                                 Button(
-                                    onClick = { if (lat != null && lon != null) save(lat, lon, name) },
+                                    onClick = hapticClick { if (lat != null && lon != null) save(lat, lon, name) },
                                     enabled = lat != null && lon != null && (dirty || !settings.hasManualLocation),
                                     modifier = Modifier.weight(1f).height(48.dp).focusHighlight(RoundedCornerShape(24.dp)),
                                 ) { Text(stringResource(R.string.pg_loc_save), maxLines = 1) }
@@ -346,7 +346,7 @@ internal fun LocationPage(env: SettingsEnv, onBack: (() -> Unit)?) {
                                 settings.manualLatitude == coordinate.first && settings.manualLongitude == coordinate.second
                             FilterChip(
                                 selected = chosen,
-                                onClick = {
+                                onClick = hapticClick {
                                     name = city
                                     latText = String.format(Locale.ROOT, "%.4f", coordinate.first)
                                     lonText = String.format(Locale.ROOT, "%.4f", coordinate.second)

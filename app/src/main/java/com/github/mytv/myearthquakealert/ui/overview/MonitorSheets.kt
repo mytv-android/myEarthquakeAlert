@@ -45,6 +45,7 @@ import com.github.mytv.myearthquakealert.ui.components.formatClock
 import com.github.mytv.myearthquakealert.ui.components.requirementDescription
 import com.github.mytv.myearthquakealert.ui.components.requirementTitle
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.components.untilText
 import com.github.mytv.myearthquakealert.ui.main.SheetNote
 import com.github.mytv.myearthquakealert.ui.main.SheetOptions
@@ -97,7 +98,7 @@ fun PreflightSheet(
                 RequirementRow(requirementTitle(r), requirementDescription(r)) {
                     if (r in missing) {
                         FilledTonalButton(
-                            onClick = { onFix(r) },
+                            onClick = hapticClick { onFix(r) },
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             modifier = Modifier.height(36.dp).tvFocusHighlight(RoundedCornerShape(18.dp)),
                         ) {
@@ -117,7 +118,7 @@ fun PreflightSheet(
             RequirementRow(bootLabel, stringResource(R.string.boot_start_on_direct)) {
                 Switch(
                     checked = bootStart,
-                    onCheckedChange = onBootStartChange,
+                    onCheckedChange = hapticClick(onBootStartChange),
                     modifier = Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).semantics { contentDescription = bootLabel },
                     thumbContent = if (bootStart) {
                         { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }

@@ -1,7 +1,6 @@
 package com.github.mytv.myearthquakealert.ui.settings.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +39,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.ui.components.RadioDot
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
+import com.github.mytv.myearthquakealert.ui.haptics.appSelectable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.theme.Spacing
 import com.github.mytv.myearthquakealert.ui.theme.status
 
@@ -157,7 +158,7 @@ fun SettingsRow(
             .background(background)
             .then(
                 if (onClick != null) {
-                    Modifier.focusHighlight(RectangleShape).clickable(enabled = enabled, role = role, onClick = onClick)
+                    Modifier.focusHighlight(RectangleShape).appClickable(enabled = enabled, role = role, onClick = onClick)
                 } else {
                     Modifier
                 }
@@ -276,7 +277,7 @@ fun RowOk() {
 @Composable
 fun RowFix(text: String, onClick: () -> Unit) {
     FilledTonalButton(
-        onClick = onClick,
+        onClick = hapticClick(onClick),
         modifier = Modifier.height(36.dp).focusHighlight(RoundedCornerShape(18.dp)),
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
@@ -318,7 +319,7 @@ fun BoardRadioRow(
             .fillMaxWidth()
             .background(if (selected) colors.secondaryContainer.copy(alpha = 0.7f) else Color.Transparent)
             .focusHighlight(RectangleShape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .appSelectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .heightIn(min = 76.dp)
             .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

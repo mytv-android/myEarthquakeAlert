@@ -1,7 +1,6 @@
 package com.github.mytv.myearthquakealert.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
 import com.github.mytv.myearthquakealert.ui.map.QuakeMarker
 import com.github.mytv.myearthquakealert.ui.map.quakeDotRadiusDp
 import com.github.mytv.myearthquakealert.ui.quakes.QuakeCatalog
@@ -104,7 +104,7 @@ fun QuakeRow(
     val meta = if (selected) content.copy(alpha = 0.8f) else colors.onSurfaceVariant
     val divider = colors.outlineVariant.copy(alpha = 0.6f)
     val clickModifier = if (onClick != null) {
-        Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick)
+        Modifier.tvFocusHighlight(RoundedCornerShape(16.dp)).appClickable(role = Role.Button, onClick = onClick)
     } else {
         Modifier
     }

@@ -2,7 +2,6 @@
 
 package com.github.mytv.myearthquakealert.ui.map
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +62,8 @@ import com.github.mytv.myearthquakealert.ui.components.formatMagnitude
 import com.github.mytv.myearthquakealert.ui.components.quakeRowMeta
 import com.github.mytv.myearthquakealert.ui.components.toMarkers
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.quakes.QuakeUi
 import com.github.mytv.myearthquakealert.ui.theme.EeqNumerals
 
@@ -92,7 +93,7 @@ fun mapZoomButtons(largeLayout: Boolean = false): Boolean {
 private fun LayersButton(style: EewMapStyle, onStyleChange: (EewMapStyle) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { menu = true }, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+        IconButton(onClick = hapticClick { menu = true }, modifier = Modifier.tvFocusHighlight(CircleShape)) {
             Icon(Icons.Outlined.Layers, contentDescription = stringResource(R.string.map_tile_style))
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(18.dp)) {
@@ -104,7 +105,7 @@ private fun LayersButton(style: EewMapStyle, onStyleChange: (EewMapStyle) -> Uni
                     } else {
                         null
                     },
-                    onClick = {
+                    onClick = hapticClick {
                         menu = false
                         onStyleChange(s)
                     },
@@ -116,7 +117,7 @@ private fun LayersButton(style: EewMapStyle, onStyleChange: (EewMapStyle) -> Uni
 
 @Composable
 private fun ToolButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+    IconButton(onClick = hapticClick(onClick), modifier = Modifier.tvFocusHighlight(CircleShape)) {
         Icon(icon, contentDescription = label)
     }
 }
@@ -237,7 +238,7 @@ private fun FullScreenMap(
                 )
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     MapFab(Modifier.align(Alignment.TopStart).padding(12.dp)) {
-                        IconButton(onClick = onDismiss, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+                        IconButton(onClick = hapticClick(onDismiss), modifier = Modifier.tvFocusHighlight(CircleShape)) {
                             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ui_back))
                         }
                     }
@@ -273,7 +274,7 @@ private fun SelectedQuakeCard(quake: QuakeUi, now: Long, onClick: () -> Unit, mo
     ) {
         Row(
             Modifier
-                .clickable(role = Role.Button, onClick = onClick)
+                .appClickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = 72.dp)
                 .padding(start = 20.dp, end = 10.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

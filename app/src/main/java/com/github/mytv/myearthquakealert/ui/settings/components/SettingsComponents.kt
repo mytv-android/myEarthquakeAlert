@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.ui.components.PageHeader
+import com.github.mytv.myearthquakealert.ui.haptics.appSelectable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.theme.Spacing
 import com.github.mytv.myearthquakealert.ui.theme.status
 
@@ -128,7 +129,7 @@ fun SettingsPageScaffold(
                 },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack, modifier = Modifier.focusHighlight(CircleShape)) {
+                        IconButton(onClick = hapticClick(onBack), modifier = Modifier.focusHighlight(CircleShape)) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.pg_back))
                         }
                     }
@@ -242,7 +243,7 @@ fun PageNote(text: String, modifier: Modifier = Modifier) {
 fun SettingSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChange: ((Boolean) -> Unit)? = null) {
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = if (onCheckedChange != null) hapticClick(onCheckedChange) else null,
         enabled = enabled,
         modifier = if (onCheckedChange != null) Modifier.focusHighlight(CircleShape) else Modifier,
         thumbContent = if (checked) {
@@ -299,7 +300,7 @@ fun <T> SegmentedChoice(
                     .focusHighlight(shape)
                     .clip(shape)
                     .background(if (on) colors.surface else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) }),
+                    .appSelectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) }),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

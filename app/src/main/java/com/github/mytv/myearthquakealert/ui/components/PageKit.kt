@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -32,6 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.mytv.myearthquakealert.ui.haptics.appSelectable
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.theme.Spacing
 
 /*
@@ -88,7 +89,7 @@ fun SectionTitle(
             modifier = Modifier.weight(1f),
         )
         if (link != null && onLink != null) {
-            TextButton(onClick = onLink, modifier = Modifier.height(40.dp).tvFocusHighlight(RoundedCornerShape(20.dp))) {
+            TextButton(onClick = hapticClick(onLink), modifier = Modifier.height(40.dp).tvFocusHighlight(RoundedCornerShape(20.dp))) {
                 Text(link, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))
             }
         }
@@ -156,7 +157,7 @@ private fun RowScope.ChoicePill(label: String, on: Boolean, enabled: Boolean, on
             .tvFocusHighlight(shape)
             .clip(shape)
             .then(if (on) Modifier.background(colors.primary) else Modifier.border(1.dp, colors.outline.copy(alpha = 0.5f), shape))
-            .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onClick),
+            .appSelectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -192,7 +193,7 @@ fun SheetOption(
             .tvFocusHighlight(shape)
             .clip(shape)
             .background(if (selected) colors.secondaryContainer else Color.Transparent)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .appSelectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
             .heightIn(min = Spacing.sheetOption)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -270,7 +271,7 @@ fun SheetActions(
 ) {
     Column(modifier.fillMaxWidth().padding(top = 20.dp)) {
         Button(
-            onClick = onPrimary,
+            onClick = hapticClick(onPrimary),
             enabled = primaryEnabled,
             modifier = Modifier.fillMaxWidth().height(Spacing.primaryButton).tvFocusHighlight(RoundedCornerShape(28.dp)),
         ) {
@@ -278,7 +279,7 @@ fun SheetActions(
         }
         if (secondary != null && onSecondary != null) {
             TextButton(
-                onClick = onSecondary,
+                onClick = hapticClick(onSecondary),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(48.dp).tvFocusHighlight(RoundedCornerShape(24.dp)),
             ) {
                 Text(secondary, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp))

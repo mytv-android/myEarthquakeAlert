@@ -35,6 +35,7 @@ import com.github.mytv.myearthquakealert.ui.adaptive.rememberResolvedLayout
 import com.github.mytv.myearthquakealert.ui.main.AppShell
 import com.github.mytv.myearthquakealert.ui.main.DestinationRequest
 import com.github.mytv.myearthquakealert.ui.main.LocalUserSettings
+import com.github.mytv.myearthquakealert.ui.haptics.AppTouchFeedbackProvider
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
 import com.github.mytv.myearthquakealert.ui.quakes.QuakesViewModel
 import com.github.mytv.myearthquakealert.ui.theme.MyEarthQuakeAlertTheme
@@ -81,13 +82,15 @@ class MainActivity : ComponentActivity() {
             }
 
             MyEarthQuakeAlertTheme(darkTheme = dark, tv = layout.kind == LayoutKind.TV) {
-                CompositionLocalProvider(
-                    LocalResolvedLayout provides layout,
-                    LocalUserSettings provides settings,
-                ) {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        AppShell(layout = layout, settings = settings, vm = vm, request = request)
-                        if (layout.kind == LayoutKind.TV) UpdateProgressOverlay(Modifier.align(Alignment.BottomEnd))
+                AppTouchFeedbackProvider(settings.touchFeedbackEnabled) {
+                    CompositionLocalProvider(
+                        LocalResolvedLayout provides layout,
+                        LocalUserSettings provides settings,
+                    ) {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                            AppShell(layout = layout, settings = settings, vm = vm, request = request)
+                            if (layout.kind == LayoutKind.TV) UpdateProgressOverlay(Modifier.align(Alignment.BottomEnd))
+                        }
                     }
                 }
             }

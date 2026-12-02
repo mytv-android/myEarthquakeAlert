@@ -12,7 +12,6 @@ import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.view.ViewGroup
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.ui.components.MapChip
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
 import com.github.mytv.myearthquakealert.ui.theme.OfflineMapDark
 import com.github.mytv.myearthquakealert.ui.theme.OfflineMapLight
 import com.github.mytv.myearthquakealert.ui.theme.UserDotBlue
@@ -393,7 +393,7 @@ fun EarthquakeMap(
                     .matchParentSize()
                     .then(
                         if (onMapClick != null) {
-                            Modifier.clickable(role = Role.Button, onClick = onMapClick)
+                            Modifier.appClickable(role = Role.Button, onClick = onMapClick)
                         } else {
                             Modifier.pointerInput(Unit) {
                                 awaitPointerEventScope {

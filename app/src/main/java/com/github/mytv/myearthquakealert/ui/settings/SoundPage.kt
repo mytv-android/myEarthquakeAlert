@@ -1,7 +1,6 @@
 package com.github.mytv.myearthquakealert.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -44,6 +42,7 @@ import com.github.mytv.myearthquakealert.data.model.AlertSound
 import com.github.mytv.myearthquakealert.service.AlertEffects
 import com.github.mytv.myearthquakealert.service.DeliveryRequirement
 import com.github.mytv.myearthquakealert.ui.components.RadioDot
+import com.github.mytv.myearthquakealert.ui.haptics.appClickable
 import com.github.mytv.myearthquakealert.ui.settings.components.BoardRadioRow
 import com.github.mytv.myearthquakealert.ui.settings.components.GroupHeading
 import com.github.mytv.myearthquakealert.ui.settings.components.InfoNote
@@ -162,7 +161,7 @@ private fun AlertSoundPreview(sound: AlertSound) {
             .focusHighlight(CircleShape)
             .clip(CircleShape)
             .background(if (playing) colors.primary else colors.primary.copy(alpha = 0.1f))
-            .clickable(role = Role.Button) {
+            .appClickable(role = Role.Button) {
                 if (playing) effects.stopAlarm() else effects.startAlarm(sound)
                 playing = !playing
             },

@@ -6,7 +6,6 @@ import android.view.SoundEffectConstants
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -37,13 +36,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.view.HapticFeedbackConstantsCompat
+import com.github.mytv.myearthquakealert.ui.haptics.LocalAppHapticFeedback
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -250,17 +248,12 @@ fun Modifier.clickableNoIndication(
     role: Role = Role.Button,
     interactionSource: MutableInteractionSource? = null,
 ): Modifier = composed {
-    val view = LocalView.current
+    val haptics = LocalAppHapticFeedback.current
     val currentOnClick by rememberUpdatedState(onClick)
 
-    pointerInput(Unit) {
-        detectTapGestures {
-            view.performHapticFeedback(HapticFeedbackConstantsCompat.KEYBOARD_TAP)
-            currentOnClick()
-        }
-    }.combinedClickable(
+    combinedClickable(
         onClick = {
-            view.performHapticFeedback(HapticFeedbackConstantsCompat.KEYBOARD_TAP)
+            haptics.performClick()
             currentOnClick()
         },
         indication = null,

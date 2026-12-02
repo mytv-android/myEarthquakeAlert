@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 
 /**
  * Segmented list (design §6 手机): items of a group touch with a 2 dp gap, the group's
@@ -119,7 +120,7 @@ fun SegmentedRow(
     }
     val rowModifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f)
     if (onClick != null) {
-        Surface(onClick = onClick, enabled = enabled, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = rowModifier) { content() }
+        Surface(onClick = hapticClick(onClick), enabled = enabled, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = rowModifier) { content() }
     } else {
         Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = rowModifier) { content() }
     }

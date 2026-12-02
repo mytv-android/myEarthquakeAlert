@@ -69,6 +69,7 @@ import com.github.mytv.myearthquakealert.ui.components.formatMagnitude
 import com.github.mytv.myearthquakealert.ui.components.rememberNow
 import com.github.mytv.myearthquakealert.ui.components.toMarkers
 import com.github.mytv.myearthquakealert.ui.components.tvFocusHighlight
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMap
 import com.github.mytv.myearthquakealert.ui.map.EarthquakeMapMode
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
@@ -223,7 +224,7 @@ private fun MapBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
         shadowElevation = 4.dp,
         modifier = modifier.size(48.dp),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(CircleShape)) {
+        IconButton(onClick = hapticClick(onBack), modifier = Modifier.tvFocusHighlight(CircleShape)) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.ui_back))
         }
     }
@@ -462,7 +463,7 @@ private fun ShareButton(quake: QuakeUi, modifier: Modifier = Modifier) {
     val text = shareText(quake)
     val title = stringResource(R.string.ui_share)
     OutlinedButton(
-        onClick = {
+        onClick = hapticClick {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
             context.startActivity(Intent.createChooser(send, title))
         },

@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.theme.Numerals
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -195,7 +196,7 @@ internal fun TvSurface(
             .clip(shape)
             .background(if (focused) focusedContainer else container)
             .then(if (ring != null) Modifier.border(2.dp, ring, shape) else Modifier)
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = hapticClick(onClick)),
     ) {
         CompositionLocalProvider(LocalContentColor provides if (focused) focusedContent else content) { body(focused) }
     }
