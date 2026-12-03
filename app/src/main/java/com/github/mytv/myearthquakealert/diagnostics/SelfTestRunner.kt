@@ -28,6 +28,7 @@ import com.github.mytv.myearthquakealert.service.MonitorStatus
 import com.github.mytv.myearthquakealert.util.AutoStartSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -205,7 +206,7 @@ class SelfTestRunner(private val context: Context, private val app: MyEarthQuake
                 result
             }
         } finally {
-            client.disconnect(1000, "self test")
+            withContext(NonCancellable + Dispatchers.IO) { client.disconnect(1000, "self test") }
         }
     }
 

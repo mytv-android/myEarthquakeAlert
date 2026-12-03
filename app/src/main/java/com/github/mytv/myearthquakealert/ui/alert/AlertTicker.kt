@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package com.github.mytv.myearthquakealert.ui.alert
 
 import androidx.compose.foundation.BorderStroke
@@ -25,13 +27,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.service.AlertData
+import com.github.mytv.myearthquakealert.ui.adaptive.requestFocusSettled
 import com.github.mytv.myearthquakealert.ui.haptics.appClickable
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
 
@@ -64,9 +72,10 @@ internal fun AlertTicker(
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusRequester() }
+    var userInteracted by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        // The bar is composed by now; focusing it routes OK / Enter to onDismiss.
-        runCatching { focus.requestFocus() }
+        // The bar is composed by now; retry only until the user starts navigating.
+        focus.requestFocusSettled(isFocused = { userInteracted })
     }
     val mapShape = RoundedCornerShape(18.dp)
     val countdown = countdownDescription(timeline)
@@ -75,7 +84,14 @@ internal fun AlertTicker(
         .joinToString(" · ")
     val sentence = intensityDistanceText(alert) + " · " + stringResource(R.string.pg_alert_tv_tip)
 
-    Box(modifier.fillMaxSize()) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent {
+                userInteracted = true
+                false
+            },
+    ) {
         AlertMap(
             alert = alert,
             timeline = timeline,

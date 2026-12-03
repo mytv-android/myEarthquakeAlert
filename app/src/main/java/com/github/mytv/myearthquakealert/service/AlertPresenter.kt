@@ -84,6 +84,7 @@ internal class AlertPresenter(
         var audible = false
         var finished = false
         var job: Job? = null
+        var cleanupJob: Job? = null
         var lastCountdownSecond = Int.MAX_VALUE
         var arrivalAnnounced = false
         var alertAgain = true
@@ -200,11 +201,14 @@ internal class AlertPresenter(
         val a = active
         active = null
         a?.job?.cancel()
+        a?.cleanupJob?.cancel()
         effects.release()
         releaseWakeLock()
         if (a != null) {
             AppNotifications.cancel(context, AppNotifications.ID_ALERT)
-            if (!a.finished) ActiveAlertHolder.dismissAlert()
+            AppNotifications.cancel(context, AppNotifications.ID_ALERT_SUMMARY)
+            // A finished summary has no countdown left to clear it when the service dies.
+            ActiveAlertHolder.dismissAlert()
         }
     }
 
@@ -349,7 +353,7 @@ internal class AlertPresenter(
         postSummary(a)
         val eventId = a.data.event.eventId
         // The UI shows the summary card until dismissed; clear it eventually if nobody does.
-        scope.launch {
+        a.cleanupJob = scope.launch {
             delay(HOLDER_CLEAR_AFTER_FINISH_MS)
             if (active === a && ActiveAlertHolder.activeAlert.value?.event?.eventId == eventId) ActiveAlertHolder.dismissAlert()
         }
@@ -359,6 +363,7 @@ internal class AlertPresenter(
     /** Replaced by a newer, at least as strong event. */
     private fun retire(a: Active) {
         a.job?.cancel()
+        a.cleanupJob?.cancel()
         a.finished = true
         effects.stopAll()
         releaseWakeLock()
@@ -386,6 +391,7 @@ internal class AlertPresenter(
         dismissed[a.data.event.eventId] = a.data.tier
         while (dismissed.size > MAX_DISMISSED) dismissed.remove(dismissed.keys.first())
         a.job?.cancel()
+        a.cleanupJob?.cancel()
         effects.stopAll()
         releaseWakeLock()
         if (!a.finished) AppNotifications.cancel(context, AppNotifications.ID_ALERT)

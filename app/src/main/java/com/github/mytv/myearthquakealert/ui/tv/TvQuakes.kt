@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,12 +34,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.mytv.myearthquakealert.R
+import com.github.mytv.myearthquakealert.ui.adaptive.requestFocusSettled
 import com.github.mytv.myearthquakealert.ui.components.formatDepth
 import com.github.mytv.myearthquakealert.ui.components.formatKm
 import com.github.mytv.myearthquakealert.ui.components.formatMagnitude
@@ -50,6 +53,9 @@ import com.github.mytv.myearthquakealert.ui.quakes.QuakeDetailMap
 import com.github.mytv.myearthquakealert.ui.quakes.QuakeUi
 import com.github.mytv.myearthquakealert.ui.quakes.QuakesRequest
 import com.github.mytv.myearthquakealert.ui.quakes.QuakesViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -71,6 +77,8 @@ fun TvQuakes(vm: QuakesViewModel, request: QuakesRequest?, modifier: Modifier = 
     var focusDone by remember { mutableStateOf(!autoFocus) }
     var handledRequest by rememberSaveable { mutableLongStateOf(0L) }
     val listFocused = remember { mutableStateOf(false) }
+    val focusScope = rememberCoroutineScope()
+    var focusJob by remember { mutableStateOf<Job?>(null) }
 
     // Keyed on the request itself: marking it handled must not restart (and so cancel) the
     // effect before the focus has moved to the row.
@@ -87,11 +95,24 @@ fun TvQuakes(vm: QuakesViewModel, request: QuakesRequest?, modifier: Modifier = 
         val key = vm.state.value.selectedKey
         val index = list.indexOfFirst { it.key == key }.coerceAtLeast(0)
         listState.scrollToItem((index - 2).coerceAtLeast(0))
-        // Once the selected row is composed with its requester.
-        selectedFocus.requestFocusSettled({ listFocused.value })
+        // Once the selected row is composed with its requester. A key press cancels a
+        // pending retry so navigation never pulls focus back after the user moved it.
+        focusJob?.cancel()
+        focusJob = focusScope.launch {
+            selectedFocus.requestFocusSettled(
+                isFocused = { listFocused.value },
+                cancelled = { !isActive },
+            )
+        }
     }
 
-    Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+    Row(
+        modifier.fillMaxSize().onPreviewKeyEvent {
+            focusJob?.cancel()
+            false
+        },
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
         if (list.isEmpty()) {
             Box(Modifier.width(340.dp).fillMaxHeight()) {
                 TvListMessage(

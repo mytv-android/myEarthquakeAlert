@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package com.github.mytv.myearthquakealert.ui.tv
 
 import androidx.compose.foundation.background
@@ -22,11 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,19 +80,30 @@ fun TvHome(vm: QuakesViewModel, actions: MonitorActions, modifier: Modifier = Mo
     var focusDone by remember { mutableStateOf(!autoFocus) }
     var statusFocused by remember { mutableStateOf(false) }
     var waitingOnStatus by remember { mutableStateOf(false) }
+    var userInteracted by remember { mutableStateOf(false) }
     LaunchedEffect(recent.isNotEmpty()) {
-        if (focusDone) return@LaunchedEffect
+        if (focusDone || userInteracted) return@LaunchedEffect
         // Focus starts on the newest quake (redesign), or on the status while the catalogue
-        // loads — moving on to the first card when it arrives, unless the focus went elsewhere.
+        // loads — moving on to the first card when it arrives, unless the user took focus.
         if (recent.isEmpty()) {
             waitingOnStatus = runCatching { statusFocus.requestFocus() }.isSuccess
         } else {
-            if (!waitingOnStatus || statusFocused) runCatching { firstCardFocus.requestFocus() }
+            if (!userInteracted && (!waitingOnStatus || statusFocused)) {
+                runCatching { firstCardFocus.requestFocus() }
+            }
             focusDone = true
         }
     }
 
-    Box(modifier.fillMaxSize().background(TvColors.Map)) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(TvColors.Map)
+            .onPreviewKeyEvent {
+                userInteracted = true
+                false
+            },
+    ) {
         EarthquakeMap(
             style = model.settings.mapStyle,
             mode = EarthquakeMapMode.BROWSE,

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package com.github.mytv.myearthquakealert.ui.alert
 
 import androidx.compose.foundation.background
@@ -32,8 +34,12 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -43,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,6 +70,7 @@ import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.service.AlertData
 import com.github.mytv.myearthquakealert.ui.adaptive.Posture
 import com.github.mytv.myearthquakealert.ui.adaptive.ResolvedLayout
+import com.github.mytv.myearthquakealert.ui.adaptive.requestFocusSettled
 import com.github.mytv.myearthquakealert.ui.components.IntensityBadge
 import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
@@ -121,11 +129,16 @@ internal fun AlertFullScreen(
     val focus = remember { FocusRequester() }
     val actions = AlertActions(muted, allowBackDismiss, onSafe, onMute, onClose, onDetails, if (wantsFocus) focus else null)
     val title = stringResource(R.string.pg_alert_card_title)
+    var userInteracted by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
         modifier
             .fillMaxSize()
             .background(AlertColors.Deep)
+            .onPreviewKeyEvent {
+                userInteracted = true
+                false
+            }
             .semantics { paneTitle = title },
     ) {
         val arrangement = when {
@@ -147,7 +160,9 @@ internal fun AlertFullScreen(
         if (wantsFocus) {
             LaunchedEffect(arrangement) {
                 // Every arrangement attaches the requester (我已安全, or the TV countdown side).
-                runCatching { focus.requestFocus() }
+                // Retry while the remote is idle; never pull focus back after the user navigates.
+                userInteracted = false
+                focus.requestFocusSettled(isFocused = { userInteracted })
             }
         }
     }

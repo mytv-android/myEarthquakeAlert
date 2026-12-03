@@ -15,11 +15,14 @@ import com.github.mytv.myearthquakealert.diagnostics.HealthRecorder
 import com.github.mytv.myearthquakealert.diagnostics.LogTags
 import com.github.mytv.myearthquakealert.domain.ReportTime
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -91,8 +94,11 @@ internal class SourceLink(
         loopJob?.cancel()
         loopJob = null
         stopPolling(logIt = false)
-        client?.disconnect(1000, "stop")
+        val oldClient = client
         client = null
+        oldClient?.let { c ->
+            scope.launch(Dispatchers.IO + NonCancellable) { c.disconnect(1000, "stop") }
+        }
         wsConnected = false
         health = health.copy(link = LinkState.DISCONNECTED, nextRetryAt = null)
         listener.onLinkChanged(this)
@@ -121,7 +127,8 @@ internal class SourceLink(
 
     private fun closeSession(reason: String) {
         closeReason = reason
-        client?.abort(reason)
+        val c = client ?: return
+        scope.launch(Dispatchers.IO + NonCancellable) { c.abort(reason) }
     }
 
     private suspend fun loop() {
@@ -215,7 +222,7 @@ internal class SourceLink(
             }
         } finally {
             pingJob?.cancel()
-            c.disconnect()
+            withContext(NonCancellable + Dispatchers.IO) { c.disconnect() }
             if (client === c) client = null
             wsConnected = false
             publish()

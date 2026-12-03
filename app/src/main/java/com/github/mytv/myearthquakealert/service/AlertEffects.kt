@@ -41,6 +41,10 @@ internal class AlertEffects(private val context: Context) {
 
     private val main = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
+    private var preparingPlayer: MediaPlayer? = null
+    private var prepareTimeout: Runnable? = null
+    private var alarmState = AlarmState.STOPPED
+    private var alarmGeneration = 0L
     private var alarmTone: ToneGenerator? = null
     private var beeper: ToneGenerator? = null
     private var vibrating = false
@@ -48,6 +52,8 @@ internal class AlertEffects(private val context: Context) {
     private var ttsReady = false
     private var pendingSpeech: (() -> String)? = null
     private var alarmVolume = 1f
+
+    private enum class AlarmState { STOPPED, PREPARING, PLAYING }
 
     /** Do Not Disturb is on (any filter other than "all"). */
     fun dndActive(): Boolean {
@@ -84,18 +90,11 @@ internal class AlertEffects(private val context: Context) {
 
     /** STRONG: starts the looping alarm sound and vibration. */
     fun startAlarm(sound: AlertSound) {
-        if (player == null && alarmTone == null) {
-            player = createAlarmPlayer(sound)
-            if (player == null) {
-                // No playable ringtone (e.g. media storage not unlocked yet): synthesized tone.
-                alarmTone = try {
-                    ToneGenerator(AudioManager.STREAM_ALARM, 100).apply { startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK) }
-                } catch (e: Exception) {
-                    Log.w(TAG, "alarm tone unavailable: ${e.message}")
-                    null
-                }
-            }
-        }
+        if (alarmState != AlarmState.STOPPED) return
+        alarmState = AlarmState.PREPARING
+        val generation = ++alarmGeneration
+        armPrepareTimeout(generation)
+        createAlarmPlayer(sound, generation)
         if (!vibrating) {
             vibrate(longArrayOf(0, 500, 250), repeat = 0, usage = AudioAttributes.USAGE_ALARM)
             vibrating = true
@@ -104,6 +103,16 @@ internal class AlertEffects(private val context: Context) {
 
     /** Stops the alarm sound and vibration (speech continues). */
     fun stopAlarm() {
+        alarmGeneration++
+        alarmState = AlarmState.STOPPED
+        clearPrepareTimeout()
+        preparingPlayer?.let {
+            try {
+                it.release()
+            } catch (_: Exception) {
+            }
+        }
+        preparingPlayer = null
         player?.let {
             try {
                 it.stop()
@@ -120,7 +129,7 @@ internal class AlertEffects(private val context: Context) {
         stopVibration()
     }
 
-    val alarmPlaying: Boolean get() = player != null || alarmTone != null
+    val alarmPlaying: Boolean get() = alarmState != AlarmState.STOPPED
 
     /** Lowers the alarm while speech is playing. */
     fun duck(ducked: Boolean) {
@@ -239,42 +248,99 @@ internal class AlertEffects(private val context: Context) {
         engine.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, params, "eew-${System.nanoTime()}")
     }
 
-    private fun createAlarmPlayer(sound: AlertSound): MediaPlayer? {
-        if (sound == AlertSound.PRESET) presetPlayer()?.let { return it }
-        val candidates = listOfNotNull(
-            safeUri { RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM) },
-            safeUri { RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) },
-            safeUri { RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE) },
-        )
-        for (uri in candidates) {
-            val mp = MediaPlayer()
-            try {
-                mp.setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                mp.setDataSource(context, uri)
-                mp.isLooping = true
-                mp.prepare()
-                mp.setVolume(alarmVolume, alarmVolume)
-                mp.start()
-                return mp
-            } catch (e: Exception) {
-                Log.w(TAG, "alarm sound $uri failed: ${e.message}")
-                mp.release()
-            }
+    private fun createAlarmPlayer(sound: AlertSound, generation: Long) {
+        val candidates = buildList<() -> MediaPlayer?> {
+            if (sound == AlertSound.PRESET) add { presetPlayerCandidate() }
+            listOfNotNull(
+                safeUri { RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM) },
+                safeUri { RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) },
+                safeUri { RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE) },
+            ).forEach { uri -> add { systemPlayerCandidate(uri) } }
         }
-        return null
+        prepareNextCandidate(generation, candidates, 0)
     }
 
-    /**
-     * The bundled alert figure ([R.raw.eew_alert]): a four-note figure repeated every second,
-     * at full level from its first note. Falls back to null when the resource cannot be opened
-     * or played, which sends [createAlarmPlayer] on to the system ringtone.
-     */
-    private fun presetPlayer(): MediaPlayer? {
+    /** Prepares one candidate without blocking the main thread, then falls through on failure. */
+    private fun prepareNextCandidate(
+        generation: Long,
+        candidates: List<() -> MediaPlayer?>,
+        index: Int,
+    ) {
+        if (generation != alarmGeneration || alarmState != AlarmState.PREPARING) return
+        if (index >= candidates.size) {
+            startFallbackTone()
+            return
+        }
+        val mp = try {
+            candidates[index]()
+        } catch (e: Exception) {
+            Log.w(TAG, "alarm sound unavailable: ${e.message}")
+            null
+        }
+        if (mp == null) {
+            prepareNextCandidate(generation, candidates, index + 1)
+            return
+        }
+        if (generation != alarmGeneration || alarmState != AlarmState.PREPARING) {
+            runCatching { mp.release() }
+            return
+        }
+
+        preparingPlayer = mp
+        var prepareFailed = false
+        val failPrepare: () -> Unit = {
+            if (!prepareFailed && generation == alarmGeneration) {
+                prepareFailed = true
+                if (preparingPlayer === mp) preparingPlayer = null
+                runCatching { mp.release() }
+                if (alarmState == AlarmState.PREPARING) {
+                    prepareNextCandidate(generation, candidates, index + 1)
+                }
+            }
+        }
+        mp.setOnPreparedListener { prepared ->
+            if (generation != alarmGeneration || preparingPlayer !== prepared) {
+                runCatching { prepared.release() }
+                return@setOnPreparedListener
+            }
+            preparingPlayer = null
+            prepareFailed = true
+            clearPrepareTimeout()
+            player = prepared
+            alarmState = AlarmState.PLAYING
+            try {
+                prepared.setVolume(alarmVolume, alarmVolume)
+                prepared.start()
+            } catch (e: Exception) {
+                Log.w(TAG, "alarm start failed: ${e.message}")
+                runCatching { prepared.release() }
+                player = null
+                alarmState = AlarmState.PREPARING
+                startFallbackTone()
+            }
+        }
+        mp.setOnErrorListener { failed, _, _ ->
+            when (failed) {
+                preparingPlayer -> failPrepare()
+                player -> {
+                    player = null
+                    runCatching { failed.release() }
+                    alarmState = AlarmState.PREPARING
+                    startFallbackTone()
+                }
+            }
+            true
+        }
+        try {
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            Log.w(TAG, "alarm prepare failed: ${e.message}")
+            failPrepare()
+        }
+    }
+
+    /** The bundled alert figure, configured but not prepared on the main thread. */
+    private fun presetPlayerCandidate(): MediaPlayer? {
         val fd = try {
             context.resources.openRawResourceFd(R.raw.eew_alert)
         } catch (e: Exception) {
@@ -292,16 +358,67 @@ internal class AlertEffects(private val context: Context) {
                 )
                 mp.setDataSource(it.fileDescriptor, it.startOffset, it.length)
                 mp.isLooping = true
-                mp.prepare()
-                mp.setVolume(alarmVolume, alarmVolume)
-                mp.start()
             }
             mp
         } catch (e: Exception) {
             Log.w(TAG, "preset alarm sound failed: ${e.message}")
-            mp.release()
+            runCatching { mp.release() }
             null
         }
+    }
+
+    private fun systemPlayerCandidate(uri: android.net.Uri): MediaPlayer? {
+        val mp = MediaPlayer()
+        return try {
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            mp.setDataSource(context, uri)
+            mp.isLooping = true
+            mp
+        } catch (e: Exception) {
+            Log.w(TAG, "alarm sound $uri failed: ${e.message}")
+            runCatching { mp.release() }
+            null
+        }
+    }
+
+    private fun armPrepareTimeout(generation: Long) {
+        clearPrepareTimeout()
+        val timeout = Runnable {
+            if (generation != alarmGeneration || alarmState != AlarmState.PREPARING) return@Runnable
+            Log.w(TAG, "alarm prepare timed out")
+            alarmGeneration++
+            preparingPlayer?.let { runCatching { it.release() } }
+            preparingPlayer = null
+            startFallbackTone()
+        }
+        prepareTimeout = timeout
+        main.postDelayed(timeout, ALARM_PREPARE_TIMEOUT_MS)
+    }
+
+    private fun clearPrepareTimeout() {
+        prepareTimeout?.let { main.removeCallbacks(it) }
+        prepareTimeout = null
+    }
+
+    private fun startFallbackTone() {
+        if (alarmState != AlarmState.PREPARING) return
+        clearPrepareTimeout()
+        var tone: ToneGenerator? = null
+        try {
+            tone = ToneGenerator(AudioManager.STREAM_ALARM, 100)
+            tone.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK)
+        } catch (e: Exception) {
+            Log.w(TAG, "alarm tone unavailable: ${e.message}")
+            runCatching { tone?.release() }
+            tone = null
+        }
+        alarmTone = tone
+        alarmState = if (tone != null) AlarmState.PLAYING else AlarmState.STOPPED
     }
 
     private inline fun safeUri(block: () -> android.net.Uri?): android.net.Uri? = try {
@@ -344,5 +461,6 @@ internal class AlertEffects(private val context: Context) {
 
     companion object {
         private const val TAG = "AlertEffects"
+        private const val ALARM_PREPARE_TIMEOUT_MS = 8_000L
     }
 }

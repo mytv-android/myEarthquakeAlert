@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -49,6 +48,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -73,6 +73,7 @@ import com.github.mytv.myearthquakealert.ui.about.AboutViewModel
 import com.github.mytv.myearthquakealert.ui.about.displayVersion
 import com.github.mytv.myearthquakealert.ui.adaptive.LocalResolvedLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout
+import com.github.mytv.myearthquakealert.ui.adaptive.requestFocusSettled
 import com.github.mytv.myearthquakealert.ui.components.effectivePhase
 import com.github.mytv.myearthquakealert.ui.components.monitorTexts
 import com.github.mytv.myearthquakealert.ui.main.LocalShellNavigator
@@ -99,6 +100,8 @@ import com.github.mytv.myearthquakealert.ui.settings.layoutSummary
 import com.github.mytv.myearthquakealert.ui.settings.mapStyleLabel
 import com.github.mytv.myearthquakealert.ui.settings.soundSummary
 import com.github.mytv.myearthquakealert.ui.settings.thresholdsSummary
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.github.mytv.myearthquakealert.ui.settings.components.rememberNow as rememberSettingsNow
 
@@ -167,6 +170,7 @@ internal fun TvSettings(
     val paneFocus = remember { FocusRequester() }
     var paneFocused by remember { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
+    var refocusJob by remember { mutableStateOf<Job?>(null) }
 
     fun setStack(pages: List<SettingsPage>) {
         stackKeys = pages.joinToString(",") { it.key }
@@ -175,9 +179,12 @@ internal fun TvSettings(
     val paneHasFocus = remember { mutableStateOf(false) }
     // The focused row of a page that is replaced goes with it: carry the focus over.
     fun refocus(target: FocusRequester, settled: () -> Boolean) {
-        scope.launch {
-            withFrameNanos { }
-            target.requestFocusSettled(settled)
+        refocusJob?.cancel()
+        refocusJob = scope.launch {
+            target.requestFocusSettled(
+                isFocused = settled,
+                cancelled = { !isActive },
+            )
         }
     }
     val push: (SettingsPage) -> Unit = { next ->
@@ -185,6 +192,7 @@ internal fun TvSettings(
         refocus(paneFocus) { paneHasFocus.value }
     }
     val pop: () -> Unit = {
+        refocusJob?.cancel()
         setStack(stack.dropLast(1))
         if (paneFocused) refocus(paneFocus) { paneHasFocus.value }
     }
@@ -201,16 +209,23 @@ internal fun TvSettings(
 
     val autoFocus = LocalTvAutoFocus.current
     LaunchedEffect(Unit) {
-        if (autoFocus) selected?.let { requesters.getValue(it).requestFocusSettled({ listFocused.value }) }
+        if (autoFocus) selected?.let { refocus(requesters.getValue(it)) { listFocused.value } }
     }
 
     // Back: out of a pushed page first, then from the page to the list (then the shell: 概览).
     BackHandler(enabled = paneFocused) {
+        refocusJob?.cancel()
         selected?.let { runCatching { requesters.getValue(it).requestFocus() } }
     }
     BackHandler(enabled = stack.size > 1 && !diagnosticsOpen, onBack = pop)
 
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+    Row(
+        modifier.onPreviewKeyEvent {
+            refocusJob?.cancel()
+            false
+        },
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
         Column(
             Modifier
                 .width(240.dp)

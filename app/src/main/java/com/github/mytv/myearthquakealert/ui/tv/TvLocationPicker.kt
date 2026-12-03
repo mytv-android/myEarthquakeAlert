@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalComposeUiApi::class)
+
 package com.github.mytv.myearthquakealert.ui.tv
 
 import androidx.activity.compose.BackHandler
@@ -35,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
@@ -43,6 +46,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -55,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.mytv.myearthquakealert.MyEarthQuakeAlertApp
 import com.github.mytv.myearthquakealert.R
+import com.github.mytv.myearthquakealert.ui.adaptive.requestFocusSettled
 import com.github.mytv.myearthquakealert.ui.main.LocalUserSettings
 import com.github.mytv.myearthquakealert.ui.map.ChinaCities
 import com.github.mytv.myearthquakealert.ui.map.ChinaCity
@@ -163,12 +168,20 @@ fun TvLocationPicker(
     }
     val provinceFocus = remember { FocusRequester() }
     val useFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { provinceFocus.requestFocus() } }
+    var provinceFocused by remember { mutableStateOf(false) }
+    var userInteracted by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        provinceFocus.requestFocusSettled(isFocused = { provinceFocused || userInteracted })
+    }
     BackHandler(onBack = onDone)
 
     Column(
         modifier
             .background(TvColors.Picker)
+            .onPreviewKeyEvent {
+                userInteracted = true
+                false
+            }
             .padding(start = 48.dp, end = 48.dp, top = 34.dp, bottom = 26.dp),
     ) {
         Text(stringResource(R.string.ui_tv_location_title), style = tvText(34f, FontWeight.SemiBold, 1.2f), color = TvColors.Ink)
@@ -194,7 +207,10 @@ fun TvLocationPicker(
                         container = if (selected) TvColors.Selected else Color.Transparent,
                         content = if (selected) TvColors.Ink else TvColors.Ink2,
                         focusRequester = if (name == initialProvince) provinceFocus else null,
-                        onFocus = { province = name },
+                        onFocus = {
+                            province = name
+                            if (name == initialProvince) provinceFocused = true
+                        },
                     ) {
                         Text(
                             if (english) list.first().provinceEn else name,

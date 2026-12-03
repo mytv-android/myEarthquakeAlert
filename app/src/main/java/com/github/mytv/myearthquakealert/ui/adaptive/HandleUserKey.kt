@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -104,6 +105,21 @@ fun FocusRequester.tryRequestFocus() {
         requestFocus()
     } catch (_: IllegalStateException) {
         // FocusRequester not yet attached to a focusable node
+    }
+}
+
+/** Requests focus for a few frames while the caller still wants it. */
+internal suspend fun FocusRequester.requestFocusSettled(
+    isFocused: () -> Boolean,
+    attempts: Int = 4,
+    cancelled: () -> Boolean = { false },
+) {
+    if (cancelled()) return
+    repeat(attempts) {
+        withFrameNanos { }
+        if (isFocused() || cancelled()) return
+        runCatching { requestFocus() }
+        withFrameNanos { }
     }
 }
 

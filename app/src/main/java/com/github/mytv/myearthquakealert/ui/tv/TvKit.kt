@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -124,20 +123,6 @@ internal fun tvDateLine(epochMillis: Long): String {
     val locale = Locale.getDefault()
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMdEEEE")
     return SimpleDateFormat(pattern, locale).format(Date(epochMillis))
-}
-
-/**
- * Requests the focus until [isFocused] reports it. When the focused element of the page
- * before was removed, the first request can be overtaken by the view moving the focus to
- * its first item (the 概览 tab); asking again a frame later settles it.
- */
-internal suspend fun FocusRequester.requestFocusSettled(isFocused: () -> Boolean, attempts: Int = 4) {
-    repeat(attempts) {
-        withFrameNanos { }
-        if (isFocused()) return
-        runCatching { requestFocus() }
-        withFrameNanos { }
-    }
 }
 
 /** A ring [gap] outside the element (redesign: box-shadow 0 0 0 3px bg, 0 0 0 6px #9BCBF9). */
