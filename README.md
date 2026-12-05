@@ -12,6 +12,10 @@ An Android earthquake early warning app built with Jetpack Compose, supporting p
 - **技术栈 (Tech Stack):** Jetpack Compose + Material 3 Expressive
 - **下载 (Download):** [GitHub Releases](https://github.com/mytv-android/myEarthquakeAlert/releases)
 
+## 宣传视频 (Promo Video)
+
+[▶️ myEarthQuakeAlert（my地震速报）宣传视频](https://youtu.be/pyrmyb159NY)
+
 ## 主要功能 (Main Features)
 
 - 实时地震预警 (Real-time earthquake early warning via WebSocket)
