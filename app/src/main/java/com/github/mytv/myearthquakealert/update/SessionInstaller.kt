@@ -1,12 +1,15 @@
 package com.github.mytv.myearthquakealert.update
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import com.github.mytv.myearthquakealert.data.model.UpdateInfo
 import com.github.mytv.myearthquakealert.service.ActiveAlertHolder
@@ -14,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -42,18 +47,72 @@ object SessionInstaller {
 
     private val _status = MutableStateFlow<Status>(Status.Idle)
     val status: StateFlow<Status> = _status.asStateFlow()
+    private val sessionMutex = Mutex()
 
     /** Whether this app may install packages (always true before Android 8, where the system asks). */
     fun canRequestInstalls(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+
+    /**
+     * Android 12+ can omit its confirmation only when this app is already the installer of
+     * record. This is an expectation, not a guarantee: OEM policy may still ask the user.
+     */
+    @Suppress("DEPRECATION")
+    fun silentInstallExpected(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val installer = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+            } else {
+                context.packageManager.getInstallerPackageName(context.packageName)
+            }
+        }.getOrNull()
+        return installer == context.packageName
+    }
+
+    /** Opens this app's 安装未知应用 setting (or the legacy global setting on Android 7.x). */
+    fun openInstallPermissionSettings(context: Context): Boolean {
+        val settings = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+        } else {
+            Intent(Settings.ACTION_SECURITY_SETTINGS)
+        }
+        fun launch(intent: Intent): Boolean = runCatching {
+            val launchIntent = if (context is Activity) intent else intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(launchIntent)
+        }.isSuccess
+        if (launch(settings)) return true
+        return launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+    }
+
+    /** Drops sessions left by an earlier attempt, e.g. after process death while confirming. */
+    suspend fun abandonStaleSessions(context: Context) {
+        sessionMutex.withLock {
+            if (_status.value is Status.Installing) return
+            abandonSessionsNow(context)
+        }
+    }
+
+    private fun abandonSessionsNow(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        runCatching {
+            val installer = context.packageManager.packageInstaller
+            installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        }
+    }
 
     fun reset() {
         _status.value = Status.Idle
     }
 
     /** A failure found before a session was created (e.g. the stored package changed). */
-    fun fail(info: UpdateInfo, failure: UpdateFailure) {
+    fun fail(context: Context, info: UpdateInfo, failure: UpdateFailure) {
         _status.value = Status.Failed(info, failure, null)
+        UpdateNotifications.showInstallFailed(
+            context,
+            "${info.versionName}.${info.versionCode}",
+            failureMessage(context, failure, null),
+        )
     }
 
     /** Writes [apk] into a new session and commits it. */
@@ -61,14 +120,24 @@ object SessionInstaller {
         val app = context.applicationContext
         if (!canRequestInstalls(app)) {
             _status.value = Status.NeedsPermission(info)
+            UpdateNotifications.showInstallPermission(app, "${info.versionName}.${info.versionCode}")
             return
         }
+        if (_status.value is Status.Installing) return
         _status.value = Status.Installing(info)
-        val result = withContext(Dispatchers.IO) { runCatching { commit(app, apk, info) } }
+        val result = withContext(Dispatchers.IO) {
+            sessionMutex.withLock { runCatching { commit(app, apk, info) } }
+        }
         result.exceptionOrNull()?.let { error ->
             Log.w(TAG, "session install failed", error)
             val failure = (error as? UpdateException)?.failure ?: UpdateFailure.INSTALL_FAILED
-            _status.value = Status.Failed(info, failure, (error as? UpdateException)?.detail ?: error.message)
+            val detail = (error as? UpdateException)?.detail ?: error.message
+            _status.value = Status.Failed(info, failure, detail)
+            UpdateNotifications.showInstallFailed(
+                app,
+                "${info.versionName}.${info.versionCode}",
+                failureMessage(app, failure, detail),
+            )
         }
     }
 
@@ -76,7 +145,7 @@ object SessionInstaller {
         if (!apk.isFile) throw UpdateException(UpdateFailure.FILE_MISSING)
         val installer = context.packageManager.packageInstaller
         // Sessions left by an earlier attempt (process died while waiting for confirmation).
-        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        abandonSessionsNow(context)
 
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -128,6 +197,7 @@ object SessionInstaller {
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         val versionName = intent.getStringExtra(EXTRA_VERSION_NAME).orEmpty()
         val versionCode = intent.getLongExtra(EXTRA_VERSION_CODE, 0L)
+        val versionLabel = if (versionName.isNotBlank() && versionCode > 0L) "$versionName.$versionCode" else versionName
         val info = when (val current = _status.value) {
             is Status.Installing -> current.info
             is Status.NeedsPermission -> current.info
@@ -140,22 +210,45 @@ object SessionInstaller {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = confirmIntent(intent) ?: run {
                     _status.value = Status.Failed(info, UpdateFailure.INSTALL_FAILED, message)
+                    UpdateNotifications.showInstallFailed(
+                        context,
+                        versionLabel,
+                        failureMessage(context, UpdateFailure.INSTALL_FAILED, message),
+                    )
                     return
                 }
                 if (info != null) _status.value = Status.Installing(info, confirm)
                 // Never put the installer over an alert; the page keeps 「继续安装」.
                 if (ActiveAlertHolder.activeAlert.value != null) return
+                // Keep a notification fallback even if a foreground launch is silently denied.
+                UpdateNotifications.showConfirm(context, versionLabel, Intent(confirm))
                 if (isInForeground()) {
-                    runCatching { context.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        .onFailure { UpdateNotifications.showConfirm(context, versionName, Intent(confirm)) }
-                } else {
-                    UpdateNotifications.showConfirm(context, versionName, Intent(confirm))
+                    val launched = runCatching {
+                        context.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }.isSuccess
+                    if (launched) UpdateNotifications.cancel(context, UpdateNotifications.ID_CONFIRM)
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> _status.value = Status.Succeeded
-            else -> _status.value = Status.Failed(info, failureOf(status), message)
+            else -> {
+                val failure = failureOf(status)
+                if (status == PackageInstaller.STATUS_FAILURE_BLOCKED && !canRequestInstalls(context)) {
+                    if (info != null) _status.value = Status.NeedsPermission(info)
+                    UpdateNotifications.showInstallPermission(context, versionLabel)
+                } else {
+                    _status.value = Status.Failed(info, failure, message)
+                    UpdateNotifications.showInstallFailed(context, versionLabel, failureMessage(context, failure, message))
+                }
+            }
         }
     }
+
+    private fun failureMessage(context: Context, failure: UpdateFailure, detail: String?): String =
+        if (failure.hasArgument) {
+            context.getString(failure.message, detail.orEmpty())
+        } else {
+            context.getString(failure.message)
+        }
 
     fun failureOf(status: Int): UpdateFailure = when (status) {
         PackageInstaller.STATUS_FAILURE_BLOCKED -> UpdateFailure.INSTALL_BLOCKED

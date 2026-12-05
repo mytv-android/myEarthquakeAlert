@@ -13,6 +13,8 @@ import com.github.mytv.myearthquakealert.diagnostics.LogTags
 import com.github.mytv.myearthquakealert.service.AppNotifications
 import com.github.mytv.myearthquakealert.service.EewMonitorService
 import com.github.mytv.myearthquakealert.service.StartOrigin
+import com.github.mytv.myearthquakealert.update.UpdateController
+import com.github.mytv.myearthquakealert.util.isUserUnlocked
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +63,10 @@ class BootReceiver : BroadcastReceiver() {
                 val app = context.applicationContext as MyEarthQuakeAlertApp
                 val settings = app.settingsRepository.settings.first()
                 val paused = settings.isPaused()
+                if (!isBoot && context.isUserUnlocked()) {
+                    runCatching { UpdateController.get(context).onPackageReplaced() }
+                        .onFailure { Log.w(TAG, "$action: update cleanup failed", it) }
+                }
                 when {
                     !settings.serviceEnabled -> Unit
                     !isBoot -> {

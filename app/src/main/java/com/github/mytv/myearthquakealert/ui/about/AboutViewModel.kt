@@ -89,7 +89,7 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
 
     fun deferInstall() = controller.deferInstall()
 
-    fun onResumed() = controller.onResumed()
+    fun onInstallPageOpened() = controller.onInstallPageOpened()
 
     /** 稍后 / 取消 on a card: back to the quiet state of that step. */
     fun dismiss(state: UpdateState) {
@@ -115,6 +115,7 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
         when (state) {
             is UpdateState.Available -> controller.onShown(UpdateNotifications.ID_AVAILABLE)
             is UpdateState.ReadyToInstall -> controller.onShown(UpdateNotifications.ID_READY)
+            is UpdateState.NeedsInstallPermission -> controller.onShown(UpdateNotifications.ID_FAILED)
             is UpdateState.Error -> controller.onShown(UpdateNotifications.ID_FAILED)
             is UpdateState.Installing -> controller.onShown(UpdateNotifications.ID_CONFIRM)
             else -> Unit

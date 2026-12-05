@@ -84,6 +84,10 @@ class ApkVerifier(private val context: Context) {
         val archive = archiveInfo(pm, apk) ?: throw UpdateException(UpdateFailure.UNREADABLE)
         if (archive.packageName != context.packageName) throw UpdateException(UpdateFailure.PACKAGE)
         if (versionCodeOf(archive) != info.versionCode) throw UpdateException(UpdateFailure.VERSION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val minSdk = archive.applicationInfo?.minSdkVersion ?: 0
+            if (minSdk > Build.VERSION.SDK_INT) throw UpdateException(UpdateFailure.MIN_SDK, minSdk.toString())
+        }
         val installed = installedInfo(pm) ?: throw UpdateException(UpdateFailure.SIGNATURE)
         if (!SignatureMatch.matches(signers(installed), signers(archive))) throw UpdateException(UpdateFailure.SIGNATURE)
     }
@@ -120,12 +124,9 @@ class ApkVerifier(private val context: Context) {
     private fun signers(info: PackageInfo): SignerSet {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val signing = info.signingInfo ?: return SignerSet(emptySet())
-            return if (signing.hasMultipleSigners()) {
-                SignerSet(digests(signing.apkContentsSigners).toSet())
-            } else {
-                val lineage = digests(signing.signingCertificateHistory)
-                SignerSet(setOfNotNull(lineage.lastOrNull()), lineage)
-            }
+            val current = digests(signing.apkContentsSigners).toSet()
+            val lineage = digests(signing.signingCertificateHistory)
+            return SignerSet(current, lineage)
         }
         return SignerSet(digests(info.signatures).toSet())
     }

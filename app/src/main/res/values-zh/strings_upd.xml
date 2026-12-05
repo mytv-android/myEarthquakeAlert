@@ -11,6 +11,9 @@
     <string name="upd_notify_ready_text">已下载并通过校验，点按安装。</string>
     <string name="upd_notify_confirm_title">继续安装 %1$s</string>
     <string name="upd_notify_confirm_text">点按确认安装。</string>
+    <string name="upd_notify_install_failed_title">更新 %1$s 安装失败</string>
+    <string name="upd_notify_permission_title">%1$s 需要安装权限</string>
+    <string name="upd_notify_permission_text">请允许本应用「安装未知应用」，然后返回继续。</string>
 
     <!-- 下载 -->
     <string name="upd_pause">暂停</string>
@@ -36,6 +39,10 @@
     <string name="upd_alert_active">预警进行中，结束后再安装。</string>
     <string name="upd_installing_title">正在安装</string>
     <string name="upd_installing_desc">请在系统安装界面确认。安装完成后应用会重新启动，监测自动恢复。</string>
+    <string name="upd_installing_preparing">正在准备系统安装界面，出现后请确认安装。</string>
+    <string name="upd_installing_silent">正在直接安装并重启应用。若设备策略要求确认，系统安装界面仍会打开。</string>
+    <string name="upd_install_expected_confirm">系统将弹出安装确认，请点击继续。本次由应用内安装后，Android 12+ 上的后续更新才可能直接安装。</string>
+    <string name="upd_install_expected_silent">当前版本由本应用安装，Android 12+ 通常会直接安装并重启应用；设备策略仍可能要求确认。</string>
     <string name="upd_continue_install">继续安装</string>
 
     <!-- 失败 -->

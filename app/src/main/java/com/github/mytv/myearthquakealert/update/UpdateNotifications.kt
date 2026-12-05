@@ -56,7 +56,7 @@ object UpdateNotifications {
         val channel = context.getString(if (info.prerelease) R.string.pg_channel_preview else R.string.pg_channel_stable)
         val text = context.getString(R.string.upd_notify_available_text, channel)
         val notification = builder(context, R.drawable.ic_rds_update)
-            .setContentTitle(context.getString(R.string.upd_notify_available_title, info.versionName))
+            .setContentTitle(context.getString(R.string.upd_notify_available_title, versionLabel(info)))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOf(text).plus(info.notes.filter { it.isNotBlank() }.map { "• $it" }).joinToString("\n")))
             .setContentIntent(openUpdatePage(context))
@@ -71,7 +71,7 @@ object UpdateNotifications {
         ensureChannel(context)
         val percent = if (total > 0) (downloaded * 100 / total).toInt().coerceIn(0, 100) else 0
         val b = builder(context, R.drawable.ic_rds_download)
-            .setContentTitle(context.getString(R.string.upd_notify_downloading, info.versionName))
+            .setContentTitle(context.getString(R.string.upd_notify_downloading, versionLabel(info)))
             .setContentIntent(openUpdatePage(context))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -91,7 +91,7 @@ object UpdateNotifications {
         ensureChannel(context)
         AppNotifications.cancel(context, ID_FAILED)
         val notification = builder(context, R.drawable.ic_rds_verified)
-            .setContentTitle(context.getString(R.string.upd_notify_ready_title, info.versionName))
+            .setContentTitle(context.getString(R.string.upd_notify_ready_title, versionLabel(info)))
             .setContentText(context.getString(R.string.upd_notify_ready_text))
             .setContentIntent(openUpdatePage(context))
             .addAction(R.drawable.ic_svc_check, context.getString(R.string.update_install), openUpdatePage(context))
@@ -107,10 +107,49 @@ object UpdateNotifications {
             .setContentTitle(context.getString(R.string.rds_upd_failed_title))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setSubText(info.versionName)
+            .setSubText(versionLabel(info))
             .setContentIntent(openUpdatePage(context))
             // 重试 lives on the update card; the action takes the user there.
             .addAction(R.drawable.ic_rds_sync, context.getString(R.string.update_retry), openUpdatePage(context))
+            .setAutoCancel(true)
+            .build()
+        AppNotifications.notify(context, ID_FAILED, notification)
+    }
+
+    /** An install session failed, including when the receiver process had no UI state. */
+    fun showInstallFailed(context: Context, versionName: String, message: String) {
+        if (alertActive) return
+        ensureChannel(context)
+        val title = if (versionName.isBlank()) {
+            context.getString(R.string.upd_err_title_install)
+        } else {
+            context.getString(R.string.upd_notify_install_failed_title, versionName)
+        }
+        val notification = builder(context, R.drawable.ic_rds_error)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setContentIntent(openUpdatePage(context))
+            .addAction(R.drawable.ic_rds_sync, context.getString(R.string.update_retry), openUpdatePage(context))
+            .setAutoCancel(true)
+            .build()
+        AppNotifications.notify(context, ID_FAILED, notification)
+    }
+
+    /** The installer rejected the session because 安装未知应用 is no longer granted. */
+    fun showInstallPermission(context: Context, versionName: String) {
+        if (alertActive) return
+        ensureChannel(context)
+        val title = if (versionName.isBlank()) {
+            context.getString(R.string.pg_update_permission_title)
+        } else {
+            context.getString(R.string.upd_notify_permission_title, versionName)
+        }
+        val notification = builder(context, R.drawable.ic_rds_install)
+            .setContentTitle(title)
+            .setContentText(context.getString(R.string.upd_notify_permission_text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.upd_notify_permission_text)))
+            .setContentIntent(openUpdatePage(context))
             .setAutoCancel(true)
             .build()
         AppNotifications.notify(context, ID_FAILED, notification)
@@ -155,4 +194,6 @@ object UpdateNotifications {
         NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(icon)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+
+    private fun versionLabel(info: UpdateInfo): String = "${info.versionName}.${info.versionCode}"
 }

@@ -1,11 +1,7 @@
 package com.github.mytv.myearthquakealert.ui.about
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.net.ConnectivityManager
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,9 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.mytv.myearthquakealert.BuildConfig
 import com.github.mytv.myearthquakealert.R
@@ -171,10 +165,17 @@ fun UpdateStateCard(
     val state by viewModel.updateState.collectAsStateWithLifecycle()
     val alert by ActiveAlertHolder.activeAlert.collectAsStateWithLifecycle()
     val tv = LocalResolvedLayout.current.kind == LayoutKind.TV
+    var silentInstallExpected by remember(context) { mutableStateOf(SessionInstaller.silentInstallExpected(context)) }
+    var canRequestInstalls by remember(context) { mutableStateOf(SessionInstaller.canRequestInstalls(context)) }
     var meteredConfirm by remember { mutableStateOf<UpdateInfo?>(null) }
     val primaryFocus = remember { FocusRequester() }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResumed() }
+    LifecycleResumeEffect(context) {
+        silentInstallExpected = SessionInstaller.silentInstallExpected(context)
+        canRequestInstalls = SessionInstaller.canRequestInstalls(context)
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(Unit) { viewModel.onInstallPageOpened() }
     LaunchedEffect(state) { viewModel.onShown(state) }
     // TV: focus lands on 立即更新 / 立即安装 (design §8 电视).
     val focusKey = state.let { it is UpdateState.Available || (it is UpdateState.ReadyToInstall && !it.deferred) }
@@ -292,8 +293,10 @@ fun UpdateStateCard(
             } else if (s.deferred) {
                 CardText(stringResource(R.string.upd_ready_deferred))
             } else {
-                CardText(stringResource(R.string.upd_verified_detail, stringResource(R.string.pg_update_verified_desc)) + stringResource(R.string.pg_update_install_note))
-                if (!SessionInstaller.canRequestInstalls(context)) CardText(stringResource(R.string.upd_permission_first))
+                CardText(stringResource(if (silentInstallExpected) R.string.upd_install_expected_silent else R.string.upd_install_expected_confirm))
+                CardText(stringResource(R.string.upd_verified_detail, stringResource(R.string.pg_update_verified_desc)))
+                CardText(stringResource(R.string.pg_update_install_note))
+                if (!canRequestInstalls) CardText(stringResource(R.string.upd_permission_first))
             }
         }
         is UpdateState.NeedsInstallPermission -> frame(
@@ -302,7 +305,7 @@ fun UpdateStateCard(
             stringResource(R.string.pg_update_permission_title),
             listOf(
                 CardAction(cancel, { viewModel.dismiss(s) }),
-                CardAction(stringResource(R.string.pg_update_grant), { openUnknownSources(context) }, primary = true),
+                CardAction(stringResource(R.string.pg_update_grant), { SessionInstaller.openInstallPermissionSettings(context) }, primary = true),
             ),
         ) {
             VersionLine(s.info)
@@ -316,7 +319,15 @@ fun UpdateStateCard(
             if (s.canContinue) listOf(CardAction(stringResource(R.string.upd_continue_install), { viewModel.continueInstall(context) }, primary = true)) else emptyList(),
         ) {
             VersionLine(s.info)
-            SpinnerText(stringResource(R.string.upd_installing_desc))
+            SpinnerText(
+                stringResource(
+                    when {
+                        s.canContinue -> R.string.upd_installing_desc
+                        silentInstallExpected -> R.string.upd_installing_silent
+                        else -> R.string.upd_installing_preparing
+                    }
+                )
+            )
         }
         is UpdateState.Error -> {
             val heading = when (s.stage) {
@@ -595,21 +606,3 @@ private fun WavyBar(progress: Float) {
 
 private fun isMetered(context: Context): Boolean =
     context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
-
-/** 安装未知应用 for this app (Android 8+), with the app details page as fallback. */
-private fun openUnknownSources(context: Context) {
-    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
-    } else {
-        Intent(Settings.ACTION_SECURITY_SETTINGS)
-    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        runCatching {
-            context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
-    }
-}

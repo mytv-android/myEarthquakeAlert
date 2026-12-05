@@ -11,6 +11,9 @@
     <string name="upd_notify_ready_text">Downloaded and verified. Tap to install.</string>
     <string name="upd_notify_confirm_title">Continue installing %1$s</string>
     <string name="upd_notify_confirm_text">Tap to confirm the installation.</string>
+    <string name="upd_notify_install_failed_title">Couldn\'t install update %1$s</string>
+    <string name="upd_notify_permission_title">Installation permission needed for %1$s</string>
+    <string name="upd_notify_permission_text">Allow \"Install unknown apps\" for this app, then return to continue.</string>
 
     <!-- Download -->
     <string name="upd_pause">Pause</string>
@@ -36,6 +39,10 @@
     <string name="upd_alert_active">An alert is in progress. Install once it has ended.</string>
     <string name="upd_installing_title">Installing</string>
     <string name="upd_installing_desc">Confirm in the system installer. The app restarts when it\'s done and monitoring resumes by itself.</string>
+    <string name="upd_installing_preparing">Preparing the system installer. Confirm the installation when it appears.</string>
+    <string name="upd_installing_silent">Installing directly and restarting the app. If the device requires confirmation, the system installer will open.</string>
+    <string name="upd_install_expected_confirm">The system installer will ask you to confirm. After this update installs from inside the app, later updates may be able to install directly on Android 12+.</string>
+    <string name="upd_install_expected_silent">This app installed the current version, so Android 12+ can usually install the update directly. A device policy may still ask for confirmation.</string>
     <string name="upd_continue_install">Continue installing</string>
 
     <!-- Failures -->

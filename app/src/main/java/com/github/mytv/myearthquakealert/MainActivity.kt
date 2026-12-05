@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Permissions, battery and DND may have changed in the system settings meanwhile.
         DeliveryChecks.refresh(this)
+        UpdateController.get(this).onResumed()
         healMonitoring()
     }
 

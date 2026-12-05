@@ -83,6 +83,8 @@ class UpdateController private constructor(context: Context) {
     /** 稍后 on the ready card: collapsed for the rest of this process. */
     val installDeferred: StateFlow<Boolean> = _installDeferred.asStateFlow()
 
+    @Volatile private var installInFlight = false
+
     /** The latest run of the download work (survives leaving the page and process death). */
     val download: Flow<DownloadSnapshot?> = workManager.getWorkInfosForUniqueWorkFlow(UpdateDownloadWorker.NAME)
         .map { infos -> infos.lastOrNull()?.let(::snapshotOf) }
@@ -238,25 +240,64 @@ class UpdateController private constructor(context: Context) {
 
     /** 立即安装: re-checks the stored hash, then commits a PackageInstaller session. */
     fun install() {
-        if (alertActive) return
+        if (alertActive || installInFlight) return
+        installInFlight = true
         scope.launch {
-            val ready = store.ready.value ?: return@launch
-            val file = File(ready.path)
-            val ok = withContext(Dispatchers.IO) { file.isFile && Sha256.of(file).equals(ready.sha256, ignoreCase = true) }
-            if (!ok) {
-                file.delete()
-                store.setReady(null)
-                SessionInstaller.fail(ready.info, if (file.exists()) UpdateFailure.SHA256 else UpdateFailure.FILE_MISSING)
-                return@launch
+            try {
+                val ready = store.ready.value ?: return@launch
+                val file = File(ready.path)
+                val failure = withContext(Dispatchers.IO) {
+                    when {
+                        !file.isFile -> UpdateFailure.FILE_MISSING
+                        !runCatching { Sha256.of(file).equals(ready.sha256, ignoreCase = true) }.getOrDefault(false) -> UpdateFailure.SHA256
+                        else -> null
+                    }
+                }
+                if (failure != null) {
+                    file.delete()
+                    store.setReady(null)
+                    SessionInstaller.fail(app, ready.info, failure)
+                    return@launch
+                }
+                UpdateNotifications.cancel(app, UpdateNotifications.ID_READY)
+                SessionInstaller.install(app, file, ready.info)
+            } finally {
+                installInFlight = false
             }
-            UpdateNotifications.cancel(app, UpdateNotifications.ID_READY)
-            SessionInstaller.install(app, file, ready.info)
         }
     }
 
     /** Back on the page after the 安装未知应用 settings: continue once granted. */
     fun onResumed() {
         if (SessionInstaller.status.value is SessionInstaller.Status.NeedsPermission && SessionInstaller.canRequestInstalls(app)) install()
+    }
+
+    /** Opening the update page after process death: discard sessions this process can no longer drive. */
+    fun onInstallPageOpened() {
+        if (SessionInstaller.status.value !is SessionInstaller.Status.Idle) return
+        scope.launch(Dispatchers.IO) { SessionInstaller.abandonStaleSessions(app) }
+    }
+
+    /** MY_PACKAGE_REPLACED: drop the old package/session and any stale update notifications. */
+    suspend fun onPackageReplaced() = withContext(Dispatchers.IO) {
+        workManager.cancelUniqueWork(UpdateDownloadWorker.NAME)
+        UpdateNotifications.cancel(
+            app,
+            UpdateNotifications.ID_AVAILABLE,
+            UpdateNotifications.ID_PROGRESS,
+            UpdateNotifications.ID_READY,
+            UpdateNotifications.ID_CONFIRM,
+            UpdateNotifications.ID_FAILED,
+        )
+        SessionInstaller.reset()
+        SessionInstaller.abandonStaleSessions(app)
+        store.setReady(null)
+        store.setPending(null)
+        store.setDismissedWork(null)
+        store.clearKnown()
+        _check.value = CheckState.UpToDate
+        _installDeferred.value = false
+        tidyFiles()
     }
 
     fun deferInstall() {
@@ -269,7 +310,10 @@ class UpdateController private constructor(context: Context) {
 
     /** 继续安装: the system confirmation screen again. */
     fun continueInstall(context: Context) {
-        if (!SessionInstaller.launchConfirm(context)) install()
+        if (!SessionInstaller.launchConfirm(context)) {
+            SessionInstaller.reset()
+            install()
+        }
     }
 
     /** The page shows a state: its notification is redundant now. */
