@@ -14,7 +14,11 @@ An Android earthquake early warning app built with Jetpack Compose, supporting p
 
 ## 宣传视频 (Promo Video)
 
-[▶️ myEarthQuakeAlert（my地震速报）宣传视频](https://youtu.be/pyrmyb159NY)
+<p align="center">
+  <a href="https://youtu.be/pyrmyb159NY">
+    <img src="https://i.ytimg.com/vi/pyrmyb159NY/maxresdefault.jpg" alt="myEarthQuakeAlert（my地震速报）宣传视频" width="640" style="border-radius: 16px;">
+  </a>
+</p>
 
 ## 主要功能 (Main Features)
 
