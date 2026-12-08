@@ -14,6 +14,7 @@ junit = "4.13.2"
 coroutines-test = "1.10.2"
 activity-compose = "1.10.1"
 core-ktx = "1.16.0"
+core-splashscreen = "1.2.0"
 work = "2.11.2"
 window = "1.5.1"
 tv-material = "1.0.1"
@@ -48,6 +49,7 @@ osmdroid = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "o
 datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity-compose" }
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
+core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "core-splashscreen" }
 compose-material3-navigation-suite = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite", version.ref = "material3" }
 compose-material3-adaptive-layout = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout" }
 compose-material3-adaptive-navigation = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation" }

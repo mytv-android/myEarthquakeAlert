@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.MyEarthQuakeAlert" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
-        <item name="android:windowBackground">#F7F9FB</item>
+        <item name="android:windowBackground">@color/splash_surface</item>
+    </style>
+
+    <style name="Theme.MyEarthQuakeAlert.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_surface</item>
+        <item name="postSplashScreenTheme">@style/Theme.MyEarthQuakeAlert</item>
+        <item name="android:windowBackground">@color/splash_surface</item>
     </style>
 </resources>

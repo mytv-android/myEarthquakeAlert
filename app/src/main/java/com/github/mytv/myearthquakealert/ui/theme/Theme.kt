@@ -1,8 +1,10 @@
 package com.github.mytv.myearthquakealert.ui.theme
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -128,6 +130,23 @@ fun isDarkFor(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
 }
 
 /**
+ * Selects the same colour scheme for Compose and the pre-Compose startup window.
+ * Dynamic colours are opt-in; the app normally uses its fixed slate-blue identity.
+ */
+internal fun appColorScheme(
+    context: Context,
+    darkTheme: Boolean,
+    dynamicColor: Boolean = false,
+): ColorScheme = when {
+    dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        if (darkTheme) dynamicDarkColorScheme(context)
+        else dynamicLightColorScheme(context)
+    }
+    darkTheme -> EeqDarkColorScheme
+    else -> EeqLightColorScheme
+}
+
+/**
  * The app theme: fixed slate-blue schemes (never wallpaper colours), MotionScheme.expressive()
  * and [MaterialTheme.status] colours. [tv] switches to the 10-foot type scale.
  */
@@ -139,15 +158,8 @@ fun MyEarthQuakeAlertTheme(
     tv: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context)
-            else dynamicLightColorScheme(context)
-        }
-        darkTheme -> EeqDarkColorScheme
-        else -> EeqLightColorScheme
-    }
+    val context = LocalContext.current
+    val colorScheme = appColorScheme(context, darkTheme, dynamicColor)
 
     CompositionLocalProvider(LocalStatusColors provides if (darkTheme) DarkStatusColors else LightStatusColors) {
         MaterialExpressiveTheme(
