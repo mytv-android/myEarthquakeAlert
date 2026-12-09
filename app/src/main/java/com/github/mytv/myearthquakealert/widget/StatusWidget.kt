@@ -105,13 +105,18 @@ class StatusWidget : GlanceAppWidget(errorUiLayout = R.layout.widget_status_erro
 
     override fun onCompositionError(context: Context, glanceId: GlanceId, appWidgetId: Int, throwable: Throwable) {
         Log.e(TAG, "widget $appWidgetId failed", throwable)
+        val manager = AppWidgetManager.getInstance(context)
+        if (manager == null) {
+            Log.w(TAG, "AppWidgetManager unavailable; cannot update widget error UI")
+            return
+        }
         val views = RemoteViews(context.packageName, R.layout.widget_status_error)
         val pending = PendingIntent.getActivity(
             context, REQUEST_ERROR, openAppIntent(context, Destination.OVERVIEW),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         views.setOnClickPendingIntent(R.id.widget_status_error_root, pending)
-        AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, views)
+        manager.updateAppWidget(appWidgetId, views)
     }
 
     private companion object {

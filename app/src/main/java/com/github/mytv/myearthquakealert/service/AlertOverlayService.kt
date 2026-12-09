@@ -114,7 +114,12 @@ class AlertOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
         lifecycleRegistry.currentState = Lifecycle.State.RESUMED
 
-        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val wm = getSystemService(WINDOW_SERVICE) as? WindowManager
+        if (wm == null) {
+            Log.w(TAG, "WindowManager unavailable; cannot show alert overlay")
+            removeAndStop()
+            return
+        }
         windowManager = wm
         val app = application as MyEarthQuakeAlertApp
         val tv = DeviceState.isTv(this)

@@ -69,8 +69,8 @@ object AppNotifications {
     }
 
     fun cancelBootNotice(context: Context) {
-        NotificationManagerCompat.from(context).cancel(ID_BOOT_NOTICE)
-        NotificationManagerCompat.from(context).cancel(ID_STOPPED)
+        cancel(context, ID_BOOT_NOTICE)
+        cancel(context, ID_STOPPED)
     }
 
     /**
@@ -151,6 +151,7 @@ object AppNotifications {
 
     @SuppressLint("MissingPermission") // checked through areNotificationsEnabled()
     fun notify(context: Context, id: Int, notification: Notification) {
+        if (context.getSystemService(NotificationManager::class.java) == null) return
         try {
             val manager = NotificationManagerCompat.from(context)
             if (manager.areNotificationsEnabled()) manager.notify(id, notification)
@@ -160,7 +161,8 @@ object AppNotifications {
     }
 
     fun cancel(context: Context, id: Int) {
-        NotificationManagerCompat.from(context).cancel(id)
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.cancel(id)
     }
 
     /** Creates every channel once per process. */

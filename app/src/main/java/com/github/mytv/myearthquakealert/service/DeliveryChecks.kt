@@ -20,21 +20,25 @@ import com.github.mytv.myearthquakealert.util.AutoStartSettings
  */
 object DeliveryChecks {
 
-    fun missing(context: Context): Set<DeliveryRequirement> = buildSet {
-        if (!notificationsAllowed(context)) add(DeliveryRequirement.NOTIFICATIONS)
-        if (!Settings.canDrawOverlays(context)) add(DeliveryRequirement.OVERLAY)
-        if (Build.VERSION.SDK_INT >= 34 &&
-            !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
-        ) add(DeliveryRequirement.FULL_SCREEN_INTENT)
-        if (!locationGranted(context)) add(DeliveryRequirement.LOCATION)
-        if (!context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)) {
-            add(DeliveryRequirement.BATTERY_OPTIMIZATION)
+    fun missing(context: Context): Set<DeliveryRequirement> {
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        val power = context.getSystemService(PowerManager::class.java)
+        return buildSet {
+            if (!notificationsAllowed(context, notifications)) add(DeliveryRequirement.NOTIFICATIONS)
+            if (!Settings.canDrawOverlays(context)) add(DeliveryRequirement.OVERLAY)
+            if (Build.VERSION.SDK_INT >= 34 && notifications?.canUseFullScreenIntent() != true) {
+                add(DeliveryRequirement.FULL_SCREEN_INTENT)
+            }
+            if (!locationGranted(context)) add(DeliveryRequirement.LOCATION)
+            if (power?.isIgnoringBatteryOptimizations(context.packageName) != true) {
+                add(DeliveryRequirement.BATTERY_OPTIMIZATION)
+            }
+            if (notifications?.isNotificationPolicyAccessGranted != true) {
+                add(DeliveryRequirement.DND_ACCESS)
+            }
+            // Not detectable: listed on ROMs known to block boot broadcasts (a reminder, never blocking).
+            if (AutoStartSettings.isRestricted()) add(DeliveryRequirement.AUTO_START)
         }
-        if (!context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
-            add(DeliveryRequirement.DND_ACCESS)
-        }
-        // Not detectable: listed on ROMs known to block boot broadcasts (a reminder, never blocking).
-        if (AutoStartSettings.isRestricted()) add(DeliveryRequirement.AUTO_START)
     }
 
     /** Recomputes [missing] and publishes it in [MonitorStatus.state]. */
@@ -87,8 +91,9 @@ object DeliveryChecks {
         }
     }
 
-    private fun notificationsAllowed(context: Context): Boolean =
-        NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+    private fun notificationsAllowed(context: Context, manager: NotificationManager?): Boolean =
+        manager != null &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
