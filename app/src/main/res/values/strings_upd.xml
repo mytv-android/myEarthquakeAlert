@@ -44,6 +44,8 @@
     <string name="upd_install_expected_confirm">The system installer will ask you to confirm. After this update installs from inside the app, later updates may be able to install directly on Android 12+.</string>
     <string name="upd_install_expected_silent">This app installed the current version, so Android 12+ can usually install the update directly. A device policy may still ask for confirmation.</string>
     <string name="upd_continue_install">Continue installing</string>
+    <string name="upd_external_title">Waiting for the system installer</string>
+    <string name="upd_external_desc">The device\'s own installer is installing the update, so this app\'s install permission no longer applies. Finish the installation there; if no installer opened, go back and try again.</string>
 
     <!-- Failures -->
     <string name="upd_err_title_check">Couldn\'t check for updates</string>
@@ -71,4 +73,5 @@
     <string name="upd_err_install_incompatible">This version isn\'t compatible with this device</string>
     <string name="upd_err_install_timeout">The installation timed out</string>
     <string name="upd_err_install_failed">The installation didn\'t complete</string>
+    <string name="upd_err_no_installer">No system installer is available. The verified package is saved at %1$s; open it with a file manager to install.</string>
 </resources>

@@ -84,6 +84,8 @@ class UpdateController private constructor(context: Context) {
     val installDeferred: StateFlow<Boolean> = _installDeferred.asStateFlow()
 
     @Volatile private var installInFlight = false
+    /** 去授权 attempts in this process; the ROM installer takes over once they run out. */
+    private var permissionAttempts = 0
 
     /** The latest run of the download work (survives leaving the page and process death). */
     val download: Flow<DownloadSnapshot?> = workManager.getWorkInfosForUniqueWorkFlow(UpdateDownloadWorker.NAME)
@@ -197,6 +199,7 @@ class UpdateController private constructor(context: Context) {
             }
             store.setDismissedWork(null)
             if (SessionInstaller.status.value is SessionInstaller.Status.Failed) SessionInstaller.reset()
+            permissionAttempts = 0
             _installDeferred.value = false
             UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED)
             UpdateDownloadWorker.enqueue(app, info, unmetered)
@@ -267,9 +270,55 @@ class UpdateController private constructor(context: Context) {
         }
     }
 
-    /** Back on the page after the 安装未知应用 settings: continue once granted. */
+    /**
+     * 去授权: opens a page that grants 安装未知应用. When the ROM registers none (common on TV),
+     * the verified package goes straight to the ROM's own installer instead of dead-ending.
+     */
+    fun requestInstallPermission(context: Context) {
+        val info = (SessionInstaller.status.value as? SessionInstaller.Status.NeedsPermission)?.info ?: return
+        if (SessionInstaller.openInstallPermissionSettings(context)) {
+            permissionAttempts++
+        } else {
+            installExternally(info)
+        }
+    }
+
+    /** Back on the page after the 安装未知应用 settings: continue once granted, else fall back. */
     fun onResumed() {
-        if (SessionInstaller.status.value is SessionInstaller.Status.NeedsPermission && SessionInstaller.canRequestInstalls(app)) install()
+        val info = (SessionInstaller.status.value as? SessionInstaller.Status.NeedsPermission)?.info ?: return
+        when {
+            SessionInstaller.canRequestInstalls(app) -> {
+                permissionAttempts = 0
+                install()
+            }
+            permissionAttempts >= MAX_PERMISSION_ATTEMPTS -> installExternally(info)
+        }
+    }
+
+    /**
+     * 兜底: the ROM's installer installs as itself, so this app's missing appop does not apply.
+     * The state moves to 等待系统安装; no PackageInstaller session is committed meanwhile.
+     */
+    private fun installExternally(info: UpdateInfo) {
+        if (installInFlight) return
+        installInFlight = true
+        scope.launch {
+            try {
+                val ready = store.ready.value?.takeIf { it.info.versionCode == info.versionCode }
+                if (ready == null) {
+                    SessionInstaller.fail(app, info, UpdateFailure.FILE_MISSING)
+                } else {
+                    SessionInstaller.installExternally(app, File(ready.path), info)
+                }
+            } finally {
+                installInFlight = false
+            }
+        }
+    }
+
+    /** 取消 on the 等待系统安装 card: back to the verified package. */
+    fun dismissExternalInstall() {
+        if (SessionInstaller.status.value is SessionInstaller.Status.WaitingExternal) SessionInstaller.reset()
     }
 
     /** Opening the update page after process death: discard sessions this process can no longer drive. */
@@ -290,6 +339,7 @@ class UpdateController private constructor(context: Context) {
             UpdateNotifications.ID_FAILED,
         )
         SessionInstaller.reset()
+        permissionAttempts = 0
         SessionInstaller.abandonStaleSessions(app)
         store.setReady(null)
         store.setPending(null)
@@ -396,6 +446,8 @@ class UpdateController private constructor(context: Context) {
         private const val START_INTERVAL_MS = 60 * 60 * 1000L
         /** The daily worker skips its check when the app checked within this window. */
         private const val WORKER_INTERVAL_MS = 12 * 60 * 60 * 1000L
+        /** 去授权 returns without the permission this many times → the ROM installer takes over. */
+        private const val MAX_PERMISSION_ATTEMPTS = 2
         private val RUNNING_PHASES = setOf(DownloadPhase.WAITING, DownloadPhase.RUNNING, DownloadPhase.VERIFYING)
 
         @Volatile private var instance: UpdateController? = null

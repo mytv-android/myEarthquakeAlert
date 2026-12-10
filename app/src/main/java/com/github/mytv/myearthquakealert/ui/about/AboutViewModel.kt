@@ -55,6 +55,8 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
         data class NeedsInstallPermission(val apkFile: File, val info: UpdateInfo) : UpdateState()
         /** Session committed; [canContinue] once the system asked for confirmation. */
         data class Installing(val info: UpdateInfo, val canContinue: Boolean) : UpdateState()
+        /** The package went to the ROM's own installer after the permission pages never opened. */
+        data class WaitingSystemInstall(val info: UpdateInfo) : UpdateState()
         data class Error(
             val stage: Stage,
             val failure: UpdateFailure,
@@ -87,6 +89,11 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
 
     fun continueInstall(context: Context) = controller.continueInstall(context)
 
+    /** 去授权; falls back to the ROM's installer when no settings page opens on this device. */
+    fun requestInstallPermission(context: Context) = controller.requestInstallPermission(context)
+
+    fun dismissSystemInstall() = controller.dismissExternalInstall()
+
     fun deferInstall() = controller.deferInstall()
 
     fun onInstallPageOpened() = controller.onInstallPageOpened()
@@ -100,6 +107,7 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
                 else -> state.workId?.let(controller::dismissDownloadFailure)
             }
             is UpdateState.NeedsInstallPermission -> controller.dismissInstallFailure()
+            is UpdateState.WaitingSystemInstall -> controller.dismissExternalInstall()
             else -> controller.dismissCheck()
         }
     }
@@ -118,6 +126,7 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
             is UpdateState.NeedsInstallPermission -> controller.onShown(UpdateNotifications.ID_FAILED)
             is UpdateState.Error -> controller.onShown(UpdateNotifications.ID_FAILED)
             is UpdateState.Installing -> controller.onShown(UpdateNotifications.ID_CONFIRM)
+            is UpdateState.WaitingSystemInstall -> controller.onShown(UpdateNotifications.ID_READY, UpdateNotifications.ID_FAILED)
             else -> Unit
         }
     }

@@ -31,7 +31,9 @@ enum class UpdateFailure(@param:StringRes val message: Int, val hasArgument: Boo
     INSTALL_STORAGE(R.string.upd_err_install_storage),
     INSTALL_INCOMPATIBLE(R.string.upd_err_install_incompatible),
     INSTALL_TIMEOUT(R.string.upd_err_install_timeout),
-    INSTALL_FAILED(R.string.upd_err_install_failed);
+    INSTALL_FAILED(R.string.upd_err_install_failed),
+    /** No settings page and no system installer: the detail is where the package was left. */
+    NO_INSTALLER(R.string.upd_err_no_installer, hasArgument = true);
 
     companion object {
         fun fromName(name: String?): UpdateFailure? = entries.firstOrNull { it.name == name }

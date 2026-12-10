@@ -305,12 +305,21 @@ fun UpdateStateCard(
             stringResource(R.string.pg_update_permission_title),
             listOf(
                 CardAction(cancel, { viewModel.dismiss(s) }),
-                CardAction(stringResource(R.string.pg_update_grant), { SessionInstaller.openInstallPermissionSettings(context) }, primary = true),
+                CardAction(stringResource(R.string.pg_update_grant), { viewModel.requestInstallPermission(context) }, primary = true),
             ),
         ) {
             VersionLine(s.info)
             CardText(stringResource(R.string.upd_permission_explain))
             CardText(stringResource(R.string.pg_update_permission_desc))
+        }
+        is UpdateState.WaitingSystemInstall -> frame(
+            CardTone.INFO,
+            Icons.Filled.InstallMobile,
+            stringResource(R.string.upd_external_title),
+            listOf(CardAction(cancel, viewModel::dismissSystemInstall)),
+        ) {
+            VersionLine(s.info)
+            CardText(stringResource(R.string.upd_external_desc))
         }
         is UpdateState.Installing -> frame(
             CardTone.INFO,

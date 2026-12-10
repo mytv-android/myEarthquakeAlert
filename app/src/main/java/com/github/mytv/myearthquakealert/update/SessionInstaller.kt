@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import androidx.core.content.FileProvider
 import com.github.mytv.myearthquakealert.data.model.UpdateInfo
 import com.github.mytv.myearthquakealert.service.ActiveAlertHolder
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,9 @@ import java.io.File
  */
 object SessionInstaller {
     private const val TAG = "SessionInstaller"
+    private const val APK_MIME = "application/vnd.android.package-archive"
+    /** Cache subdirectory declared in res/xml/file_paths.xml. */
+    private const val SHARE_DIR = "install"
     const val ACTION_STATUS = "com.github.mytv.myearthquakealert.action.INSTALL_STATUS"
     const val EXTRA_VERSION_CODE = "version_code"
     const val EXTRA_VERSION_NAME = "version_name"
@@ -41,6 +45,8 @@ object SessionInstaller {
         data class NeedsPermission(val info: UpdateInfo) : Status
         /** The session is committed; [confirm] is the system confirmation screen once asked for. */
         data class Installing(val info: UpdateInfo, val confirm: Intent? = null) : Status
+        /** The package went to the ROM's own installer, which installs it as itself. */
+        data class WaitingExternal(val info: UpdateInfo) : Status
         data class Failed(val info: UpdateInfo?, val failure: UpdateFailure, val detail: String?) : Status
         data object Succeeded : Status
     }
@@ -70,19 +76,78 @@ object SessionInstaller {
         return installer == context.packageName
     }
 
-    /** Opens this app's 安装未知应用 setting (or the legacy global setting on Android 7.x). */
+    /**
+     * Opens a page that grants 安装未知应用: this app's own page, the global 未知来源 switch
+     * (the only one many TV ROMs register), or the app's details page. False when none opens.
+     */
     fun openInstallPermissionSettings(context: Context): Boolean {
-        val settings = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-        } else {
-            Intent(Settings.ACTION_SECURITY_SETTINGS)
+        val candidates = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                add(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+            }
+            add(Intent(Settings.ACTION_SECURITY_SETTINGS))
+            add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
         }
         fun launch(intent: Intent): Boolean = runCatching {
             val launchIntent = if (context is Activity) intent else intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(launchIntent)
         }.isSuccess
-        if (launch(settings)) return true
-        return launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+        return candidates.any { launch(it) }
+    }
+
+    /**
+     * 兜底: hands the verified package to the ROM's own installer as a content:// URI. Some TV
+     * ROMs never register the 安装未知应用 pages, so this app can never hold the appop; their
+     * installer runs with its own identity and installs the update anyway. False when no
+     * installer could be launched, leaving the packaged path in [Status.Failed]'s detail.
+     */
+    suspend fun installExternally(context: Context, apk: File, info: UpdateInfo): Boolean {
+        val app = context.applicationContext
+        val versionLabel = "${info.versionName}.${info.versionCode}"
+        if (!apk.isFile) {
+            _status.value = Status.Failed(info, UpdateFailure.FILE_MISSING, null)
+            UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.FILE_MISSING, null))
+            return false
+        }
+        val shared = withContext(Dispatchers.IO) { runCatching { stageForSharing(app, apk) }.getOrNull() }
+        val uri = shared?.let {
+            runCatching { FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", it) }.getOrNull()
+        }
+        if (uri != null && launchSystemInstaller(app, uri)) {
+            _status.value = Status.WaitingExternal(info)
+            UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED, UpdateNotifications.ID_READY)
+            return true
+        }
+        val path = shared?.absolutePath ?: apk.absolutePath
+        _status.value = Status.Failed(info, UpdateFailure.NO_INSTALLER, path)
+        UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.NO_INSTALLER, path))
+        return false
+    }
+
+    /** A copy in the declared cache directory, which is what the FileProvider exposes. */
+    private fun stageForSharing(context: Context, apk: File): File {
+        val dir = File(context.cacheDir, SHARE_DIR).apply { mkdirs() }
+        val target = File(dir, apk.name)
+        dir.listFiles()?.forEach { if (it != target) it.delete() }
+        if (!target.isFile || target.length() != apk.length()) apk.copyTo(target, overwrite = true)
+        return target
+    }
+
+    @Suppress("DEPRECATION")
+    private fun launchSystemInstaller(context: Context, uri: Uri): Boolean {
+        val intents = listOf(Intent(Intent.ACTION_VIEW), Intent(Intent.ACTION_INSTALL_PACKAGE)).map { intent ->
+            intent.setDataAndType(uri, APK_MIME)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        // startActivity itself is not filtered by Android 11 package visibility (resolveActivity
+        // is), so the ActivityNotFoundException is the only reliable "nothing handles this".
+        for (intent in intents) {
+            val launched = runCatching { context.startActivity(intent) }
+                .onFailure { Log.w(TAG, "cannot launch the system installer", it) }
+                .isSuccess
+            if (launched) return true
+        }
+        return false
     }
 
     /** Drops sessions left by an earlier attempt, e.g. after process death while confirming. */

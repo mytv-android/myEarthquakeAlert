@@ -97,6 +97,10 @@ class UpdateStateTest {
         assertEquals(UpdateState.Installing(v5, false), resolve(inputs(ready = ready, install = SessionInstaller.Status.Installing(v5))))
         val permission = resolve(inputs(ready = ready, install = SessionInstaller.Status.NeedsPermission(v5)))
         assertTrue(permission is UpdateState.NeedsInstallPermission)
+        assertEquals(
+            UpdateState.WaitingSystemInstall(v5),
+            resolve(inputs(ready = ready, install = SessionInstaller.Status.WaitingExternal(v5))),
+        )
         val failed = resolve(inputs(ready = ready, install = SessionInstaller.Status.Failed(v5, UpdateFailure.INSTALL_ABORTED, null))) as UpdateState.Error
         assertEquals(UpdateState.Stage.INSTALL, failed.stage)
         assertEquals(UpdateFailure.INSTALL_ABORTED, failed.failure)

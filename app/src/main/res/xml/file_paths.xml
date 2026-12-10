@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="apk_cache" path="." />
+    <!-- 系统安装器兜底：cache/install/ 里交给 ROM 安装器的更新包。 -->
+    <cache-path name="apk_install" path="install/" />
 </paths>

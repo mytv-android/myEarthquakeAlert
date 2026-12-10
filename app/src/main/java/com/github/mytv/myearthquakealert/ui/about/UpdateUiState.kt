@@ -49,6 +49,7 @@ internal fun resolveUpdateState(
 
     when (val install = inputs.install) {
         is SessionInstaller.Status.Installing -> return UpdateState.Installing(install.info, install.confirm != null)
+        is SessionInstaller.Status.WaitingExternal -> return UpdateState.WaitingSystemInstall(install.info)
         is SessionInstaller.Status.NeedsPermission ->
             if (ready != null) return UpdateState.NeedsInstallPermission(File(ready.path), install.info)
         is SessionInstaller.Status.Failed ->
