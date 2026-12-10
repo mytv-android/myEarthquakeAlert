@@ -10,8 +10,9 @@ import org.osmdroid.util.MapTileIndex
  *
  * AMAP uses the Autonavi (Gaodi) public raster endpoint: the only tile host that
  * loads reliably on mainland China networks, with Chinese labels. Tiles are in the
- * GCJ-02 datum; the ~500 m offset versus WGS-84 quake coordinates is far below one
- * pixel at the zoom levels this app uses (hundreds of km of view).
+ * GCJ-02 datum, so [EarthquakeMap] shifts every WGS-84 overlay by the same offset
+ * before drawing it (see [MapDatum]); without that the dots sit hundreds of metres
+ * off the streets once the map is zoomed in.
  *
  * AMAP_SAT is the Autonavi satellite imagery (style=6) with the road/label overlay
  * (style=8) drawn on top by the map composable.

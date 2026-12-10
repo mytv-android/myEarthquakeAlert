@@ -93,14 +93,17 @@ internal class HaloText(density: Float, sizeSp: Float, bold: Boolean = true) {
  */
 internal class ContourOverlay(
     private val contours: IntensityContours,
+    datum: MapDatum,
     private val colorFor: (Int) -> Int,
     private val labelFor: (Int) -> String,
     private val density: Float,
     private val dark: Boolean,
 ) : Overlay() {
+    private val center: MapPoint = datum.toDisplay(contours.epicenter.latitude, contours.epicenter.longitude)
+        .let { (lat, lon) -> MapPoint(lat, lon) }
     private val rings: List<Triple<Int, List<GeoPoint>, GeoPoint>> = contours.radii.map { (level, r) ->
-        val east = SeismicCalculator.offsetPoint(contours.epicenter.latitude, contours.epicenter.longitude, 90.0, r)
-        Triple(level, geodesicCircle(contours.epicenter, r), GeoPoint(east.latitude, east.longitude))
+        val east = SeismicCalculator.offsetPoint(center.latitude, center.longitude, 90.0, r)
+        Triple(level, geodesicCircle(center, r), GeoPoint(east.latitude, east.longitude))
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -123,7 +126,7 @@ internal class ContourOverlay(
             canvas.drawPath(path, fill)
             canvas.drawPath(path, stroke)
         }
-        projection.toPixels(GeoPoint(contours.epicenter.latitude, contours.epicenter.longitude), point)
+        projection.toPixels(GeoPoint(center.latitude, center.longitude), point)
         val ex = point.x.toFloat()
         var lastX = Float.MAX_VALUE
         for ((level, _, east) in rings) {

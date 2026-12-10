@@ -90,6 +90,9 @@ data class QuakeMarker(
 @Stable
 class EarthquakeMapController {
     internal var mapView: MapView? = null
+
+    /** Datum of the basemap currently shown; set by [EarthquakeMap] as the style changes. */
+    internal var displayDatum: MapDatum = MapDatum.WGS84
     internal var refitRequest by mutableIntStateOf(0)
 
     fun zoomIn() {
@@ -102,7 +105,8 @@ class EarthquakeMapController {
 
     /** Pans (and optionally zooms) to [point] with the default animation. */
     fun animateTo(point: MapPoint, zoom: Double? = null) {
-        mapView?.controller?.animateTo(point.toGeoPoint(), zoom, null)
+        val (lat, lon) = displayDatum.toDisplay(point.latitude, point.longitude)
+        mapView?.controller?.animateTo(GeoPoint(lat, lon), zoom, null)
     }
 
     /** Fits the view to the content again, as when it was first shown. */
@@ -255,6 +259,17 @@ fun EarthquakeMap(
         if (offline && outline == null) outline = BasemapOutline.load(context)
     }
 
+    // AMap rasters are GCJ-02 while every coordinate the app holds is WGS-84 (see MapDatum).
+    // The offline outline and the OSM style are WGS-84, so nothing moves there.
+    val datum = if (style == EewMapStyle.OSM || offline) MapDatum.WGS84 else MapDatum.GCJ02
+    fun displayPoint(latitude: Double, longitude: Double): GeoPoint {
+        val (lat, lon) = datum.toDisplay(latitude, longitude)
+        return GeoPoint(lat, lon)
+    }
+    LaunchedEffect(controller, datum) {
+        controller?.displayDatum = datum
+    }
+
     // ---- Fit the viewport once per content change ----
     val signature = buildString {
         append(mode.name).append('|')
@@ -263,12 +278,12 @@ fun EarthquakeMap(
         append(quakes.joinToString(",") { "${it.id}:${it.latitude}:${it.longitude}" }).append('|')
         append(fitPoints?.joinToString(",") { "${it.latitude}:${it.longitude}" })
     }
-    LaunchedEffect(signature, controller?.refitRequest) {
-        val userGeo = userPoint?.toGeoPoint()
-        var targets = fitPoints?.map { it.toGeoPoint() } ?: buildList {
+    LaunchedEffect(signature, controller?.refitRequest, datum) {
+        val userGeo = userPoint?.let { displayPoint(it.latitude, it.longitude) }
+        var targets = fitPoints?.map { displayPoint(it.latitude, it.longitude) } ?: buildList {
             userGeo?.let { add(it) }
-            epicenter?.let { add(it.toGeoPoint()) }
-            quakes.forEach { add(GeoPoint(it.latitude, it.longitude)) }
+            epicenter?.let { add(displayPoint(it.latitude, it.longitude)) }
+            quakes.forEach { add(displayPoint(it.latitude, it.longitude)) }
         }
         if (targets.isEmpty()) return@LaunchedEffect
 
@@ -302,9 +317,9 @@ fun EarthquakeMap(
         }
     }
 
-    LaunchedEffect(focusPoint) {
-        val p = focusPoint ?: return@LaunchedEffect
-        mapView.controller.animateTo(p.toGeoPoint())
+    LaunchedEffect(focusPoint, datum) {
+        val p = focusPoint?.let { displayPoint(it.latitude, it.longitude) } ?: return@LaunchedEffect
+        mapView.controller.animateTo(p)
     }
 
     // ---- Overlays, rebuilt on every content update ----
@@ -315,8 +330,8 @@ fun EarthquakeMap(
     val selectionRing = if (dark || style == EewMapStyle.AMAP_SAT) 0xFFFFFFFF.toInt() else 0xFF111111.toInt()
     val labelsDark = dark || style == EewMapStyle.AMAP_SAT
 
-    val contourOverlay = remember(contours, labelsDark, density) {
-        contours?.let { ContourOverlay(it, { level -> csisColor(level).toArgb() }, ::romanIntensity, density, labelsDark) }
+    val contourOverlay = remember(contours, labelsDark, density, datum) {
+        contours?.let { ContourOverlay(it, datum, { level -> csisColor(level).toArgb() }, ::romanIntensity, density, labelsDark) }
     }
     val outlineOverlay = remember(outline, labelsDark, density) {
         outline?.let { OutlineOverlay(it, ChinaCities.capitals, density, labelsDark) }
@@ -333,23 +348,26 @@ fun EarthquakeMap(
                 if (offline) outlineOverlay?.let { mv.overlays.add(it) }
                 contourOverlay?.let { mv.overlays.add(it) }
 
-                if (mode == EarthquakeMapMode.ALERT && epicenter != null) {
+                val epicenterPoint = epicenter?.let { displayPoint(it.latitude, it.longitude) }
+                val userDisplayPoint = userPoint?.let { displayPoint(it.latitude, it.longitude) }
+
+                if (mode == EarthquakeMapMode.ALERT && epicenterPoint != null) {
                     // Expected strong-shaking zone (broadcast-style yellow highlight).
                     warnZoneRadiusKm?.takeIf { it > 1.0 }?.let { r ->
-                        mv.overlays.add(warningZonePolygon(mv, epicenter.toGeoPoint(), r, density))
+                        mv.overlays.add(warningZonePolygon(mv, epicenterPoint, r, density))
                     }
                     sWaveRadiusKm?.takeIf { it > 1.0 }?.let { r ->
-                        mv.overlays.add(wavePolygon(mv, epicenter.toGeoPoint(), r, sWaveColor, density))
+                        mv.overlays.add(wavePolygon(mv, epicenterPoint, r, sWaveColor, density))
                     }
                     pWaveRadiusKm?.takeIf { it > 1.0 }?.let { r ->
-                        mv.overlays.add(wavePolygon(mv, epicenter.toGeoPoint(), r, pWaveColor, density))
+                        mv.overlays.add(wavePolygon(mv, epicenterPoint, r, pWaveColor, density))
                     }
                 }
-                if (showDistanceLine && userPoint != null && epicenter != null) {
+                if (showDistanceLine && userDisplayPoint != null && epicenterPoint != null) {
                     val lineColor = if (labelsDark) 0xD9FFFFFF.toInt() else 0xBF141414.toInt()
-                    mv.overlays.add(distanceLine(mv, userPoint.toGeoPoint(), epicenter.toGeoPoint(), lineColor, density))
+                    mv.overlays.add(distanceLine(mv, userDisplayPoint, epicenterPoint, lineColor, density))
                     if (distanceLabel != null) {
-                        mv.overlays.add(DistanceLabelOverlay(epicenter.toGeoPoint(), userPoint.toGeoPoint(), distanceLabel, density, labelsDark))
+                        mv.overlays.add(DistanceLabelOverlay(epicenterPoint, userDisplayPoint, distanceLabel, density, labelsDark))
                     }
                 }
 
@@ -361,7 +379,7 @@ fun EarthquakeMap(
                         val drawable = drawables.getOrPut(key) {
                             quakeDotDrawable(context, q.colorArgb, q.radiusDp, q.halo, if (selected) selectionRing else null)
                         }
-                        val marker = dotMarker(mv, GeoPoint(q.latitude, q.longitude), drawable)
+                        val marker = dotMarker(mv, displayPoint(q.latitude, q.longitude), drawable)
                         if (onQuakeClick != null) {
                             marker.setOnMarkerClickListener { _, _ ->
                                 onQuakeClick.invoke(q)
@@ -372,14 +390,14 @@ fun EarthquakeMap(
                     }
                 }
 
-                if (markEpicenter && epicenter != null) {
+                if (markEpicenter && epicenterPoint != null) {
                     val drawable = drawables.getOrPut("epi") { crossDrawable(context, epicenterColor) }
-                    mv.overlays.add(dotMarker(mv, epicenter.toGeoPoint(), drawable))
+                    mv.overlays.add(dotMarker(mv, epicenterPoint, drawable))
                 }
 
-                userPoint?.let {
+                userDisplayPoint?.let {
                     val drawable = drawables.getOrPut("user") { dotDrawable(context, userColor, 0xFFFFFFFF.toInt(), 6f, 0x472196F3) }
-                    mv.overlays.add(dotMarker(mv, it.toGeoPoint(), drawable))
+                    mv.overlays.add(dotMarker(mv, it, drawable))
                 }
 
                 mv.invalidate()

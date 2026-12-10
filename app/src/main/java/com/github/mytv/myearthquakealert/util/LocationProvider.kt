@@ -28,9 +28,10 @@ import kotlin.coroutines.resume
 /**
  * Resolves the user's location (design 设置 › 位置 › 位置来源):
  * - MANUAL: the coordinates picked in settings (TVs have no GPS).
- * - AUTO: the newest last-known fix of the device; when it is older than the caller allows,
- *   a single fresh network/GPS fix; then the Wolfx GeoIP lookup; finally the last good
- *   result, mirrored in device-protected storage so it is available before the first unlock.
+ * - AUTO: the best recent last-known fix of the device; when it is older than the caller
+ *   allows, a single fresh GPS/network fix; then the Wolfx GeoIP lookup; finally the last
+ *   good result, mirrored in device-protected storage so it is available before the first
+ *   unlock.
  */
 class LocationProvider(
     private val context: Context,
@@ -44,7 +45,9 @@ class LocationProvider(
         } catch (e: Exception) {
             null
         }
-        return resolve(current)
+        // A last-known fix from an earlier trip would otherwise be reported as "current"
+        // forever; ask for one fresh fix once it gets old.
+        return resolve(current, maxFixAgeMs = UI_MAX_FIX_AGE_MS)
     }
 
     /**
@@ -103,7 +106,7 @@ class LocationProvider(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
             add(LocationManager.PASSIVE_PROVIDER)
         }
-        val newest = providers.mapNotNull { provider ->
+        val fixes = providers.mapNotNull { provider ->
             try {
                 manager.getLastKnownLocation(provider)
             } catch (e: SecurityException) {
@@ -111,8 +114,19 @@ class LocationProvider(
             } catch (e: IllegalArgumentException) {
                 null // provider absent on this device (e.g. no GPS on TVs)
             }
-        }.maxByOrNull { it.time } ?: return null
-        return newest.toUserLocation()
+        }
+        if (fixes.isEmpty()) return null
+        val now = System.currentTimeMillis()
+        val recent = fixes.filter { (now - it.time) in 0..LAST_KNOWN_FRESH_MS }
+        // Among recent fixes prefer the most accurate: a fresh cell-tower fix is often
+        // kilometres off while a minutes-old GPS fix is not. With nothing recent the newest
+        // one is still better than nothing.
+        val best = if (recent.isNotEmpty()) {
+            recent.minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
+        } else {
+            fixes.maxByOrNull { it.time }
+        } ?: return null
+        return best.toUserLocation()
     }
 
     @SuppressLint("MissingPermission") // checked by hasPermission()
@@ -120,25 +134,37 @@ class LocationProvider(
         if (!hasPermission()) return null
         val manager = locationManager() ?: return null
         if (!LocationManagerCompat.isLocationEnabled(manager)) return null
-        val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { p -> try { manager.isProviderEnabled(p) } catch (e: Exception) { false } }
-            ?: return null
+        // GPS, then network. Asking the network provider first (as this used to do) hands
+        // the monitor a cell-tower fix kilometres off on ROMs without Google's network
+        // location service — the common case on mainland-China phones — even when GPS is
+        // available. Each provider gets its own timeout so an indoor GPS attempt still
+        // leaves room for the network fallback within the overall budget.
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { p -> try { manager.isProviderEnabled(p) } catch (e: Exception) { false } }
+        if (providers.isEmpty()) return null
         return withTimeoutOrNull(ACTIVE_FIX_TIMEOUT_MS) {
-            suspendCancellableCoroutine<Location?> { cont ->
-                val signal = CancellationSignal()
-                cont.invokeOnCancellation { signal.cancel() }
-                try {
-                    LocationManagerCompat.getCurrentLocation(
-                        manager, provider, signal, ContextCompat.getMainExecutor(context),
-                    ) { location -> if (cont.isActive) cont.resume(location) }
-                } catch (e: Exception) {
-                    // SecurityException when background location is not allowed.
-                    Log.w(TAG, "Active location fix unavailable: ${e.message}")
-                    if (cont.isActive) cont.resume(null)
-                }
+            for (provider in providers) {
+                val fix = withTimeoutOrNull(PROVIDER_FIX_TIMEOUT_MS) { requestFix(manager, provider) }
+                if (fix != null) return@withTimeoutOrNull fix.toUserLocation()
             }
-        }?.toUserLocation()
+            null
+        }
     }
+
+    private suspend fun requestFix(manager: LocationManager, provider: String): Location? =
+        suspendCancellableCoroutine { cont ->
+            val signal = CancellationSignal()
+            cont.invokeOnCancellation { signal.cancel() }
+            try {
+                LocationManagerCompat.getCurrentLocation(
+                    manager, provider, signal, ContextCompat.getMainExecutor(context),
+                ) { location -> if (cont.isActive) cont.resume(location) }
+            } catch (e: Exception) {
+                // SecurityException when background location is not allowed.
+                Log.w(TAG, "Active location fix unavailable: ${e.message}")
+                if (cont.isActive) cont.resume(null)
+            }
+        }
 
     private fun Location.toUserLocation() = UserLocation(
         latitude = latitude,
@@ -186,6 +212,9 @@ class LocationProvider(
         private const val KEY_TIME = "time"
         private const val KEY_NAME = "name"
         private const val ACTIVE_FIX_TIMEOUT_MS = 20_000L
+        private const val PROVIDER_FIX_TIMEOUT_MS = 10_000L
+        private const val LAST_KNOWN_FRESH_MS = 10 * 60_000L
+        private const val UI_MAX_FIX_AGE_MS = 10 * 60_000L
     }
 }
 
