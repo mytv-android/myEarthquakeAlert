@@ -10,11 +10,12 @@ import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
-import android.os.CancellationSignal
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
+import androidx.core.location.LocationRequestCompat
 import com.github.mytv.myearthquakealert.data.api.WolfxApi
 import com.github.mytv.myearthquakealert.data.model.LocationMode
 import com.github.mytv.myearthquakealert.data.model.UserLocation
@@ -52,7 +53,8 @@ class LocationProvider(
 
     /**
      * Resolves the location for [settings] (AUTO when null). With [maxFixAgeMs], a device fix
-     * older than that triggers one active fix request of at most [ACTIVE_FIX_TIMEOUT_MS].
+     * older than that triggers one active fix request, bounded by [GPS_COLD_FIX_TIMEOUT_MS]
+     * or [GPS_WARM_FIX_TIMEOUT_MS] plus the network fallback.
      */
     suspend fun resolve(settings: UserSettings?, maxFixAgeMs: Long? = null): UserLocation {
         if (settings != null && settings.locationMode == LocationMode.MANUAL &&
@@ -68,14 +70,22 @@ class LocationProvider(
         val now = System.currentTimeMillis()
         val lastKnown = lastKnownDeviceFix()
         val lastKnownAge = lastKnown?.ageMs(now)
-        val tooOld = maxFixAgeMs != null && (lastKnownAge == null || lastKnownAge > maxFixAgeMs)
+        val lastKnownUsable = lastKnown != null &&
+            (maxFixAgeMs == null || (lastKnownAge ?: Long.MAX_VALUE) <= maxFixAgeMs)
         // A network/passive fix is not good enough to skip GPS: on ROMs without Google's
         // network-location service it is a cell-tower fix kilometres off, and the system
         // keeps refreshing it, so waiting for "no recent fix at all" would never try GPS.
-        val needActive = lastKnown == null || tooOld ||
-            (lastKnown.source != UserLocation.SOURCE_GPS && canUseGps())
-        if (needActive) {
-            val fresh = freshDeviceFix()
+        val gpsWanted = canUseGps() &&
+            (lastKnown == null || lastKnown.source != UserLocation.SOURCE_GPS || !lastKnownUsable)
+        // A usable last-known fix (GPS or network) is better than a new cell-tower request.
+        val networkWanted = !lastKnownUsable
+        if (gpsWanted || networkWanted) {
+            val fresh = freshDeviceFix(
+                // With nothing cached the GPS has to start cold; give it time to fix. When a
+                // usable network fix is already at hand a short GPS attempt is enough.
+                gpsTimeoutMs = if (lastKnown == null) GPS_COLD_FIX_TIMEOUT_MS else GPS_WARM_FIX_TIMEOUT_MS,
+                includeNetwork = networkWanted,
+            )
             if (fresh != null && !keepLastKnownGps(lastKnown, lastKnownAge, fresh)) {
                 return fresh.also(::remember)
             }
@@ -160,7 +170,7 @@ class LocationProvider(
     }
 
     @SuppressLint("MissingPermission") // checked by hasPermission()
-    private suspend fun freshDeviceFix(): UserLocation? {
+    private suspend fun freshDeviceFix(gpsTimeoutMs: Long, includeNetwork: Boolean): UserLocation? {
         if (!hasPermission()) return null
         val manager = locationManager() ?: return null
         if (!LocationManagerCompat.isLocationEnabled(manager)) return null
@@ -173,34 +183,76 @@ class LocationProvider(
         // available. Each provider gets its own timeout so an indoor GPS attempt still
         // leaves room for the network fallback within the overall budget.
         val providers = buildList {
-            if (context.hasFineLocationPermission()) add(LocationManager.GPS_PROVIDER)
-            add(LocationManager.NETWORK_PROVIDER)
-        }.filter { p -> try { manager.isProviderEnabled(p) } catch (e: Exception) { false } }
-        if (providers.isEmpty()) return null
-        return withTimeoutOrNull(ACTIVE_FIX_TIMEOUT_MS) {
-            for (provider in providers) {
-                val timeout = if (provider == LocationManager.GPS_PROVIDER) GPS_FIX_TIMEOUT_MS else NETWORK_FIX_TIMEOUT_MS
-                val fix = withTimeoutOrNull(timeout) { requestFix(manager, provider) }
-                if (fix != null) return@withTimeoutOrNull fix.toUserLocation()
+            if (context.hasFineLocationPermission() && providerEnabled(manager, LocationManager.GPS_PROVIDER)) {
+                add(LocationManager.GPS_PROVIDER to gpsTimeoutMs)
             }
-            null
+            if (includeNetwork && providerEnabled(manager, LocationManager.NETWORK_PROVIDER)) {
+                add(LocationManager.NETWORK_PROVIDER to NETWORK_FIX_TIMEOUT_MS)
+            }
         }
+        for ((provider, timeout) in providers) {
+            val fix = requestFix(manager, provider, timeout)
+            if (fix != null) return fix.toUserLocation()
+        }
+        return null
     }
 
-    private suspend fun requestFix(manager: LocationManager, provider: String): Location? =
-        suspendCancellableCoroutine { cont ->
-            val signal = CancellationSignal()
-            cont.invokeOnCancellation { signal.cancel() }
-            try {
-                LocationManagerCompat.getCurrentLocation(
-                    manager, provider, signal, ContextCompat.getMainExecutor(context),
-                ) { location -> if (cont.isActive) cont.resume(location) }
-            } catch (e: Exception) {
-                // SecurityException when background location is not allowed.
-                Log.w(TAG, "Active location fix unavailable: ${e.message}")
-                if (cont.isActive) cont.resume(null)
+    private fun providerEnabled(manager: LocationManager, provider: String): Boolean =
+        try {
+            manager.isProviderEnabled(provider)
+        } catch (e: Exception) {
+            false
+        }
+
+    /**
+     * One high-accuracy fix. `getCurrentLocation(provider)` lets the platform pick the
+     * request quality and some ROMs log/treat it as BALANCED, which does not wake the GPS
+     * engine; an explicit QUALITY_HIGH_ACCURACY request does. The first fix wins, then the
+     * listener is removed (also on timeout).
+     */
+    @SuppressLint("MissingPermission") // checked by hasPermission()
+    private suspend fun requestFix(
+        manager: LocationManager,
+        provider: String,
+        timeoutMs: Long,
+    ): Location? {
+        var listener: LocationListenerCompat? = null
+        try {
+            return withTimeoutOrNull(timeoutMs) {
+                suspendCancellableCoroutine { cont ->
+                    val request = LocationRequestCompat.Builder(0L)
+                        .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
+                        .setMinUpdateIntervalMillis(0L)
+                        .setMaxUpdates(1)
+                        .setDurationMillis(timeoutMs)
+                        .build()
+                    val l = object : LocationListenerCompat {
+                        override fun onLocationChanged(location: Location) {
+                            if (cont.isActive) cont.resume(location)
+                        }
+                    }
+                    listener = l
+                    try {
+                        LocationManagerCompat.requestLocationUpdates(
+                            manager, provider, request, ContextCompat.getMainExecutor(context), l,
+                        )
+                    } catch (e: Exception) {
+                        // SecurityException when background location is not allowed.
+                        Log.w(TAG, "Active location fix unavailable: ${e.message}")
+                        if (cont.isActive) cont.resume(null)
+                    }
+                }
+            }
+        } finally {
+            listener?.let {
+                try {
+                    manager.removeUpdates(it)
+                } catch (e: Exception) {
+                    // Permission lost while the request was pending.
+                }
             }
         }
+    }
 
     private fun Location.toUserLocation() = UserLocation(
         latitude = latitude,
@@ -252,9 +304,9 @@ class LocationProvider(
         private const val KEY_ACCURACY = "accuracy"
         private const val KEY_TIME = "time"
         private const val KEY_NAME = "name"
-        private const val ACTIVE_FIX_TIMEOUT_MS = 20_000L
-        private const val GPS_FIX_TIMEOUT_MS = 12_000L
-        private const val NETWORK_FIX_TIMEOUT_MS = 6_000L
+        private const val GPS_COLD_FIX_TIMEOUT_MS = 25_000L
+        private const val GPS_WARM_FIX_TIMEOUT_MS = 10_000L
+        private const val NETWORK_FIX_TIMEOUT_MS = 8_000L
         private const val LAST_KNOWN_FRESH_MS = 10 * 60_000L
         private const val GPS_KEEP_MS = 30 * 60_000L
         private const val UI_MAX_FIX_AGE_MS = 10 * 60_000L
