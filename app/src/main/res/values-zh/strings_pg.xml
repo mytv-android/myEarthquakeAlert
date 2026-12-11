@@ -282,6 +282,8 @@
     <string name="pg_loc_accuracy">±%1$d m</string>
     <string name="pg_loc_age">更新于 %1$s</string>
     <string name="pg_loc_ip_warn">只有 IP 定位时误差可达数十公里，到达时间与本地烈度可能不准。建议授予精确位置或手动指定。</string>
+    <string name="pg_loc_coarse_desc">没有精确位置权限时无法使用 GPS，只能退回网络或 IP 定位，误差可能有数公里。</string>
+    <string name="pg_loc_coarse_action">授予精确位置</string>
     <string name="pg_loc_manual_title">手动位置</string>
     <string name="pg_loc_name">地点名称</string>
     <string name="pg_loc_lat">纬度</string>

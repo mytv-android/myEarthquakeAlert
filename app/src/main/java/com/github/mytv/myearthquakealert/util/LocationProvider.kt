@@ -66,11 +66,21 @@ class LocationProvider(
             ).also(::remember)
         }
         val now = System.currentTimeMillis()
-        var device = lastKnownDeviceFix()
-        if (maxFixAgeMs != null && (device == null || (device.ageMs(now) ?: Long.MAX_VALUE) > maxFixAgeMs)) {
-            freshDeviceFix()?.let { device = it }
+        val lastKnown = lastKnownDeviceFix()
+        val lastKnownAge = lastKnown?.ageMs(now)
+        val tooOld = maxFixAgeMs != null && (lastKnownAge == null || lastKnownAge > maxFixAgeMs)
+        // A network/passive fix is not good enough to skip GPS: on ROMs without Google's
+        // network-location service it is a cell-tower fix kilometres off, and the system
+        // keeps refreshing it, so waiting for "no recent fix at all" would never try GPS.
+        val needActive = lastKnown == null || tooOld ||
+            (lastKnown.source != UserLocation.SOURCE_GPS && canUseGps())
+        if (needActive) {
+            val fresh = freshDeviceFix()
+            if (fresh != null && !keepLastKnownGps(lastKnown, lastKnownAge, fresh)) {
+                return fresh.also(::remember)
+            }
         }
-        device?.let { return it.also(::remember) }
+        lastKnown?.let { return it.also(::remember) }
         ipLocation()?.let { return it.also(::remember) }
         return cached() ?: UserLocation(0.0, 0.0, UserLocation.SOURCE_NONE)
     }
@@ -89,19 +99,39 @@ class LocationProvider(
         )
     }
 
-    private fun hasPermission(): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    private fun hasPermission(): Boolean = context.hasLocationPermission()
 
     private fun locationManager(): LocationManager? =
         context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+
+    /** GPS is only usable with precise location; "approximate" grants ACCURATE_LOCATION only. */
+    private fun canUseGps(): Boolean {
+        if (!context.hasFineLocationPermission()) return false
+        val manager = locationManager() ?: return false
+        return try {
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** A working GPS fix beats a fresh cell-tower fix; keep it while it is still plausible. */
+    private fun keepLastKnownGps(
+        lastKnown: UserLocation?,
+        lastKnownAge: Long?,
+        fresh: UserLocation,
+    ): Boolean =
+        lastKnown != null &&
+            lastKnown.source == UserLocation.SOURCE_GPS &&
+            fresh.source != UserLocation.SOURCE_GPS &&
+            (lastKnownAge ?: Long.MAX_VALUE) <= GPS_KEEP_MS
 
     @SuppressLint("MissingPermission") // checked by hasPermission()
     private fun lastKnownDeviceFix(): UserLocation? {
         if (!hasPermission()) return null
         val manager = locationManager() ?: return null
         val providers = buildList {
-            add(LocationManager.GPS_PROVIDER)
+            if (context.hasFineLocationPermission()) add(LocationManager.GPS_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(LocationManager.FUSED_PROVIDER)
             add(LocationManager.PASSIVE_PROVIDER)
@@ -134,17 +164,23 @@ class LocationProvider(
         if (!hasPermission()) return null
         val manager = locationManager() ?: return null
         if (!LocationManagerCompat.isLocationEnabled(manager)) return null
+        if (!context.hasFineLocationPermission()) {
+            Log.w(TAG, "Only approximate location is granted; GPS is unavailable")
+        }
         // GPS, then network. Asking the network provider first (as this used to do) hands
         // the monitor a cell-tower fix kilometres off on ROMs without Google's network
         // location service — the common case on mainland-China phones — even when GPS is
         // available. Each provider gets its own timeout so an indoor GPS attempt still
         // leaves room for the network fallback within the overall budget.
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .filter { p -> try { manager.isProviderEnabled(p) } catch (e: Exception) { false } }
+        val providers = buildList {
+            if (context.hasFineLocationPermission()) add(LocationManager.GPS_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+        }.filter { p -> try { manager.isProviderEnabled(p) } catch (e: Exception) { false } }
         if (providers.isEmpty()) return null
         return withTimeoutOrNull(ACTIVE_FIX_TIMEOUT_MS) {
             for (provider in providers) {
-                val fix = withTimeoutOrNull(PROVIDER_FIX_TIMEOUT_MS) { requestFix(manager, provider) }
+                val timeout = if (provider == LocationManager.GPS_PROVIDER) GPS_FIX_TIMEOUT_MS else NETWORK_FIX_TIMEOUT_MS
+                val fix = withTimeoutOrNull(timeout) { requestFix(manager, provider) }
                 if (fix != null) return@withTimeoutOrNull fix.toUserLocation()
             }
             null
@@ -189,6 +225,11 @@ class LocationProvider(
 
     private fun remember(location: UserLocation) {
         if (!location.isKnown) return
+        Log.i(
+            TAG,
+            "location: ${location.source} ${location.latitude},${location.longitude}" +
+                " accuracy=${location.accuracyM ?: "-"} ageMs=${location.ageMs()}",
+        )
         val editor = prefs().edit()
             .putLong(KEY_LAT, location.latitude.toRawBits())
             .putLong(KEY_LON, location.longitude.toRawBits())
@@ -212,11 +253,22 @@ class LocationProvider(
         private const val KEY_TIME = "time"
         private const val KEY_NAME = "name"
         private const val ACTIVE_FIX_TIMEOUT_MS = 20_000L
-        private const val PROVIDER_FIX_TIMEOUT_MS = 10_000L
+        private const val GPS_FIX_TIMEOUT_MS = 12_000L
+        private const val NETWORK_FIX_TIMEOUT_MS = 6_000L
         private const val LAST_KNOWN_FRESH_MS = 10 * 60_000L
+        private const val GPS_KEEP_MS = 30 * 60_000L
         private const val UI_MAX_FIX_AGE_MS = 10 * 60_000L
     }
 }
+
+fun Context.hasFineLocationPermission(): Boolean =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+
+fun Context.hasLocationPermission(): Boolean =
+    hasFineLocationPermission() ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
 
 fun Context.canDrawOverlays(): Boolean {
     return Settings.canDrawOverlays(this)

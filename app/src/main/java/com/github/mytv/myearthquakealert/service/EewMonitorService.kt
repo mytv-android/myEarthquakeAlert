@@ -20,6 +20,7 @@ import com.github.mytv.myearthquakealert.diagnostics.Diagnostics
 import com.github.mytv.myearthquakealert.diagnostics.HealthLevel
 import com.github.mytv.myearthquakealert.diagnostics.LogTags
 import com.github.mytv.myearthquakealert.domain.DrillScenario
+import com.github.mytv.myearthquakealert.util.hasLocationPermission
 import com.github.mytv.myearthquakealert.util.isUserUnlocked
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -230,7 +231,15 @@ class EewMonitorService : Service(), MonitorController.Host {
     private fun enterForeground(notification: Notification, id: Int = NOTIFICATION_ID): Boolean = try {
         ServiceCompat.startForeground(
             this, id, notification,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                // The location type needs a location permission; without one the system refuses
+                // the foreground start, so monitoring must still work location-less.
+                val locationType =
+                    if (hasLocationPermission()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or locationType
+            } else {
+                0
+            },
         )
         foregroundId = id
         if (id == NOTIFICATION_ID) monitorNotification.markPosted(MonitorStatus.state.value)

@@ -282,6 +282,8 @@
     <string name="pg_loc_accuracy">±%1$d m</string>
     <string name="pg_loc_age">Updated %1$s</string>
     <string name="pg_loc_ip_warn">IP location can be tens of kilometres off, so arrival times and local intensity may be inaccurate. Grant precise location or set the place manually.</string>
+    <string name="pg_loc_coarse_desc">Without precise location the app cannot use GPS and falls back to network or IP, which may be kilometres off.</string>
+    <string name="pg_loc_coarse_action">Allow precise</string>
     <string name="pg_loc_manual_title">Manual location</string>
     <string name="pg_loc_name">Place name</string>
     <string name="pg_loc_lat">Latitude</string>

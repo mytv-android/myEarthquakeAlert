@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +53,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.data.model.LocationMode
 import com.github.mytv.myearthquakealert.data.source.EewSource
@@ -73,6 +76,8 @@ import com.github.mytv.myearthquakealert.ui.settings.components.SettingsRow
 import com.github.mytv.myearthquakealert.ui.settings.components.WarnNote
 import com.github.mytv.myearthquakealert.ui.settings.components.focusHighlight
 import com.github.mytv.myearthquakealert.ui.theme.Spacing
+import com.github.mytv.myearthquakealert.util.hasFineLocationPermission
+import com.github.mytv.myearthquakealert.util.hasLocationPermission
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -206,6 +211,8 @@ internal fun LocationPage(env: SettingsEnv, onBack: (() -> Unit)?) {
     val actions = env.actions
     val formats = env.formats
     val cities = stringArrayResource(R.array.pg_city_names)
+    var precise by remember { mutableStateOf(context.hasFineLocationPermission()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { precise = context.hasFineLocationPermission() }
 
     var name by rememberSaveable(settings.manualLocationName) { mutableStateOf(settings.manualLocationName) }
     var latText by rememberSaveable(settings.manualLatitude) { mutableStateOf(settings.manualLatitude?.let { String.format(Locale.ROOT, "%.4f", it) } ?: "") }
@@ -273,6 +280,21 @@ internal fun LocationPage(env: SettingsEnv, onBack: (() -> Unit)?) {
             val source = metrics.locationSource?.lowercase(Locale.ROOT)
             if (source == "ip" || source == "none") {
                 item(key = "ipwarn") { WarnNote(stringResource(R.string.pg_loc_ip_warn), NoteInset) }
+            }
+            if (!precise && context.hasLocationPermission()) {
+                item(key = "coarse") {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .padding(start = Spacing.board, end = Spacing.board, bottom = Spacing.section),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        WarnNote(stringResource(R.string.pg_loc_coarse_desc), NoteInset)
+                        FilledTonalButton(
+                            onClick = hapticClick { actions.fix(DeliveryRequirement.LOCATION) },
+                            modifier = Modifier.height(48.dp).focusHighlight(RoundedCornerShape(24.dp)),
+                        ) { Text(stringResource(R.string.pg_loc_coarse_action)) }
+                    }
+                }
             }
         } else {
             item(key = "manual") {
