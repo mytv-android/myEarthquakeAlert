@@ -46,6 +46,8 @@
     <string name="upd_continue_install">Continue installing</string>
     <string name="upd_external_title">Waiting for the system installer</string>
     <string name="upd_external_desc">The device\'s own installer is installing the update, so this app\'s install permission no longer applies. Finish the installation there; if no installer opened, go back and try again.</string>
+    <string name="upd_external_fallback_desc">The install session was cancelled, so the update was handed to the device\'s own installer. Finish the installation there; if no installer opened, open it again below.</string>
+    <string name="upd_external_reopen">Open the installer again</string>
 
     <!-- Failures -->
     <string name="upd_err_title_check">Couldn\'t check for updates</string>

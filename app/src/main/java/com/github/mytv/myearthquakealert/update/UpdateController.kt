@@ -86,6 +86,8 @@ class UpdateController private constructor(context: Context) {
     @Volatile private var installInFlight = false
     /** 去授权 attempts in this process; the ROM installer takes over once they run out. */
     private var permissionAttempts = 0
+    /** The package an automatic install already launched, so it is never started twice. */
+    private var autoInstallPath: String? = null
 
     /** The latest run of the download work (survives leaving the page and process death). */
     val download: Flow<DownloadSnapshot?> = workManager.getWorkInfosForUniqueWorkFlow(UpdateDownloadWorker.NAME)
@@ -200,6 +202,9 @@ class UpdateController private constructor(context: Context) {
             store.setDismissedWork(null)
             if (SessionInstaller.status.value is SessionInstaller.Status.Failed) SessionInstaller.reset()
             permissionAttempts = 0
+            autoInstallPath = null
+            // A re-download of the package gets its own fallback allowance.
+            SessionInstaller.resetFallback()
             _installDeferred.value = false
             UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED)
             UpdateDownloadWorker.enqueue(app, info, unmetered)
@@ -285,14 +290,28 @@ class UpdateController private constructor(context: Context) {
 
     /** Back on the page after the 安装未知应用 settings: continue once granted, else fall back. */
     fun onResumed() {
+        // A session failure that arrived while the system installer covered this app.
+        if (SessionInstaller.resumePendingFallback(app)) return
         val info = (SessionInstaller.status.value as? SessionInstaller.Status.NeedsPermission)?.info ?: return
         when {
             SessionInstaller.canRequestInstalls(app) -> {
                 permissionAttempts = 0
-                install()
+                installOnce(info)
             }
             permissionAttempts >= MAX_PERMISSION_ATTEMPTS -> installExternally(info)
         }
+    }
+
+    /**
+     * The automatic install (returning from the permission page) starts each package once:
+     * a second session for the same APK would abandon the one already waiting for confirmation.
+     * 手动 立即安装 / 重试 goes through [install] and is unaffected.
+     */
+    private fun installOnce(info: UpdateInfo) {
+        val ready = store.ready.value?.takeIf { it.info.versionCode == info.versionCode } ?: return install()
+        if (autoInstallPath == ready.path) return
+        autoInstallPath = ready.path
+        install()
     }
 
     /**
@@ -321,6 +340,12 @@ class UpdateController private constructor(context: Context) {
         if (SessionInstaller.status.value is SessionInstaller.Status.WaitingExternal) SessionInstaller.reset()
     }
 
+    /** 重新打开安装器 on the 等待系统安装 card: hands the package to the ROM installer again. */
+    fun reopenExternalInstaller() {
+        val info = (SessionInstaller.status.value as? SessionInstaller.Status.WaitingExternal)?.info ?: return
+        installExternally(info)
+    }
+
     /** Opening the update page after process death: discard sessions this process can no longer drive. */
     fun onInstallPageOpened() {
         if (SessionInstaller.status.value !is SessionInstaller.Status.Idle) return
@@ -340,6 +365,8 @@ class UpdateController private constructor(context: Context) {
         )
         SessionInstaller.reset()
         permissionAttempts = 0
+        autoInstallPath = null
+        SessionInstaller.resetFallback()
         SessionInstaller.abandonStaleSessions(app)
         store.setReady(null)
         store.setPending(null)

@@ -316,10 +316,13 @@ fun UpdateStateCard(
             CardTone.INFO,
             Icons.Filled.InstallMobile,
             stringResource(R.string.upd_external_title),
-            listOf(CardAction(cancel, viewModel::dismissSystemInstall)),
+            listOf(
+                CardAction(cancel, viewModel::dismissSystemInstall),
+                CardAction(stringResource(R.string.upd_external_reopen), viewModel::reopenSystemInstaller, primary = true),
+            ),
         ) {
             VersionLine(s.info)
-            CardText(stringResource(R.string.upd_external_desc))
+            CardText(stringResource(if (s.automatic) R.string.upd_external_fallback_desc else R.string.upd_external_desc))
         }
         is UpdateState.Installing -> frame(
             CardTone.INFO,

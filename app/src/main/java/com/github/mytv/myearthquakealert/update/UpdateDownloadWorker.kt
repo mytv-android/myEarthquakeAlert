@@ -105,6 +105,8 @@ class UpdateDownloadWorker(context: Context, params: WorkerParameters) : Corouti
                 files.meta(info.versionCode).delete()
                 controller.store.setReady(ReadyUpdate(info, apk.absolutePath, info.sha256))
                 controller.store.setPending(null)
+                // The freshly verified package gets its own one-shot fallback allowance.
+                SessionInstaller.resetFallback()
             }
             UpdateNotifications.showReady(applicationContext, info)
             Result.success(workDataOf(KEY_APK to apk.absolutePath))

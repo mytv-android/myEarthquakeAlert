@@ -3,4 +3,6 @@
     <cache-path name="apk_cache" path="." />
     <!-- 系统安装器兜底：cache/install/ 里交给 ROM 安装器的更新包。 -->
     <cache-path name="apk_install" path="install/" />
+    <!-- 没有任何安装器可拉起时，更新包的外部副本（文件管理器安装）。 -->
+    <external-files-path name="apk_external" path="." />
 </paths>

@@ -14,7 +14,10 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import com.github.mytv.myearthquakealert.data.model.UpdateInfo
 import com.github.mytv.myearthquakealert.service.ActiveAlertHolder
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,9 +38,12 @@ object SessionInstaller {
     private const val APK_MIME = "application/vnd.android.package-archive"
     /** Cache subdirectory declared in res/xml/file_paths.xml. */
     private const val SHARE_DIR = "install"
+    /** Suffix of the provider authority declared in AndroidManifest.xml. */
+    private const val FILE_PROVIDER_SUFFIX = ".fileprovider"
     const val ACTION_STATUS = "com.github.mytv.myearthquakealert.action.INSTALL_STATUS"
     const val EXTRA_VERSION_CODE = "version_code"
     const val EXTRA_VERSION_NAME = "version_name"
+    const val EXTRA_APK_PATH = "apk_path"
 
     sealed interface Status {
         data object Idle : Status
@@ -46,7 +52,7 @@ object SessionInstaller {
         /** The session is committed; [confirm] is the system confirmation screen once asked for. */
         data class Installing(val info: UpdateInfo, val confirm: Intent? = null) : Status
         /** The package went to the ROM's own installer, which installs it as itself. */
-        data class WaitingExternal(val info: UpdateInfo) : Status
+        data class WaitingExternal(val info: UpdateInfo, val automatic: Boolean = false) : Status
         data class Failed(val info: UpdateInfo?, val failure: UpdateFailure, val detail: String?) : Status
         data object Succeeded : Status
     }
@@ -54,6 +60,23 @@ object SessionInstaller {
     private val _status = MutableStateFlow<Status>(Status.Idle)
     val status: StateFlow<Status> = _status.asStateFlow()
     private val sessionMutex = Mutex()
+
+    /** The session this process is waiting on; status callbacks of any other session are ignored. */
+    @Volatile private var activeSessionId: Int? = null
+
+    /** 一次安装只兜底一次: set when the ROM installer replaced a failed session. */
+    @Volatile private var fallbackTried = false
+    /** A failed session that fell back while this app was in the background: launched on resume. */
+    @Volatile private var fallbackPending: FallbackRequest? = null
+    private val fallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private data class FallbackRequest(val apk: File, val info: UpdateInfo)
+
+    /** A new download or a new 立即安装 starts a fresh fallback allowance. */
+    fun resetFallback() {
+        fallbackTried = false
+        fallbackPending = null
+    }
 
     /** Whether this app may install packages (always true before Android 8, where the system asks). */
     fun canRequestInstalls(context: Context): Boolean =
@@ -98,10 +121,11 @@ object SessionInstaller {
     /**
      * 兜底: hands the verified package to the ROM's own installer as a content:// URI. Some TV
      * ROMs never register the 安装未知应用 pages, so this app can never hold the appop; their
-     * installer runs with its own identity and installs the update anyway. False when no
-     * installer could be launched, leaving the packaged path in [Status.Failed]'s detail.
+     * installer runs with its own identity and installs the update anyway. When no installer
+     * launches, a copy is left in the external files directory and its path goes into
+     * [Status.Failed]'s detail, for a file manager to open.
      */
-    suspend fun installExternally(context: Context, apk: File, info: UpdateInfo): Boolean {
+    suspend fun installExternally(context: Context, apk: File, info: UpdateInfo, automatic: Boolean = false): Boolean {
         val app = context.applicationContext
         val versionLabel = "${info.versionName}.${info.versionCode}"
         if (!apk.isFile) {
@@ -111,14 +135,15 @@ object SessionInstaller {
         }
         val shared = withContext(Dispatchers.IO) { runCatching { stageForSharing(app, apk) }.getOrNull() }
         val uri = shared?.let {
-            runCatching { FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", it) }.getOrNull()
+            runCatching { FileProvider.getUriForFile(app, app.packageName + FILE_PROVIDER_SUFFIX, it) }.getOrNull()
         }
         if (uri != null && launchSystemInstaller(app, uri)) {
-            _status.value = Status.WaitingExternal(info)
+            _status.value = Status.WaitingExternal(info, automatic)
             UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED, UpdateNotifications.ID_READY)
             return true
         }
-        val path = shared?.absolutePath ?: apk.absolutePath
+        val external = withContext(Dispatchers.IO) { runCatching { stageForFileManager(app, apk) }.getOrNull() }
+        val path = external?.absolutePath ?: shared?.absolutePath ?: apk.absolutePath
         _status.value = Status.Failed(info, UpdateFailure.NO_INSTALLER, path)
         UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.NO_INSTALLER, path))
         return false
@@ -129,6 +154,14 @@ object SessionInstaller {
         val dir = File(context.cacheDir, SHARE_DIR).apply { mkdirs() }
         val target = File(dir, apk.name)
         dir.listFiles()?.forEach { if (it != target) it.delete() }
+        if (!target.isFile || target.length() != apk.length()) apk.copyTo(target, overwrite = true)
+        return target
+    }
+
+    /** A copy a file manager can see when no installer could be launched at all. */
+    private fun stageForFileManager(context: Context, apk: File): File? {
+        val dir = context.getExternalFilesDir(null) ?: return null
+        val target = File(dir, apk.name)
         if (!target.isFile || target.length() != apk.length()) apk.copyTo(target, overwrite = true)
         return target
     }
@@ -160,13 +193,17 @@ object SessionInstaller {
 
     private fun abandonSessionsNow(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val active = activeSessionId
         runCatching {
             val installer = context.packageManager.packageInstaller
-            installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+            installer.mySessions.forEach {
+                if (it.sessionId != active) runCatching { installer.abandonSession(it.sessionId) }
+            }
         }
     }
 
     fun reset() {
+        activeSessionId = null
         _status.value = Status.Idle
     }
 
@@ -183,6 +220,7 @@ object SessionInstaller {
     /** Writes [apk] into a new session and commits it. */
     suspend fun install(context: Context, apk: File, info: UpdateInfo) {
         val app = context.applicationContext
+        resetFallback()
         if (!canRequestInstalls(app)) {
             _status.value = Status.NeedsPermission(info)
             UpdateNotifications.showInstallPermission(app, "${info.versionName}.${info.versionCode}")
@@ -221,6 +259,7 @@ object SessionInstaller {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
         }
         val sessionId = installer.createSession(params)
+        activeSessionId = sessionId
         try {
             installer.openSession(sessionId).use { session ->
                 apk.inputStream().use { input ->
@@ -229,22 +268,24 @@ object SessionInstaller {
                         session.fsync(output)
                     }
                 }
-                session.commit(statusSender(context, sessionId, info))
+                session.commit(statusSender(context, sessionId, info, apk))
             }
         } catch (error: Exception) {
+            if (activeSessionId == sessionId) activeSessionId = null
             runCatching { installer.abandonSession(sessionId) }
             throw error
         }
     }
 
-    private fun statusSender(context: Context, sessionId: Int, info: UpdateInfo) =
+    private fun statusSender(context: Context, sessionId: Int, info: UpdateInfo, apk: File) =
         PendingIntent.getBroadcast(
             context,
             sessionId,
             Intent(context, InstallStatusReceiver::class.java)
                 .setAction(ACTION_STATUS)
                 .putExtra(EXTRA_VERSION_CODE, info.versionCode)
-                .putExtra(EXTRA_VERSION_NAME, info.versionName),
+                .putExtra(EXTRA_VERSION_NAME, info.versionName)
+                .putExtra(EXTRA_APK_PATH, apk.absolutePath),
             // The installer fills in the status extras, so the intent must stay mutable.
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0),
         ).intentSender
@@ -260,9 +301,19 @@ object SessionInstaller {
     internal fun onStatus(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        // A session this process replaced (an earlier attempt abandoned by a new install) reports
+        // ABORTED afterwards; taking it as the current result would fail the live session.
+        if (sessionId >= 0 && sessionId != activeSessionId) {
+            Log.i(TAG, "ignoring status $status of replaced session $sessionId")
+            return
+        }
+        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) activeSessionId = null
+
         val versionName = intent.getStringExtra(EXTRA_VERSION_NAME).orEmpty()
         val versionCode = intent.getLongExtra(EXTRA_VERSION_CODE, 0L)
         val versionLabel = if (versionName.isNotBlank() && versionCode > 0L) "$versionName.$versionCode" else versionName
+        val apk = intent.getStringExtra(EXTRA_APK_PATH)?.let(::File)?.takeIf { it.isFile }
         val info = when (val current = _status.value) {
             is Status.Installing -> current.info
             is Status.NeedsPermission -> current.info
@@ -297,15 +348,61 @@ object SessionInstaller {
             PackageInstaller.STATUS_SUCCESS -> _status.value = Status.Succeeded
             else -> {
                 val failure = failureOf(status)
-                if (status == PackageInstaller.STATUS_FAILURE_BLOCKED && !canRequestInstalls(context)) {
-                    if (info != null) _status.value = Status.NeedsPermission(info)
-                    UpdateNotifications.showInstallPermission(context, versionLabel)
-                } else {
-                    _status.value = Status.Failed(info, failure, message)
-                    UpdateNotifications.showInstallFailed(context, versionLabel, failureMessage(context, failure, message))
+                when {
+                    status == PackageInstaller.STATUS_FAILURE_BLOCKED && !canRequestInstalls(context) -> {
+                        if (info != null) _status.value = Status.NeedsPermission(info)
+                        UpdateNotifications.showInstallPermission(context, versionLabel)
+                    }
+                    shouldFallback(status, canRequestInstalls(context)) && info != null && apk != null && !fallbackTried -> {
+                        if (isInForeground() && ActiveAlertHolder.activeAlert.value == null) {
+                            startFallback(context, apk, info)
+                        } else {
+                            // startActivity from the background is refused: continue on resume.
+                            fallbackPending = FallbackRequest(apk, info)
+                            _status.value = Status.Installing(info)
+                        }
+                    }
+                    else -> {
+                        _status.value = Status.Failed(info, failure, message)
+                        UpdateNotifications.showInstallFailed(context, versionLabel, failureMessage(context, failure, message))
+                    }
                 }
             }
         }
+    }
+
+    private fun startFallback(context: Context, apk: File, info: UpdateInfo) {
+        if (fallbackTried) return
+        fallbackTried = true
+        fallbackScope.launch { installExternally(context.applicationContext, apk, info, automatic = true) }
+    }
+
+    /**
+     * Back in the foreground (ON_RESUME): launches a fallback that the failure callback could
+     * only record. Returns true when it took over, including while an alert holds it back.
+     */
+    fun resumePendingFallback(context: Context): Boolean {
+        fallbackPending ?: return false
+        if (ActiveAlertHolder.activeAlert.value != null) return true
+        val pending = fallbackPending ?: return false
+        fallbackPending = null
+        if (!canRequestInstalls(context)) return false
+        startFallback(context.applicationContext, pending.apk, pending.info)
+        return true
+    }
+
+    /**
+     * Which session results fall back to the ROM installer: a cancelled/generic failure or a
+     * blocked one, while this app may still request installs (otherwise BLOCKED belongs on the
+     * permission card). Package/device problems (INVALID, CONFLICT, STORAGE, INCOMPATIBLE)
+     * would fail in every installer, so they keep their own message.
+     */
+    fun shouldFallback(status: Int, canRequestInstalls: Boolean): Boolean =
+        canRequestInstalls && canFallbackOn(status)
+
+    fun canFallbackOn(status: Int): Boolean = when (status) {
+        PackageInstaller.STATUS_FAILURE_ABORTED, PackageInstaller.STATUS_FAILURE, PackageInstaller.STATUS_FAILURE_BLOCKED -> true
+        else -> false
     }
 
     private fun failureMessage(context: Context, failure: UpdateFailure, detail: String?): String =

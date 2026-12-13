@@ -56,7 +56,7 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
         /** Session committed; [canContinue] once the system asked for confirmation. */
         data class Installing(val info: UpdateInfo, val canContinue: Boolean) : UpdateState()
         /** The package went to the ROM's own installer after the permission pages never opened. */
-        data class WaitingSystemInstall(val info: UpdateInfo) : UpdateState()
+        data class WaitingSystemInstall(val info: UpdateInfo, val automatic: Boolean = false) : UpdateState()
         data class Error(
             val stage: Stage,
             val failure: UpdateFailure,
@@ -93,6 +93,9 @@ class AboutViewModel(private val controller: UpdateController) : ViewModel() {
     fun requestInstallPermission(context: Context) = controller.requestInstallPermission(context)
 
     fun dismissSystemInstall() = controller.dismissExternalInstall()
+
+    /** 重新打开安装器 on 等待系统安装. */
+    fun reopenSystemInstaller() = controller.reopenExternalInstaller()
 
     fun deferInstall() = controller.deferInstall()
 
