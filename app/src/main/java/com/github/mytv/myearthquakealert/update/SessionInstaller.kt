@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import android.os.StrictMode
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -40,6 +41,7 @@ object SessionInstaller {
     private const val SHARE_DIR = "install"
     /** Suffix of the provider authority declared in AndroidManifest.xml. */
     private const val FILE_PROVIDER_SUFFIX = ".fileprovider"
+    private val EXPORTED_APK = Regex("""myEarthquakeAlert-\d+\.apk""")
     const val ACTION_STATUS = "com.github.mytv.myearthquakealert.action.INSTALL_STATUS"
     const val EXTRA_VERSION_CODE = "version_code"
     const val EXTRA_VERSION_NAME = "version_name"
@@ -119,11 +121,11 @@ object SessionInstaller {
     }
 
     /**
-     * 兜底: hands the verified package to the ROM's own installer as a content:// URI. Some TV
-     * ROMs never register the 安装未知应用 pages, so this app can never hold the appop; their
-     * installer runs with its own identity and installs the update anyway. When no installer
-     * launches, a copy is left in the external files directory and its path goes into
-     * [Status.Failed]'s detail, for a file manager to open.
+     * 兜底: hands the verified package to the ROM's own installer. Some TV ROMs never register
+     * the 安装未知应用 pages, so this app can never hold the appop; their installer runs with
+     * its own identity and installs the update anyway. The FileProvider content:// URI is tried
+     * first, then a file:// URI for ROMs that reject the provider form. No package is exported
+     * for a file manager, and a failed launch leaves the verified package ready for retry.
      */
     suspend fun installExternally(context: Context, apk: File, info: UpdateInfo, automatic: Boolean = false): Boolean {
         val app = context.applicationContext
@@ -133,19 +135,28 @@ object SessionInstaller {
             UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.FILE_MISSING, null))
             return false
         }
+
+        // STAGE_WAITING_INSTALLER: record the hand-off before launching, and dismiss the
+        // 安装未知应用 notification (it uses ID_FAILED) now that permission is no longer the next step.
+        _status.value = Status.WaitingExternal(info, automatic)
+        UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED, UpdateNotifications.ID_READY)
+        withContext(Dispatchers.IO) { deleteExportedCopy(app) }
+
         val shared = withContext(Dispatchers.IO) { runCatching { stageForSharing(app, apk) }.getOrNull() }
         val uri = shared?.let {
             runCatching { FileProvider.getUriForFile(app, app.packageName + FILE_PROVIDER_SUFFIX, it) }.getOrNull()
         }
-        if (uri != null && launchSystemInstaller(app, uri)) {
-            _status.value = Status.WaitingExternal(info, automatic)
-            UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED, UpdateNotifications.ID_READY)
-            return true
+        if (uri != null && launchSystemInstaller(app, uri, grantReadUriPermission = true)) return true
+
+        // Last resort for TV ROMs that do not accept content:// installer intents. Android N+
+        // otherwise kills the process when a file URI leaves the app, so clear the VmPolicy first.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().build())
         }
-        val external = withContext(Dispatchers.IO) { runCatching { stageForFileManager(app, apk) }.getOrNull() }
-        val path = external?.absolutePath ?: shared?.absolutePath ?: apk.absolutePath
-        _status.value = Status.Failed(info, UpdateFailure.NO_INSTALLER, path)
-        UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.NO_INSTALLER, path))
+        if (launchSystemInstaller(app, Uri.fromFile(apk), grantReadUriPermission = false)) return true
+
+        _status.value = Status.Failed(info, UpdateFailure.NO_INSTALLER, null)
+        UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.NO_INSTALLER, null))
         return false
     }
 
@@ -158,19 +169,18 @@ object SessionInstaller {
         return target
     }
 
-    /** A copy a file manager can see when no installer could be launched at all. */
-    private fun stageForFileManager(context: Context, apk: File): File? {
-        val dir = context.getExternalFilesDir(null) ?: return null
-        val target = File(dir, apk.name)
-        if (!target.isFile || target.length() != apk.length()) apk.copyTo(target, overwrite = true)
-        return target
+    /** Removes APK copies exported by older builds for the abandoned file-manager fallback. */
+    private fun deleteExportedCopy(context: Context) {
+        val dir = context.getExternalFilesDir(null) ?: return
+        dir.listFiles()?.forEach { file -> if (EXPORTED_APK.matches(file.name)) file.delete() }
     }
 
     @Suppress("DEPRECATION")
-    private fun launchSystemInstaller(context: Context, uri: Uri): Boolean {
+    private fun launchSystemInstaller(context: Context, uri: Uri, grantReadUriPermission: Boolean): Boolean {
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+            if (grantReadUriPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0
         val intents = listOf(Intent(Intent.ACTION_VIEW), Intent(Intent.ACTION_INSTALL_PACKAGE)).map { intent ->
-            intent.setDataAndType(uri, APK_MIME)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            intent.setDataAndType(uri, APK_MIME).addFlags(flags)
         }
         // startActivity itself is not filtered by Android 11 package visibility (resolveActivity
         // is), so the ActivityNotFoundException is the only reliable "nothing handles this".

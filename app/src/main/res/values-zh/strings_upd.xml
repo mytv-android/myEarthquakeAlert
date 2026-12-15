@@ -75,5 +75,5 @@
     <string name="upd_err_install_incompatible">此版本与本设备不兼容</string>
     <string name="upd_err_install_timeout">安装超时</string>
     <string name="upd_err_install_failed">安装未完成</string>
-    <string name="upd_err_no_installer">系统里没有可用的安装器。更新包已保存到 %1$s，请用文件管理器打开安装。</string>
+    <string name="upd_err_no_installer">系统安装器无法启动，请稍后重试更新</string>
 </resources>

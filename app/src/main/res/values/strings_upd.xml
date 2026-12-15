@@ -75,5 +75,5 @@
     <string name="upd_err_install_incompatible">This version isn\'t compatible with this device</string>
     <string name="upd_err_install_timeout">The installation timed out</string>
     <string name="upd_err_install_failed">The installation didn\'t complete</string>
-    <string name="upd_err_no_installer">No system installer is available. The verified package is saved at %1$s; open it with a file manager to install.</string>
+    <string name="upd_err_no_installer">The system installer couldn\'t be opened. Please try updating again later.</string>
 </resources>
