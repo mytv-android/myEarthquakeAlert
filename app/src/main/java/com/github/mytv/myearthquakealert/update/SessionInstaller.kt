@@ -74,6 +74,13 @@ object SessionInstaller {
 
     private data class FallbackRequest(val apk: File, val info: UpdateInfo)
 
+    /**
+     * Android 12 以下 PackageInstaller 会话必然要求用户确认，而部分电视 ROM 的安装包管理器
+     * 不处理系统给出的确认 Intent（如 CONFIRM_INSTALL）；先交给 ROM 自带安装器更稳妥。
+     */
+    fun preferSystemInstallerBeforeSession(sdkInt: Int): Boolean =
+        sdkInt < Build.VERSION_CODES.S
+
     /** A new download or a new 立即安装 starts a fresh fallback allowance. */
     fun resetFallback() {
         fallbackTried = false
@@ -142,6 +149,14 @@ object SessionInstaller {
         UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED, UpdateNotifications.ID_READY)
         withContext(Dispatchers.IO) { deleteExportedCopy(app) }
 
+        if (handOffToSystemInstaller(app, apk)) return true
+
+        _status.value = Status.Failed(info, UpdateFailure.NO_INSTALLER, null)
+        UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.NO_INSTALLER, null))
+        return false
+    }
+
+    private suspend fun handOffToSystemInstaller(app: Context, apk: File): Boolean {
         val shared = withContext(Dispatchers.IO) { runCatching { stageForSharing(app, apk) }.getOrNull() }
         val uri = shared?.let {
             runCatching { FileProvider.getUriForFile(app, app.packageName + FILE_PROVIDER_SUFFIX, it) }.getOrNull()
@@ -153,11 +168,41 @@ object SessionInstaller {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().build())
         }
-        if (launchSystemInstaller(app, Uri.fromFile(apk), grantReadUriPermission = false)) return true
+        return launchSystemInstaller(app, Uri.fromFile(apk), grantReadUriPermission = false)
+    }
 
-        _status.value = Status.Failed(info, UpdateFailure.NO_INSTALLER, null)
-        UpdateNotifications.showInstallFailed(app, versionLabel, failureMessage(app, UpdateFailure.NO_INSTALLER, null))
-        return false
+    /**
+     * Android 12 以下优先交给 ROM 安装器：会话必然要求确认，而个别电视 ROM 的安装器不处理
+     * 系统给出的确认 Intent。拉起失败时返回 false，由调用方继续走 PackageInstaller 会话。
+     */
+    suspend fun installWithSystemInstallerFirst(context: Context, apk: File, info: UpdateInfo): Boolean {
+        val app = context.applicationContext
+        if (!preferSystemInstallerBeforeSession(Build.VERSION.SDK_INT)) return false
+        if (!isInForeground() || !canRequestInstalls(app) || !apk.isFile) return false
+        if (!handOffToSystemInstaller(app, apk)) return false
+        _status.value = Status.WaitingExternal(info, automatic = false)
+        UpdateNotifications.cancel(app, UpdateNotifications.ID_FAILED, UpdateNotifications.ID_READY)
+        withContext(Dispatchers.IO) { deleteExportedCopy(app) }
+        return true
+    }
+
+    /**
+     * The system asked for confirmation but the returned Intent cannot be launched on this ROM.
+     * Hand the verified package to the ROM installer instead; returns false when there is no
+     * usable package/permission or a fallback was already spent.
+     */
+    fun startFallbackAfterConfirmationFailure(context: Context, apk: File?, info: UpdateInfo?): Boolean {
+        if (info == null || apk == null || !apk.isFile || fallbackTried || !canRequestInstalls(context)) {
+            return false
+        }
+        UpdateNotifications.cancel(context, UpdateNotifications.ID_CONFIRM)
+        if (isInForeground() && ActiveAlertHolder.activeAlert.value == null) {
+            startFallback(context.applicationContext, apk, info)
+        } else {
+            fallbackPending = FallbackRequest(apk, info)
+            _status.value = Status.Installing(info)
+        }
+        return true
     }
 
     /** A copy in the declared cache directory, which is what the FileProvider exposes. */
@@ -348,11 +393,21 @@ object SessionInstaller {
                 if (ActiveAlertHolder.activeAlert.value != null) return
                 // Keep a notification fallback even if a foreground launch is silently denied.
                 UpdateNotifications.showConfirm(context, versionLabel, Intent(confirm))
-                if (isInForeground()) {
-                    val launched = runCatching {
-                        context.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }.isSuccess
-                    if (launched) UpdateNotifications.cancel(context, UpdateNotifications.ID_CONFIRM)
+                val launched = isInForeground() && runCatching {
+                    context.startActivity(Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.isSuccess
+                if (launched) {
+                    UpdateNotifications.cancel(context, UpdateNotifications.ID_CONFIRM)
+                    return
+                }
+                if (!startFallbackAfterConfirmationFailure(context, apk, info)) {
+                    val detail = "系统安装确认界面无法打开"
+                    _status.value = Status.Failed(info, UpdateFailure.INSTALL_FAILED, detail)
+                    UpdateNotifications.showInstallFailed(
+                        context,
+                        versionLabel,
+                        failureMessage(context, UpdateFailure.INSTALL_FAILED, detail),
+                    )
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> _status.value = Status.Succeeded

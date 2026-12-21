@@ -268,6 +268,7 @@ class UpdateController private constructor(context: Context) {
                     return@launch
                 }
                 UpdateNotifications.cancel(app, UpdateNotifications.ID_READY)
+                if (SessionInstaller.installWithSystemInstallerFirst(app, file, ready.info)) return@launch
                 SessionInstaller.install(app, file, ready.info)
             } finally {
                 installInFlight = false
@@ -387,10 +388,17 @@ class UpdateController private constructor(context: Context) {
 
     /** 继续安装: the system confirmation screen again. */
     fun continueInstall(context: Context) {
-        if (!SessionInstaller.launchConfirm(context)) {
-            SessionInstaller.reset()
-            install()
+        if (SessionInstaller.launchConfirm(context)) return
+        val info = (SessionInstaller.status.value as? SessionInstaller.Status.Installing)?.info
+        val ready = info?.let { target -> store.ready.value?.takeIf { it.info.versionCode == target.versionCode } }
+        val apk = ready?.let { File(it.path) }?.takeIf { it.isFile }
+        if (info != null && apk != null &&
+            SessionInstaller.startFallbackAfterConfirmationFailure(context, apk, info)
+        ) {
+            return
         }
+        SessionInstaller.reset()
+        install()
     }
 
     /** The page shows a state: its notification is redundant now. */

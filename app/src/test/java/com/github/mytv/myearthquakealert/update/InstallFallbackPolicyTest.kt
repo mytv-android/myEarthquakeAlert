@@ -30,4 +30,10 @@ class InstallFallbackPolicyTest {
         assertTrue(SessionInstaller.shouldFallback(PackageInstaller.STATUS_FAILURE_ABORTED, canRequestInstalls = true))
         assertFalse(SessionInstaller.shouldFallback(PackageInstaller.STATUS_FAILURE_ABORTED, canRequestInstalls = false))
     }
+
+    @Test
+    fun `legacy android versions prefer the system installer before a session`() {
+        assertTrue(SessionInstaller.preferSystemInstallerBeforeSession(30))
+        assertFalse(SessionInstaller.preferSystemInstallerBeforeSession(31))
+    }
 }
