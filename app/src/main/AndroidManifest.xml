@@ -28,12 +28,6 @@
     <!-- Android 16 Live Update for the alert countdown. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Optional system logcat access for myHarness diagnostics. Normal apps cannot be granted this
-         at runtime; debug/development builds may grant it with `adb shell pm grant <pkg>
-         android.permission.READ_LOGS`. When absent, harness reports it and falls back to app logs. -->
-    <uses-permission
-        android:name="android.permission.READ_LOGS"
-        tools:ignore="ProtectedPermissions" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.type.tv" android:required="false" />

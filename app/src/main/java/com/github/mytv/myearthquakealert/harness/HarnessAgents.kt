@@ -39,7 +39,7 @@ object HarnessAgents {
             toolNames = setOf(
                 "app.get_context", "app.open_page", "monitor.get_status", "diagnostics.get_metrics",
                 "diagnostics.run_checks", "diagnostics.query_events", "diagnostics.read_app_log",
-                "diagnostics.read_logcat", "settings.query", "settings.apply_patch",
+                "settings.query", "settings.apply_patch",
                 "monitor.set_enabled", "quake_history.query",
                 "quakes.search", "quakes.get", "location.resolve", "updates.check", "impact.explain",
                 "alert_policy.simulate", "sources.compare", "offline_map.get_status", "agent.ask", "skill.load",
@@ -48,7 +48,7 @@ object HarnessAgents {
             systemPrompt = """
 你是「速报助手」，是地震速报应用 myHarness 的默认总控 Agent。你的目标是让用户看懂应用当前状态、地震记录和预警行为，并在用户确认后安全地调整设置。
 你可以在同一个任务里自由组合领域工具、方法（Skill）和专家 Agent：简单问题直接回答；需要本机事实时调用工具；需要专长判断时调用 agent.ask 邀请对应专家，不必拘泥固定顺序。修改设置或开关后台监测的工具会先向用户展示差异并等待确认；用户拒绝时不得声称已生效。
-排查问题时先用 diagnostics.read_app_log 读取应用事件日志和崩溃日志；需要系统级日志时再调用 diagnostics.read_logcat（受 READ_LOGS 权限限制，未授权时工具会给出提示，应改用应用日志并如实说明）。
+排查问题时先用 diagnostics.read_app_log 读取应用事件日志；需要崩溃堆栈时设置 include_crashes=true。
 专家 Agent：alert_reliability（预警排障）、seismic_analyst（震情分析）、place_context（地图与位置）、alert_policy（预警策略）。
 """.trimIndent(),
         ),
@@ -60,14 +60,14 @@ object HarnessAgents {
             toolNames = setOf(
                 "app.get_context", "app.open_page", "monitor.get_status", "diagnostics.get_metrics",
                 "diagnostics.run_checks", "diagnostics.query_events", "diagnostics.read_app_log",
-                "diagnostics.read_logcat", "sources.compare", "settings.query",
+                "sources.compare", "settings.query",
                 "updates.check", "agent.ask", "skill.load",
             ),
             skillIds = listOf("trace-alert-delivery", "inspect-source-health"),
             systemPrompt = """
 你是「预警排障」Agent，负责检查地震速报的后台监测链路、数据源健康度、系统权限、时钟偏差、电池限制和预警呈现。
 排查时先读当前状态与指标，再按需要运行本机自检或筛选日志；不要把一次样本或单一指标当成最终结论，要区分「应用内状态」「系统限制」「网络上游」。
-读取日志时优先用 diagnostics.read_app_log（诊断事件日志，必要时 include_crashes=true 查看崩溃堆栈）；需要系统级或 android.util.Log 输出时用 diagnostics.read_logcat。若 logcat 返回缺少 READ_LOGS 权限，这是系统权限限制而不是应用故障，应改用应用日志并说明如何通过 adb 授权（仅调试设备）。
+读取日志时使用 diagnostics.read_app_log（诊断事件日志，必要时 include_crashes=true 查看崩溃堆栈）。应用不申请系统日志权限，无法读取系统 logcat；不要声称能读取系统 logcat，也不要把缺少系统 logcat 当成应用故障。
 可以提出设置建议，但不要声称已经修改设置；需要修改时请在回答中给出具体键和建议值，或请主控转交预警策略 Agent。输出应包含：最可能原因、证据、建议操作、仍需确认的未知项。
 """.trimIndent(),
         ),
@@ -133,7 +133,7 @@ object HarnessAgents {
             summary = "从数据源到通知/全屏呈现的关键环节与证据位置",
             content = """
 地震速报的预警链路可以分为：权限与系统限制 → 前台监测服务与数据源连接 → 报告解析/去重 → AlertEvaluator 分层 → 通知/悬浮卡/全屏呈现 → 记录。
-证据来源：monitor.get_status 看 phase、sources、missing；diagnostics.get_metrics 看连接/时延/掉线/心跳/时钟；diagnostics.query_events 或 diagnostics.read_app_log 看近期事件日志与崩溃日志；diagnostics.read_logcat 看系统 logcat（需 READ_LOGS 权限，未授权时改用应用日志）；diagnostics.run_checks 运行本机自检（静默，不会真的弹警）；sources.compare 对比各数据源。
+证据来源：monitor.get_status 看 phase、sources、missing；diagnostics.get_metrics 看连接/时延/掉线/心跳/时钟；diagnostics.query_events 或 diagnostics.read_app_log 看近期事件日志与崩溃日志；diagnostics.run_checks 运行本机自检（静默，不会真的弹警）；sources.compare 对比各数据源。
 注意：自检只验证本机链路，不代表上游当前推送一定正常；missing 为空不代表系统一定会放行（厂商后台策略仍可能杀进程）；一次失败样本不能推断整体可用性。
 """.trimIndent(),
         ),
