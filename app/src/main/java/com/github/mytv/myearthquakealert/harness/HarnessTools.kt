@@ -1,5 +1,7 @@
 package com.github.mytv.myearthquakealert.harness
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import com.github.mytv.myearthquakealert.MyEarthQuakeAlertApp
 import com.github.mytv.myearthquakealert.data.model.AlertSound
@@ -11,6 +13,7 @@ import com.github.mytv.myearthquakealert.data.repository.UserSettings
 import com.github.mytv.myearthquakealert.data.source.EewSource
 import com.github.mytv.myearthquakealert.diagnostics.Diagnostics
 import com.github.mytv.myearthquakealert.diagnostics.HealthLevel
+import com.github.mytv.myearthquakealert.diagnostics.LogcatReader
 import com.github.mytv.myearthquakealert.diagnostics.SelfTestRunner
 import com.github.mytv.myearthquakealert.domain.AlertEvaluator
 import com.github.mytv.myearthquakealert.domain.SeismicCalculator
@@ -26,6 +29,7 @@ import com.github.mytv.myearthquakealert.ui.quakes.QuakeCatalog
 import com.github.mytv.myearthquakealert.ui.quakes.QuakeUi
 import com.github.mytv.myearthquakealert.ui.quakes.QuakesViewModel
 import com.github.mytv.myearthquakealert.ui.quakes.UserPoint
+import com.github.mytv.myearthquakealert.util.LogExporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -184,6 +188,8 @@ class HarnessTools(
             "diagnostics.get_metrics" -> diagnosticsMetrics()
             "diagnostics.run_checks" -> runChecks()
             "diagnostics.query_events" -> queryEvents(root)
+            "diagnostics.read_app_log" -> readAppLog(root)
+            "diagnostics.read_logcat" -> readLogcat(root)
             "settings.query" -> querySettings(root)
             "settings.apply_patch" -> applySettingsPatch(root)
             "monitor.set_enabled" -> setMonitorEnabled(root)
@@ -442,6 +448,204 @@ class HarnessTools(
         return HarnessToolResult(
             content = data.toString(),
             summary = "匹配 ${matched.size} 条日志" + if (tag.isNotBlank()) "（tag $tag）" else "",
+            detail = data.toString(2),
+        )
+    }
+
+    private suspend fun readAppLog(root: JSONObject): HarnessToolResult {
+        val level = root.optTrim("level").uppercase()
+        if (level.isNotBlank() && HealthLevel.entries.none { it.name == level }) {
+            throw HarnessException("未知日志级别：$level")
+        }
+        val tag = root.optTrim("tag")
+        val query = root.optTrim("query")
+        val limit = optInt(root, "limit", 50).coerceIn(1, 200)
+        val includeCrashes = if (!root.has("include_crashes") || root.isNull("include_crashes")) {
+            false
+        } else {
+            parseBool(root.opt("include_crashes"), "include_crashes")
+        }
+        val crashLimit = optInt(root, "crash_limit", 1).coerceIn(1, 3)
+        val all = Diagnostics.log.value
+        val matched = all.filter { e ->
+            (level.isBlank() || e.level.name == level) &&
+                (tag.isBlank() || e.tag.contains(tag, ignoreCase = true)) &&
+                (query.isBlank() || e.message.contains(query, ignoreCase = true) || e.tag.contains(query, ignoreCase = true))
+        }.sortedByDescending { it.time }.take(limit).sortedBy { it.time }
+        val events = JSONArray()
+        matched.forEach { e ->
+            events.put(
+                JSONObject()
+                    .put("time", epochIso(e.time))
+                    .put("level", e.level.name)
+                    .put("tag", e.tag)
+                    .put("message", redactSensitive(e.message)),
+            )
+        }
+        val allCrashFiles = withContext(Dispatchers.IO) { LogExporter.crashLogFiles(app, 20) }
+        val crashes = JSONArray()
+        if (includeCrashes) {
+            withContext(Dispatchers.IO) {
+                allCrashFiles.takeLast(crashLimit).reversed().forEach { file ->
+                    val raw = runCatching { file.readText() }.getOrElse { "读取失败：${it.message ?: it.javaClass.simpleName}" }
+                    val clipped = raw.take(CRASH_MAX_CHARS)
+                    crashes.put(
+                        JSONObject()
+                            .put("file", file.name)
+                            .put("modified", epochIso(file.lastModified()))
+                            .put("size_bytes", file.length())
+                            .put("truncated", raw.length > clipped.length)
+                            .put("content", redactSensitive(clipped)),
+                    )
+                }
+            }
+        }
+        val data = JSONObject()
+            .put("source", "应用内诊断事件日志（Diagnostics，最近 ${all.size} 条）与崩溃日志（crash_logs）")
+            .put("total_events", all.size)
+            .put("matched_events", matched.size)
+            .put("order", "oldest_first")
+            .put("events", events)
+            .put("crashes_available", allCrashFiles.size)
+            .put("crashes_included", includeCrashes)
+            .put("crashes", crashes)
+            .put(
+                "hint",
+                if (allCrashFiles.isNotEmpty() && !includeCrashes) {
+                    "检测到 ${allCrashFiles.size} 份崩溃日志；设置 include_crashes=true 可读取最新崩溃堆栈。"
+                } else {
+                    "事件日志不依赖系统日志权限；应用自身 android.util.Log 输出需用 diagnostics.read_logcat（受 READ_LOGS 限制）。"
+                },
+            )
+        val summary = buildString {
+            append("应用日志：匹配 ${matched.size} 条事件")
+            if (includeCrashes) append("，读取 ${crashes.length()} 份崩溃日志")
+            else if (allCrashFiles.isNotEmpty()) append("（另有 ${allCrashFiles.size} 份崩溃日志可用）")
+        }
+        return HarnessToolResult(
+            content = data.toString(),
+            summary = summary,
+            detail = data.toString(2),
+        )
+    }
+
+    private suspend fun readLogcat(root: JSONObject): HarnessToolResult {
+        val scope = root.optTrim("scope").lowercase().ifBlank { "app" }
+        if (scope != "app" && scope != "all") {
+            throw HarnessException("未知 scope：$scope（可用 app / all）")
+        }
+        val levelRaw = root.optTrim("level").uppercase().ifBlank { "DEBUG" }
+        val minRank = when (levelRaw) {
+            "VERBOSE", "V" -> 0
+            "DEBUG", "D" -> 1
+            "INFO", "I" -> 2
+            "WARN", "W" -> 3
+            "ERROR", "E" -> 4
+            "FATAL", "F" -> 5
+            else -> throw HarnessException("未知日志级别：$levelRaw（可用 VERBOSE / DEBUG / INFO / WARN / ERROR / FATAL）")
+        }
+        val tag = root.optTrim("tag")
+        val query = root.optTrim("query")
+        val limit = optInt(root, "limit", 50).coerceIn(1, 120)
+        val fetch = (limit * 10).coerceIn(300, 1500)
+        val pid = android.os.Process.myPid()
+        val permissionGranted = app.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED
+        val read = withContext(Dispatchers.IO) { LogcatReader.read(fetch) }
+        val exitOk = !read.timedOut && read.error == null && read.exitCode == 0
+        val usable = exitOk && (read.lines.isNotEmpty() || permissionGranted)
+        if (!usable) {
+            val excerpt = read.output.trim().lineSequence()
+                .filter { it.isNotBlank() }
+                .take(3)
+                .joinToString(" | ")
+                .take(300)
+            val missingPermission = !permissionGranted && read.lines.isEmpty()
+            val reason = when {
+                missingPermission -> "应用未获得 READ_LOGS 权限，Android 不允许普通应用读取系统 logcat。"
+                read.timedOut -> "读取 logcat 超时。"
+                read.error != null -> "无法启动 logcat：${read.error}"
+                !exitOk -> "logcat 退出码 ${read.exitCode ?: "未知"}" + if (excerpt.isNotBlank()) "：$excerpt" else ""
+                else -> "logcat 未返回可解析的线程时间日志行。"
+            }
+            val hint = if (missingPermission) {
+                "调试设备可在电脑上执行 adb shell pm grant ${app.packageName} android.permission.READ_LOGS 后重试；正式版无法获得该权限。" +
+                    "请改用 diagnostics.read_app_log 读取应用事件日志和崩溃日志。"
+            } else {
+                "可改用 diagnostics.read_app_log 读取应用事件日志和崩溃日志。"
+            }
+            val data = JSONObject()
+                .put("available", false)
+                .put("scope", scope)
+                .put("permission_granted", permissionGranted)
+                .put("error", reason)
+                .put("hint", hint)
+                .put("output_excerpt", excerpt)
+            return HarnessToolResult(
+                content = data.toString(),
+                isError = true,
+                summary = "无法读取 logcat：${if (missingPermission) "缺少 READ_LOGS 权限" else "读取失败"}",
+                detail = data.toString(2),
+            )
+        }
+        val matched = LogcatReader.filter(
+            lines = read.lines,
+            appPid = if (scope == "app") pid else null,
+            minRank = minRank,
+            tag = tag,
+            query = query,
+            limit = limit,
+        )
+        val capped = matched.toMutableList()
+        var droppedOldest = 0
+        while (capped.size > 1 &&
+            capped.sumOf { it.message.length + it.tag.length + 96 } > LOGCAT_MAX_TOTAL_CHARS
+        ) {
+            capped.removeAt(0)
+            droppedOldest++
+        }
+        val lines = JSONArray()
+        capped.forEach { line ->
+            val clipped = if (line.message.length > LOGCAT_MAX_MESSAGE_CHARS) {
+                line.message.take(LOGCAT_MAX_MESSAGE_CHARS) + "…"
+            } else {
+                line.message
+            }
+            lines.put(
+                JSONObject()
+                    .put("time", line.time)
+                    .put("pid", line.pid)
+                    .put("tid", line.tid)
+                    .put("level", line.level.toString())
+                    .put("tag", line.tag)
+                    .put("message", redactSensitive(clipped)),
+            )
+        }
+        val data = JSONObject()
+            .put("available", true)
+            .put("scope", scope)
+            .put("pid", if (scope == "app") pid else JSONObject.NULL)
+            .put("permission_granted", permissionGranted)
+            .put("min_level", levelRaw)
+            .put("lines_scanned", read.lines.size)
+            .put("matched", matched.size)
+            .put("returned", capped.size)
+            .put("dropped_oldest", droppedOldest)
+            .put("limit", limit)
+            .put("order", "oldest_first")
+            .put("lines", lines)
+            .put(
+                "note",
+                if (read.lines.isEmpty()) {
+                    "logcat 缓冲区当前为空或没有可解析的线程时间日志行。"
+                } else if (scope == "app") {
+                    "仅返回本应用当前进程（PID $pid）的日志；排查上一次进程崩溃或系统组件请将 scope 设为 all，或读取应用崩溃日志。"
+                } else {
+                    "读取整个 logcat 最近缓冲区；消息已脱敏，请避免引用无关的第三方日志。"
+                },
+            )
+        return HarnessToolResult(
+            content = data.toString(),
+            summary = "读取 logcat：返回 ${capped.size} 行" + if (scope == "app") "（应用进程）" else "（全部缓冲区）",
             detail = data.toString(2),
         )
     }
@@ -1089,6 +1293,7 @@ class HarnessTools(
 
     private fun redactSensitive(text: String): String {
         var out = text
+        out = out.replace(Regex("(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+"), "Bearer <redacted>")
         out = out.replace(Regex("(?i)((?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|authorization)\\s*[=:]\\s*)[^\\s&,;]+"), "$1<redacted>")
         out = out.replace(Regex("(?i)([?&](?:key|api_key|token|access_token|secret)=)[^&\\s]+"), "$1<redacted>")
         out = out.replace(Regex("(?i)(\":\\s*\"Bearer\\s+)[^\"]+"), "$1<redacted>")
@@ -1238,12 +1443,37 @@ class HarnessTools(
             ),
             HarnessToolDefinition(
                 name = "diagnostics.query_events",
-                description = "按级别、tag 或关键词筛选诊断事件日志（最多 100 条）。",
+                description = "按级别、tag 或关键词筛选诊断事件日志（最多 100 条，最新在前）。读取崩溃日志或完整应用日志请用 diagnostics.read_app_log。",
                 parameters = schema(
                     JSONObject()
                         .put("level", property("string", "日志级别", enumValues = listOf("INFO", "OK", "WARN", "ERROR")))
                         .put("tag", property("string", "tag 子串，例如 SOURCE、BOOT"))
                         .put("query", property("string", "消息关键词")),
+                ),
+            ),
+            HarnessToolDefinition(
+                name = "diagnostics.read_app_log",
+                description = "读取应用日志：应用内诊断事件日志（Diagnostics，最近 500 条并持久化）以及可选的本机崩溃日志（crash_logs），可按级别、tag、关键词筛选。不依赖系统日志权限；排查闪退、服务状态变化和预警链路时优先使用。",
+                parameters = schema(
+                    JSONObject()
+                        .put("level", property("string", "事件级别", enumValues = listOf("INFO", "OK", "WARN", "ERROR")))
+                        .put("tag", property("string", "tag 子串，例如 START、ALERT、ERROR"))
+                        .put("query", property("string", "消息或 tag 关键词"))
+                        .put("limit", property("integer", "最多返回事件条数 1-200，默认 50"))
+                        .put("include_crashes", property("boolean", "是否读取最新崩溃日志，默认 false"))
+                        .put("crash_limit", property("integer", "读取崩溃日志份数 1-3，默认 1")),
+                ),
+            ),
+            HarnessToolDefinition(
+                name = "diagnostics.read_logcat",
+                description = "读取 Android 系统 logcat 最近缓冲区（threadtime 格式）。scope=app（默认）只返回本应用当前进程，all 返回全部缓冲区；可按最低级别、tag、关键词筛选。需要 READ_LOGS 权限：仅调试/开发设备可通过 adb shell pm grant 授予，未授权时会返回不可用提示，此时请改用 diagnostics.read_app_log。",
+                parameters = schema(
+                    JSONObject()
+                        .put("scope", property("string", "日志范围：app=本应用进程，all=全部缓冲区", enumValues = listOf("app", "all")))
+                        .put("level", property("string", "最低日志级别，默认 DEBUG", enumValues = listOf("VERBOSE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL")))
+                        .put("tag", property("string", "tag 子串，例如 EewMonitorService"))
+                        .put("query", property("string", "消息或 tag 关键词"))
+                        .put("limit", property("integer", "最多返回行数 1-120，默认 50")),
                 ),
             ),
             HarnessToolDefinition(
@@ -1394,6 +1624,10 @@ class HarnessTools(
     private fun arrayProperty(description: String, items: JSONObject): JSONObject =
         JSONObject().put("type", "array").put("description", description).put("items", items)
 }
+
+private const val CRASH_MAX_CHARS = 4000
+private const val LOGCAT_MAX_MESSAGE_CHARS = 500
+private const val LOGCAT_MAX_TOTAL_CHARS = 24_000
 
 private fun JSONObject.optTrim(name: String): String =
     if (!has(name) || isNull(name)) "" else optString(name, "").trim()

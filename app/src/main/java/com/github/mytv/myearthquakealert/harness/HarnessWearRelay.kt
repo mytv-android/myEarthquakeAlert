@@ -385,6 +385,8 @@ object HarnessWearRelay {
         "diagnostics.get_metrics" to "读取诊断指标",
         "diagnostics.run_checks" to "运行端到端自检",
         "diagnostics.query_events" to "筛选诊断日志",
+        "diagnostics.read_app_log" to "读取应用日志",
+        "diagnostics.read_logcat" to "读取系统 logcat",
         "settings.query" to "读取设置",
         "settings.apply_patch" to "修改设置",
         "monitor.set_enabled" to "切换后台监测",
