@@ -619,10 +619,12 @@ private fun HarnessMessageBubble(message: HarnessChatMessage, palette: HarnessPa
                     icon = if (showReasoning) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                 )
                 if (showReasoning) {
-                    Text(
+                    HarnessMarkdown(
                         text = message.reasoning,
                         color = palette.muted,
                         style = if (tv) tvText(15f) else MaterialTheme.typography.bodySmall,
+                        palette = palette,
+                        tv = tv,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
@@ -632,11 +634,22 @@ private fun HarnessMessageBubble(message: HarnessChatMessage, palette: HarnessPa
                 }
             }
             if (message.text.isNotBlank()) {
-                Text(
-                    text = message.text,
-                    color = contentColor,
-                    style = if (tv) tvText(20f) else MaterialTheme.typography.bodyLarge,
-                )
+                if (message.error) {
+                    Text(
+                        text = message.text,
+                        color = contentColor,
+                        style = if (tv) tvText(20f) else MaterialTheme.typography.bodyLarge,
+                    )
+                } else {
+                    HarnessMarkdown(
+                        text = message.text,
+                        color = contentColor,
+                        style = if (tv) tvText(20f) else MaterialTheme.typography.bodyLarge,
+                        palette = palette,
+                        tv = tv,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             } else if (message.streaming && message.toolCards.isEmpty()) {
                 Text(
                     text = "正在生成…",

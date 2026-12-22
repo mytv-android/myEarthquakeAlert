@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -214,11 +215,20 @@ private fun MessageCard(message: WatchHarnessMessage, modifier: Modifier = Modif
                     maxLines = 2,
                 )
             }
-            message.text.isNotBlank() -> Text(
-                message.text,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (message.error) WatchColors.RedEdge else WatchColors.Text,
-            )
+            message.text.isNotBlank() -> {
+                val rendered = remember(message.text, message.fromUser, message.error) {
+                    if (message.fromUser || message.error) {
+                        AnnotatedString(message.text)
+                    } else {
+                        buildWatchMarkdown(message.text)
+                    }
+                }
+                Text(
+                    rendered,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (message.error) WatchColors.RedEdge else WatchColors.Text,
+                )
+            }
             else -> Spacer(Modifier.height(2.dp))
         }
     }
