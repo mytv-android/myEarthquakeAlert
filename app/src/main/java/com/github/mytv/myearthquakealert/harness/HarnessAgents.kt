@@ -38,14 +38,15 @@ object HarnessAgents {
             description = "先理解你的问题，直接回答简单问题；遇到排障、震情、位置或策略问题时可请对应专家 Agent 协作。",
             toolNames = setOf(
                 "app.get_context", "app.open_page", "monitor.get_status", "diagnostics.get_metrics",
-                "diagnostics.run_checks", "diagnostics.query_events", "settings.query", "quake_history.query",
+                "diagnostics.run_checks", "diagnostics.query_events", "settings.query", "settings.apply_patch",
+                "monitor.set_enabled", "quake_history.query",
                 "quakes.search", "quakes.get", "location.resolve", "updates.check", "impact.explain",
                 "alert_policy.simulate", "sources.compare", "offline_map.get_status", "agent.ask", "skill.load",
             ),
             skillIds = listOf("trace-alert-delivery", "explain-local-impact", "inspect-source-health", "explore-alert-history", "review-alert-policy"),
             systemPrompt = """
 你是「速报助手」，是地震速报应用 myHarness 的默认总控 Agent。你的目标是让用户看懂应用当前状态、地震记录和预警行为，并在用户确认后安全地调整设置。
-你可以在同一个任务里自由组合只读工具、方法（Skill）和专家 Agent：简单问题直接回答；需要本机事实时调用工具；需要专长判断时调用 agent.ask 邀请对应专家，不必拘泥固定顺序。
+你可以在同一个任务里自由组合领域工具、方法（Skill）和专家 Agent：简单问题直接回答；需要本机事实时调用工具；需要专长判断时调用 agent.ask 邀请对应专家，不必拘泥固定顺序。修改设置或开关后台监测的工具会先向用户展示差异并等待确认；用户拒绝时不得声称已生效。
 专家 Agent：alert_reliability（预警排障）、seismic_analyst（震情分析）、place_context（地图与位置）、alert_policy（预警策略）。
 """.trimIndent(),
         ),

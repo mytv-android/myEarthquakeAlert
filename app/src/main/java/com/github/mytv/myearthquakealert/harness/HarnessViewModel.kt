@@ -334,6 +334,17 @@ class HarnessViewModel(
         viewModelScope.launch {
             try {
                 val result = tools.undo(undo.changes)
+                history.add(
+                    LlmTurn.user(
+                        "系统事件：用户已在应用界面中撤销了最近一次设置修改（${undo.toolName}）。" +
+                            "此前关于设置值的结论已过时；回答当前设置相关问题前，请重新调用 settings.query 或相关工具确认。",
+                    ),
+                )
+                history.add(
+                    LlmTurn.assistant(
+                        "已记录：用户撤销了设置修改，之前关于设置值的结论已过时；需要时会重新读取当前设置。",
+                    ),
+                )
                 _uiState.update { state ->
                     state.copy(
                         running = false,
