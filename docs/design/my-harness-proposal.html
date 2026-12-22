@@ -152,7 +152,11 @@
 <tr data-risk="read domain"><td><code>quake_history.query</code></td><td>查询 EewHistory，支持时间、区域、震级、本地烈度、分页；结果注明 7 天 / 200 条边界。</td><td class="risk"><span class="risk-pill read">只读 · 限范围</span></td><td>筛选结果表</td></tr>
 <tr data-risk="read domain"><td><code>quakes.search</code></td><td>通过共享 QuakeQueryRepository 查询远端目录；固定现有官方主机、页大小与频率，不让模型提供 URL。</td><td class="risk"><span class="risk-pill read">只读 · 联网</span></td><td>目录结果卡</td></tr>
 <tr data-risk="read domain"><td><code>quakes.get</code></td><td>按事件 ID 读取详情与来源；返回的数据字段带时间单位和来源，避免混淆震级与烈度。</td><td class="risk"><span class="risk-pill read">只读</span></td><td>详情 / 地图动作</td></tr>
-<tr data-risk="ask"><td><code>location.resolve</code></td><td>只返回回答所需精度。默认城市级；精确坐标需要单独授权，不自动申请系统定位权限。</td><td class="risk"><span class="risk-pill ask">位置授权</span></td><td>精度与发送提示</td></tr>
+<tr data-risk="ask"><td><code>location.resolve</code></td><td>只返回当前生效位置的城市级摘要与来源模式，不返回精确坐标，不自动申请系统定位权限。</td><td class="risk"><span class="risk-pill ask">位置授权</span></td><td>精度与发送提示</td></tr>
+<tr data-risk="read"><td><code>location.get_config</code></td><td>读取位置来源模式（AUTO/MANUAL）、手动位置是否已设置、地点名称与城市级摘要、内置预设数量；明确不支持按城市名搜索或地理编码。</td><td class="risk"><span class="risk-pill read">只读</span></td><td>位置配置卡</td></tr>
+<tr data-risk="read domain"><td><code>location.find_preset</code></td><td>仅在应用内置城市预设列表中按城市/省份名匹配固定坐标，不是在线搜索或地理编码；无匹配时要求用户提供经纬度。</td><td class="risk"><span class="risk-pill read">只读 · 限内置列表</span></td><td>预设候选列表</td></tr>
+<tr data-risk="write"><td><code>location.set_manual</code></td><td>用用户提供或内置预设返回的 WGS-84 经纬度设置手动位置并切换到 MANUAL；校验纬度 ±90、经度 ±180、地点名称 ≤40 字符；先展示差异并确认，可撤销。</td><td class="risk"><span class="risk-pill write">逐次确认</span></td><td>位置 diff → 回执 → 撤销</td></tr>
+<tr data-risk="write"><td><code>location.set_auto</code></td><td>从手动指定切回自动定位，保留已保存的手动坐标；先确认，可撤销。</td><td class="risk"><span class="risk-pill write">逐次确认</span></td><td>模式变更回执 → 撤销</td></tr>
 <tr data-risk="read"><td><code>updates.check</code></td><td>复用 UpdateRepository 检查更新。下载另行确认；安装、授权与覆盖安装不开放给模型。</td><td class="risk"><span class="risk-pill read">只读 · 联网</span></td><td>版本结果卡</td></tr>
 <tr data-risk="read domain"><td><code>impact.explain</code></td><td>基于 SeismicCalculator / TravelTimeTables 返回距离、本地 CSIS、P / S 波到时间和计算依据，区分报文事实与估算。</td><td class="risk"><span class="risk-pill read">只读 · 计算</span></td><td>本地影响解释卡</td></tr>
 <tr data-risk="read domain"><td><code>alert_policy.simulate</code></td><td>将候选阈值与本地历史或指定记录做反事实试算，只返回影响，不写设置；可与 settings.apply_patch 接续。</td><td class="risk"><span class="risk-pill read">只读 · 试算</span></td><td>策略前后对照</td></tr>

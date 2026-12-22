@@ -176,10 +176,18 @@ data class HarnessApproval(
     val risk: HarnessToolRisk = HarnessToolRisk.WRITE,
 )
 
+data class HarnessManualLocationSnapshot(
+    val locationMode: String,
+    val latitude: Double?,
+    val longitude: Double?,
+    val name: String,
+)
+
 data class HarnessUndo(
     val label: String,
     val changes: List<SettingsChange>,
     val toolName: String,
+    val previousLocation: HarnessManualLocationSnapshot? = null,
 )
 
 sealed interface HarnessTestState {

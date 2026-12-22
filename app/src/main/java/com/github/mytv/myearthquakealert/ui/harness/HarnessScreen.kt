@@ -498,7 +498,7 @@ private fun EmptyChat(
                 }
             }
             Text(
-                "提示：修改设置和开关后台监测都会弹窗显示差异并等待你确认；修改后还可以一步撤销。预警相关判断只基于应用内数据与公式估算，不预测地震。",
+                "提示：修改设置、位置和开关后台监测都会弹窗显示差异并等待你确认；修改后还可以一步撤销。预警相关判断只基于应用内数据与公式估算，不预测地震。",
                 color = palette.muted,
                 style = if (tv) tvText(13f) else MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 4.dp),

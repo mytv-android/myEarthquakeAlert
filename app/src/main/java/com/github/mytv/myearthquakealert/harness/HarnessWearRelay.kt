@@ -257,7 +257,7 @@ object HarnessWearRelay {
                 ),
                 isError = true,
                 summary = "需要在手机 myHarness 中确认",
-                detail = "手表端已拒绝 ${call.name}，未修改任何设置。",
+                detail = "手表端已拒绝 ${call.name}，未修改任何设置或位置。",
                 denied = true,
             )
         }
@@ -393,6 +393,10 @@ object HarnessWearRelay {
         "quakes.search" to "搜索地震目录",
         "quakes.get" to "读取地震详情",
         "location.resolve" to "读取位置摘要",
+        "location.get_config" to "读取位置配置",
+        "location.find_preset" to "查询内置城市预设",
+        "location.set_manual" to "设置手动位置",
+        "location.set_auto" to "切换自动定位",
         "updates.check" to "检查更新",
         "impact.explain" to "估算本地影响",
         "alert_policy.simulate" to "模拟预警策略",

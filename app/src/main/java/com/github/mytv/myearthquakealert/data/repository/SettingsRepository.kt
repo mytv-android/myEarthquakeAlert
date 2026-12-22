@@ -227,6 +227,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    suspend fun restoreManualLocation(mode: LocationMode, latitude: Double?, longitude: Double?, name: String) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LOCATION_MODE] = mode.name
+            if (latitude != null) prefs[Keys.MANUAL_LAT] = latitude else prefs.remove(Keys.MANUAL_LAT)
+            if (longitude != null) prefs[Keys.MANUAL_LON] = longitude else prefs.remove(Keys.MANUAL_LON)
+            if (name.isNotBlank()) prefs[Keys.MANUAL_NAME] = name else prefs.remove(Keys.MANUAL_NAME)
+        }
+    }
+
     suspend fun updateUpdateAutoCheck(enabled: Boolean) {
         dataStore.edit { it[Keys.UPDATE_AUTO_CHECK] = enabled }
     }

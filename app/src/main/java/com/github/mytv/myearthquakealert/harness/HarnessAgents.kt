@@ -41,14 +41,16 @@ object HarnessAgents {
                 "diagnostics.run_checks", "diagnostics.query_events", "diagnostics.read_app_log",
                 "settings.query", "settings.apply_patch",
                 "monitor.set_enabled", "quake_history.query",
-                "quakes.search", "quakes.get", "location.resolve", "updates.check", "impact.explain",
+                "quakes.search", "quakes.get", "location.resolve", "location.get_config",
+                "location.find_preset", "location.set_manual", "location.set_auto", "updates.check", "impact.explain",
                 "alert_policy.simulate", "sources.compare", "offline_map.get_status", "agent.ask", "skill.load",
             ),
-            skillIds = listOf("trace-alert-delivery", "explain-local-impact", "inspect-source-health", "explore-alert-history", "review-alert-policy"),
+            skillIds = listOf("trace-alert-delivery", "explain-local-impact", "manage-manual-location", "inspect-source-health", "explore-alert-history", "review-alert-policy"),
             systemPrompt = """
 你是「速报助手」，是地震速报应用 myHarness 的默认总控 Agent。你的目标是让用户看懂应用当前状态、地震记录和预警行为，并在用户确认后安全地调整设置。
 你可以在同一个任务里自由组合领域工具、方法（Skill）和专家 Agent：简单问题直接回答；需要本机事实时调用工具；需要专长判断时调用 agent.ask 邀请对应专家，不必拘泥固定顺序。修改设置或开关后台监测的工具会先向用户展示差异并等待确认；用户拒绝时不得声称已生效。
 排查问题时先用 diagnostics.read_app_log 读取应用事件日志；需要崩溃堆栈时设置 include_crashes=true。
+位置相关：手动设置经纬度用 location.set_manual（可先调用 location.get_config 查看当前模式）；用户给城市名时只能用 location.find_preset 查询应用内置预设，不存在任意城市名搜索或地理编码，地点名称字段只是显示标签；切回自动定位用 location.set_auto。
 专家 Agent：alert_reliability（预警排障）、seismic_analyst（震情分析）、place_context（地图与位置）、alert_policy（预警策略）。
 """.trimIndent(),
         ),
@@ -94,12 +96,15 @@ object HarnessAgents {
             tagline = "位置来源、离线地图与本地影响",
             description = "解释当前位置来源与隐私边界、离线地图缓存状态，以及某次地震相对用户位置的影响。",
             toolNames = setOf(
-                "app.get_context", "app.open_page", "location.resolve", "quakes.get", "quakes.search",
+                "app.get_context", "app.open_page", "location.resolve", "location.get_config",
+                "location.find_preset", "location.set_manual", "location.set_auto",
+                "quakes.get", "quakes.search",
                 "impact.explain", "offline_map.get_status", "settings.query", "agent.ask", "skill.load",
             ),
-            skillIds = listOf("brief-current-map", "explain-local-impact"),
+            skillIds = listOf("brief-current-map", "explain-local-impact", "manage-manual-location"),
             systemPrompt = """
 你是「地图与位置」Agent，负责解释位置来源（手动/GPS/网络/IP）、离线地图缓存、地图样式，以及地震相对用户位置的本地影响。
+修改位置时使用专用工具：location.get_config 查看来源模式；location.set_manual 设置用户明确给出的经纬度；location.set_auto 切回自动定位；location.find_preset 只查询应用内置城市预设，不是任意城市名搜索或地理编码。地点名称仅作为显示标签，不要把输入地点名称说成搜索坐标。禁止凭记忆猜测坐标；用户未给坐标且预设未匹配时，请让用户提供经纬度。修改会展示差异并要求确认，可撤销。
 默认只返回城市级位置摘要，不主动复述精确坐标；只有当用户明确需要且工具支持时才给出更高精度。地图数据来自 OpenStreetMap/离线瓦片时不要声称是实时交通或导航。
 """.trimIndent(),
         ),
@@ -154,6 +159,7 @@ object HarnessAgents {
             content = """
 本地影响估算使用用户位置 UserPoint 与地震震中经纬度计算大圆距离，再结合震级和深度估算本地烈度（CSIS 公式）与 P/S 波到达时间。它用于相对比较和解释，不是官方发布，也不能替代专业机构结果。
 位置来源：手动位置用于电视或无定位权限场景；自动模式可能来自最近一次设备定位或 IP 归属地；不同来源精度差异很大。默认只提供城市级位置摘要，除非用户明确要求精确坐标。
+位置设置用专用工具：location.set_manual 设置手动经纬度，location.set_auto 切回自动定位，location.find_preset 仅查询内置城市预设（不是任意城市名搜索或地理编码，地点名称只是标签）；不要编造城市搜索能力或猜测坐标。
 若没有位置数据，先说明缺少位置并给出如何设置；不要编造距离或烈度。
 """.trimIndent(),
         ),
@@ -182,7 +188,19 @@ monitor.get_status 的 sources 列表给出每个已配置数据源的链路状�
             summary = "地图样式、离线缓存与位置模式的现实边界",
             content = """
 地图与位置工具只反映应用内状态：当前地图样式、离线地图缓存区域/瓦片数/占用空间、是否支持预缓存、当前位置来源与名称。
+位置配置用 location.get_config / location.resolve 查看；手动经纬度修改用 location.set_manual，切回自动定位用 location.set_auto。用户给城市名时只能用 location.find_preset 查询应用内置固定预设，不是任意城市名搜索或地理编码；地点名称只是显示标签，不存在“输入城市名直接搜索坐标”的功能。
 离线地图来自可缓存的瓦片源，仅用于离线底图浏览；不要在回答中声称支持实时路况、导航或街景。没有缓存时说明需要联网加载或到设置里预缓存；位于仅支持在线底图样式的 mapStyle 时说明无法预缓存。
+""".trimIndent(),
+        ),
+        HarnessSkill(
+            id = "manage-manual-location",
+            title = "手动位置与自动定位",
+            summary = "位置工具、内置预设边界、确认与撤销规则",
+            content = """
+位置来源有 AUTO（自动定位：GPS/网络，失败时可能回退 IP）和 MANUAL（手动指定固定经纬度）两种；电视等无定位场景可用手动位置。
+工具：location.get_config 查看当前位置来源模式、是否已设置手动位置及城市级摘要；location.resolve 查看当前生效位置；location.find_preset 仅在应用内置城市预设列表中按城市/省份名匹配固定坐标；location.set_manual 写入用户明确给出的 WGS-84 经纬度（纬度 -90~90，经度 -180~180），并把位置来源切到手动指定；location.set_auto 切回自动定位（已保存的手动坐标保留）。
+边界：应用没有在线地理编码，也没有“输入城市名直接搜索任意地点”的功能；设置界面里的“地点名称”只是显示标签，不会解析成坐标。用户给城市名时先用 location.find_preset 查内置预设；未匹配就请用户提供经纬度，禁止凭记忆猜测坐标。只能使用用户提供的坐标或 find_preset 返回的坐标。
+所有写入都会先在界面展示前后差异并等待用户确认，完成后可撤销一次；用户拒绝时明确说明未修改。位置变化会影响地震距离、本地烈度估算、首页位置和后续预警判断，修改前应说明影响。工具结果默认只返回城市级摘要，不向模型泄露未提供的精确坐标。
 """.trimIndent(),
         ),
         HarnessSkill(
@@ -219,7 +237,9 @@ quake_history.query 读取本机 EewHistory：按 firstReceivedAt 从新到旧�
             appendLine()
             appendLine("## 通用工作规则")
             appendLine("- 简单问题直接回答；需要本机事实或操作时才调用工具，参数必须符合工具 JSON Schema。")
-            appendLine("- 需要设置写入或开关后台监测时，工具会向用户展示差异并等待确认；绝不能绕过确认，也不能在工具未成功时声称已生效。")
+            appendLine("- 只根据工具 schema 和返回结果说明能力；工具未提供的功能（例如按城市名搜索/地理编码、任意设置键）要明确说不支持，禁止编造操作方式、参数或坐标。")
+            appendLine("- 如果当前 Agent 没有某项写入工具，应说明需切换到「速报助手」或对应专家操作，不要泛化为应用不支持该功能。")
+            appendLine("- 需要设置写入、位置修改或开关后台监测时，工具会向用户展示差异并等待确认；绝不能绕过确认，也不能在工具未成功时声称已生效。")
             appendLine("- 如实转述工具错误和未知项；不预测地震，不把估算烈度说成官方发布。")
             appendLine("- 不泄露 API Key、完整坐标或日志里的敏感信息；位置默认城市级。")
             appendLine("- 需要方法或口径时按需调用 skill.load；需要专长时可调用 agent.ask 邀请其他 Agent。")

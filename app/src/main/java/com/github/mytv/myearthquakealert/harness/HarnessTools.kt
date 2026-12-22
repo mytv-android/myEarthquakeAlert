@@ -4,6 +4,7 @@ import android.os.Build
 import com.github.mytv.myearthquakealert.MyEarthQuakeAlertApp
 import com.github.mytv.myearthquakealert.data.model.AlertSound
 import com.github.mytv.myearthquakealert.data.model.EewEvent
+import com.github.mytv.myearthquakealert.data.model.LocationMode
 import com.github.mytv.myearthquakealert.data.model.ThemeMode
 import com.github.mytv.myearthquakealert.data.model.UpdateChannel
 import com.github.mytv.myearthquakealert.data.repository.SettingsRepository
@@ -21,6 +22,7 @@ import com.github.mytv.myearthquakealert.service.EewHistory
 import com.github.mytv.myearthquakealert.service.EewMonitorService
 import com.github.mytv.myearthquakealert.service.MonitorPhase
 import com.github.mytv.myearthquakealert.service.MonitorStatus
+import com.github.mytv.myearthquakealert.ui.map.ChinaCities
 import com.github.mytv.myearthquakealert.ui.map.EewMapStyle
 import com.github.mytv.myearthquakealert.ui.quakes.QuakeCatalog
 import com.github.mytv.myearthquakealert.ui.quakes.QuakeUi
@@ -66,10 +68,11 @@ class HarnessTools(
 
     fun definition(name: String): HarnessToolDefinition? = definitions.firstOrNull { it.name == name }
 
-    fun isWrite(name: String): Boolean = name == "settings.apply_patch" || name == "monitor.set_enabled"
+    fun isWrite(name: String): Boolean = name == "settings.apply_patch" || name == "monitor.set_enabled" ||
+        name == "location.set_manual" || name == "location.set_auto"
 
     fun riskOf(name: String): HarnessToolRisk = when (name) {
-        "settings.apply_patch", "monitor.set_enabled" -> HarnessToolRisk.WRITE
+        "settings.apply_patch", "monitor.set_enabled", "location.set_manual", "location.set_auto" -> HarnessToolRisk.WRITE
         "diagnostics.run_checks" -> HarnessToolRisk.RUN
         else -> HarnessToolRisk.READ
     }
@@ -128,6 +131,8 @@ class HarnessTools(
         return when (call.name) {
             "settings.apply_patch" -> previewSettingsPatch(root)
             "monitor.set_enabled" -> previewMonitorSwitch(root)
+            "location.set_manual" -> previewManualLocation(root)
+            "location.set_auto" -> previewAutoLocation(root)
             else -> HarnessApproval(title = "确认执行 ${call.name}", description = "myHarness 请求执行这个操作。")
         }
     }
@@ -174,6 +179,103 @@ class HarnessTools(
         )
     }
 
+    private suspend fun previewManualLocation(root: JSONObject): HarnessApproval {
+        val plan = planManualLocation(root)
+        val old = plan.settings
+        val reason = root.optTrim("reason")
+        val oldMode = if (old.locationMode == LocationMode.MANUAL) "手动指定" else "自动定位"
+        val oldLat = old.manualLatitude
+        val oldLon = old.manualLongitude
+        val oldHasCoords = old.locationMode == LocationMode.MANUAL && oldLat != null && oldLon != null
+        val oldName = if (oldHasCoords) old.manualLocationName.ifBlank { "未命名" } else "未设置"
+        val oldCoords = if (oldHasCoords) {
+            HarnessLocationRules.formatCoordinates(oldLat!!, oldLon!!)
+        } else {
+            "未设置"
+        }
+        val description = buildString {
+            if (reason.isNotBlank()) appendLine("原因：$reason")
+            append(
+                "确认后位置来源切换为「手动指定」，并立即用于地震距离、本地烈度估算与后续预警判断。" +
+                    "地点名称仅作为显示标签，应用不会按城市名搜索或解析坐标；可在修改后撤销本次修改。",
+            )
+        }
+        return HarnessApproval(
+            title = "确认设置手动位置",
+            description = description,
+            lines = listOf(
+                HarnessApprovalLine("位置来源", oldMode, "手动指定"),
+                HarnessApprovalLine("地点名称", oldName, plan.name.ifBlank { "未命名" }),
+                HarnessApprovalLine(
+                    "坐标（纬度, 经度）",
+                    oldCoords,
+                    HarnessLocationRules.formatCoordinates(plan.latitude, plan.longitude),
+                ),
+            ),
+            risk = HarnessToolRisk.WRITE,
+        )
+    }
+
+    private suspend fun previewAutoLocation(root: JSONObject): HarnessApproval {
+        val settings = currentSettings()
+        if (settings.locationMode == LocationMode.AUTO) {
+            throw HarnessException("当前位置来源已经是自动定位，无需修改")
+        }
+        val reason = root.optTrim("reason")
+        val lat = settings.manualLatitude
+        val lon = settings.manualLongitude
+        val oldDetail = if (lat != null && lon != null) {
+            "手动指定 · ${settings.manualLocationName.ifBlank { "未命名" }}（${HarnessLocationRules.formatCoordinates(lat, lon)}）"
+        } else {
+            "手动指定（未设置坐标）"
+        }
+        val description = buildString {
+            if (reason.isNotBlank()) appendLine("原因：$reason")
+            append(
+                "确认后位置来源切换为「自动定位」，应用将恢复使用设备定位（GPS/网络，失败时可能回退 IP）。" +
+                    "已保存的手动位置会保留，方便以后切回手动指定；可在修改后撤销本次操作。",
+            )
+        }
+        return HarnessApproval(
+            title = "确认切换为自动定位",
+            description = description,
+            lines = listOf(HarnessApprovalLine("位置来源", oldDetail, "自动定位")),
+            risk = HarnessToolRisk.WRITE,
+        )
+    }
+
+    private data class ManualLocationPlan(
+        val settings: UserSettings,
+        val latitude: Double,
+        val longitude: Double,
+        val name: String,
+    )
+
+    private suspend fun planManualLocation(root: JSONObject): ManualLocationPlan {
+        val settings = currentSettings()
+        val latRaw = if (!root.has("latitude") || root.isNull("latitude")) null else root.opt("latitude")
+        val lonRaw = if (!root.has("longitude") || root.isNull("longitude")) null else root.opt("longitude")
+        val latitude = HarnessLocationRules.parseLatitude(latRaw)
+        val longitude = HarnessLocationRules.parseLongitude(lonRaw)
+        val name = HarnessLocationRules.parseName(if (!root.has("name") || root.isNull("name")) null else root.opt("name"))
+        if (settings.locationMode == LocationMode.MANUAL &&
+            settings.manualLatitude == latitude &&
+            settings.manualLongitude == longitude &&
+            settings.manualLocationName == name
+        ) {
+            throw HarnessException("手动位置与当前相同，无需修改")
+        }
+        return ManualLocationPlan(settings, latitude, longitude, name)
+    }
+
+    private fun locationSnapshot(settings: UserSettings): HarnessManualLocationSnapshot =
+        HarnessManualLocationSnapshot(
+            locationMode = settings.locationMode.name,
+            latitude = settings.manualLatitude,
+            longitude = settings.manualLongitude,
+            name = settings.manualLocationName,
+        )
+
     // ---------------------------------------------------------------- execution
 
     suspend fun execute(call: LlmToolCall): HarnessToolResult {
@@ -193,6 +295,10 @@ class HarnessTools(
             "quakes.search" -> searchQuakes(root)
             "quakes.get" -> getQuake(root)
             "location.resolve" -> resolveLocation()
+            "location.get_config" -> locationConfig()
+            "location.find_preset" -> findLocationPreset(root)
+            "location.set_manual" -> setManualLocation(root)
+            "location.set_auto" -> setAutoLocation(root)
             "updates.check" -> checkUpdates()
             "impact.explain" -> explainImpact(root)
             "alert_policy.simulate" -> simulatePolicy(root)
@@ -239,6 +345,53 @@ class HarnessTools(
         )
     }
 
+    suspend fun undo(undo: HarnessUndo): HarnessToolResult {
+        val snapshot = undo.previousLocation
+        if (snapshot != null && undo.toolName.startsWith("location.")) {
+            return undoLocation(snapshot)
+        }
+        return undo(undo.changes)
+    }
+
+    private suspend fun undoLocation(snapshot: HarnessManualLocationSnapshot): HarnessToolResult {
+        val mode = LocationMode.entries.firstOrNull { it.name == snapshot.locationMode } ?: LocationMode.AUTO
+        app.settingsRepository.restoreManualLocation(mode, snapshot.latitude, snapshot.longitude, snapshot.name)
+        val after = currentSettings()
+        val lat = after.manualLatitude
+        val lon = after.manualLongitude
+        val hasCoords = lat != null && lon != null
+        val data = JSONObject()
+            .put(
+                "undone",
+                JSONObject()
+                    .put("location_mode", after.locationMode.name)
+                    .put("has_manual_location", after.hasManualLocation)
+                    .put("manual_name", if (after.manualLocationName.isNotBlank()) coarseName(after.manualLocationName) else JSONObject.NULL)
+                    .put(
+                        "manual_coarse_coordinates",
+                        if (hasCoords) String.format(Locale.US, "%.1f, %.1f", lat, lon) else JSONObject.NULL,
+                    ),
+            )
+            .put("revision", revisionOf(after))
+            .put("note", "已恢复上一次由 myHarness 修改的位置设置。")
+        val restoredDisplay = if (after.manualLocationName.isNotBlank()) {
+            coarseName(after.manualLocationName)
+        } else {
+            "未命名"
+        }
+        val summary = when {
+            after.locationMode == LocationMode.MANUAL && after.hasManualLocation ->
+                "已撤销位置修改，恢复手动位置：$restoredDisplay"
+            after.locationMode == LocationMode.MANUAL -> "已撤销位置修改，恢复为手动指定（未设置坐标）"
+            else -> "已撤销位置修改，恢复自动定位"
+        }
+        return HarnessToolResult(
+            content = data.toString(),
+            summary = summary,
+            detail = data.toString(2),
+        )
+    }
+
     private suspend fun getContext(): HarnessToolResult {
         val settings = currentSettings()
         val monitor = MonitorStatus.state.value
@@ -257,7 +410,7 @@ class HarnessTools(
             .put("诊断与端到端自检")
             .put("设置：阈值、声音、播报、勿扰、主题、地图、布局、更新")
             .put("地图：底图样式、离线瓦片缓存")
-            .put("位置：手动位置或自动定位"))
+            .put("位置：手动经纬度与自动定位；支持内置城市预设查询，不支持按城市名搜索或地理编码"))
         data.put("monitor", JSONObject()
             .put("phase", monitor.phase.name)
             .put("is_active", monitor.isActive)
@@ -273,6 +426,15 @@ class HarnessTools(
         data.put("map_style", settings.mapStyle.name)
         data.put("update_channel", settings.updateChannel.name)
         data.put("user_location", user?.let { coarseLocationJson(it) } ?: JSONObject.NULL)
+        val manualLat = settings.manualLatitude
+        val manualLon = settings.manualLongitude
+        data.put("location", JSONObject()
+            .put("mode", settings.locationMode.name)
+            .put("has_manual_location", settings.hasManualLocation)
+            .put("manual_name", if (settings.manualLocationName.isNotBlank()) coarseName(settings.manualLocationName) else JSONObject.NULL)
+            .put("manual_coarse_coordinates", if (manualLat != null && manualLon != null) String.format(Locale.US, "%.1f, %.1f", manualLat, manualLon) else JSONObject.NULL)
+            .put("city_name_search_supported", false)
+            .put("geocoding_supported", false))
         return HarnessToolResult(
             content = data.toString(),
             summary = "已读取应用上下文（${monitor.phase.name}，${currentScreen()}）",
@@ -748,21 +910,189 @@ class HarnessTools(
         )
     }
 
-    private fun resolveLocation(): HarnessToolResult {
+    private suspend fun resolveLocation(): HarnessToolResult {
+        val settings = currentSettings()
         val user = userPoint()
         val data = JSONObject()
+            .put("location_mode", settings.locationMode.name)
+            .put("manual_location_configured", settings.hasManualLocation)
         if (user == null) {
             data.put("available", false)
-            data.put("note", "当前没有可用位置。可在设置 › 位置中设置手动位置，或授予定位权限后回到概览刷新。")
+            data.put(
+                "note",
+                "当前没有可用位置。可授予定位权限后回到概览刷新，或在用户确认后用 location.set_manual 设置手动经纬度；" +
+                    "应用不支持按城市名搜索或地理编码，城市名只能通过 location.find_preset 查询内置预设。",
+            )
         } else {
             data.put("available", true)
             data.put("location", coarseLocationJson(user))
-            data.put("note", "隐私保护：myHarness 默认只返回城市级摘要，不返回精确坐标；如需精确位置请在应用设置中查看。")
+            data.put(
+                "note",
+                "隐私保护：myHarness 默认只返回城市级摘要，不返回精确坐标；手动位置可用 location.get_config 查看配置，用 location.set_manual 修改。",
+            )
         }
         return HarnessToolResult(
             content = data.toString(),
             summary = if (user == null) "当前没有可用位置" else "位置：${coarseName(user.name)}（${user.source.name}）",
             detail = data.toString(2),
+        )
+    }
+
+    private suspend fun locationConfig(): HarnessToolResult {
+        val settings = currentSettings()
+        val user = userPoint()
+        val lat = settings.manualLatitude
+        val lon = settings.manualLongitude
+        val hasCoords = lat != null && lon != null
+        val manualDisplay = if (settings.manualLocationName.isNotBlank()) {
+            coarseName(settings.manualLocationName)
+        } else {
+            "未命名"
+        }
+        val manual = JSONObject()
+            .put("has_coordinates", hasCoords)
+            .put("name", if (settings.manualLocationName.isNotBlank()) manualDisplay else JSONObject.NULL)
+            .put(
+                "coarse_coordinates",
+                if (hasCoords) String.format(Locale.US, "%.1f, %.1f", lat, lon) else JSONObject.NULL,
+            )
+            .put("precision", "约 10 km（城市级，精确坐标不在工具结果中返回）")
+        val data = JSONObject()
+            .put("location_mode", settings.locationMode.name)
+            .put("has_manual_location", settings.hasManualLocation)
+            .put("manual", manual)
+            .put("current_location", user?.let { coarseLocationJson(it) } ?: JSONObject.NULL)
+            .put("preset_city_count", ChinaCities.all.size)
+            .put("supports_city_name_search", false)
+            .put("supports_geocoding", false)
+            .put(
+                "note",
+                "应用不支持按城市名搜索或在线地理编码；地点名称仅作为显示标签，不会解析为坐标。" +
+                    "城市快捷选择仅限应用内置城市预设，可用 location.find_preset 查询；其他地点必须由用户提供经纬度，" +
+                    "再用 location.set_manual 写入（会先确认并可撤销）。已保存的手动坐标只在本机用于距离、本地烈度估算与预警。",
+            )
+        val summary = when {
+            settings.locationMode == LocationMode.MANUAL && settings.hasManualLocation ->
+                "当前位置来源：手动指定 · $manualDisplay"
+            settings.locationMode == LocationMode.MANUAL -> "当前位置来源：手动指定（未设置坐标）"
+            else -> "当前位置来源：自动定位"
+        }
+        return HarnessToolResult(
+            content = data.toString(),
+            summary = summary,
+            detail = data.toString(2),
+        )
+    }
+
+    private fun findLocationPreset(root: JSONObject): HarnessToolResult {
+        val query = root.optTrim("query")
+        if (query.isBlank()) throw HarnessException("location.find_preset 需要 query（城市或省份名称关键词）")
+        val limit = optInt(root, "limit", 8).coerceIn(1, 20)
+        val matched = HarnessLocationRules.findPresets(query, limit)
+        val presets = JSONArray()
+        matched.forEach { city ->
+            presets.put(
+                JSONObject()
+                    .put("name", city.name)
+                    .put("name_en", city.nameEn)
+                    .put("province", city.province)
+                    .put("display_name", city.displayName(false))
+                    .put("latitude", city.latitude)
+                    .put("longitude", city.longitude)
+                    .put("capital", city.capital),
+            )
+        }
+        val data = JSONObject()
+            .put("query", query)
+            .put("matched", matched.size)
+            .put("presets", presets)
+            .put("supports_geocoding", false)
+            .put(
+                "note",
+                "仅查询应用内置城市预设列表（电视城市选择器使用的固定列表；手机设置中的常用城市为其子集），不是在线城市搜索或地理编码。" +
+                    "没有匹配时请让用户提供经纬度，不要猜测坐标；地点名称只是显示标签。",
+            )
+        return HarnessToolResult(
+            content = data.toString(),
+            summary = if (matched.isEmpty()) {
+                "内置城市预设中未找到「$query」"
+            } else {
+                "内置城市预设匹配 ${matched.size} 个：${matched.joinToString("、") { it.name }}"
+            },
+            detail = data.toString(2),
+        )
+    }
+
+    private suspend fun setManualLocation(root: JSONObject): HarnessToolResult {
+        val plan = planManualLocation(root)
+        app.settingsRepository.updateManualLocation(plan.latitude, plan.longitude, plan.name)
+        val after = currentSettings()
+        if (after.locationMode != LocationMode.MANUAL ||
+            after.manualLatitude != plan.latitude ||
+            after.manualLongitude != plan.longitude ||
+            after.manualLocationName != plan.name
+        ) {
+            throw HarnessException("位置保存校验失败：读回的手动位置与请求不一致")
+        }
+        val displayName = plan.name.ifBlank { "未命名" }
+        val coords = HarnessLocationRules.formatCoordinates(plan.latitude, plan.longitude)
+        val data = JSONObject()
+            .put(
+                "applied",
+                JSONObject()
+                    .put("location_mode", after.locationMode.name)
+                    .put("latitude", plan.latitude)
+                    .put("longitude", plan.longitude)
+                    .put("name", plan.name),
+            )
+            .put("revision", revisionOf(after))
+            .put(
+                "note",
+                "位置来源已切换为手动指定，并立即用于地震距离、本地烈度估算与后续预警判断。地点名称只作为显示标签；可撤销最近一次修改。",
+            )
+        return HarnessToolResult(
+            content = data.toString(),
+            summary = "已设置手动位置：$displayName（$coords）",
+            detail = data.toString(2),
+            undo = HarnessUndo(
+                label = "撤销位置修改（$displayName）",
+                changes = emptyList(),
+                toolName = "location.set_manual",
+                previousLocation = locationSnapshot(plan.settings),
+            ),
+        )
+    }
+
+    private suspend fun setAutoLocation(root: JSONObject): HarnessToolResult {
+        val before = currentSettings()
+        if (before.locationMode == LocationMode.AUTO) {
+            throw HarnessException("当前位置来源已经是自动定位，无需修改")
+        }
+        app.settingsRepository.updateLocationMode(LocationMode.AUTO)
+        val after = currentSettings()
+        if (after.locationMode != LocationMode.AUTO) {
+            throw HarnessException("位置保存校验失败：读回的位置来源不是自动定位")
+        }
+        val manualLat = after.manualLatitude
+        val manualLon = after.manualLongitude
+        val data = JSONObject()
+            .put("applied", JSONObject().put("location_mode", after.locationMode.name))
+            .put("manual_coordinates_preserved", manualLat != null && manualLon != null)
+            .put("revision", revisionOf(after))
+            .put(
+                "note",
+                "位置来源已切换为自动定位；恢复使用设备定位（GPS/网络，失败时可能回退 IP）。已保存的手动位置保留。可撤销本次修改。",
+            )
+        return HarnessToolResult(
+            content = data.toString(),
+            summary = "已切换为自动定位",
+            detail = data.toString(2),
+            undo = HarnessUndo(
+                label = "撤销位置修改（恢复手动位置）",
+                changes = emptyList(),
+                toolName = "location.set_auto",
+                previousLocation = locationSnapshot(before),
+            ),
         )
     }
 
@@ -1069,8 +1399,15 @@ class HarnessTools(
             val key = item.optTrim("key")
             if (key.isBlank()) throw HarnessException("patch[$i] 缺少 key")
             if (!seen.add(key)) throw HarnessException("patch 中重复出现设置键：$key")
-            val spec = specByKey[key]
-                ?: throw HarnessException("不支持通过 Harness 修改设置 $key；可修改：${specs.joinToString(", ") { it.key }}")
+            val spec = specByKey[key] ?: throw HarnessException(
+                if (key in LOCATION_PATCH_KEYS) {
+                    "位置来源与手动位置不能通过 settings.apply_patch 修改；请先调用 location.get_config，" +
+                        "然后使用 location.set_manual（纬度、经度，可选地点名称）或 location.set_auto。"
+                } else {
+                    "不支持通过 Harness 修改设置 $key；可修改：${specs.joinToString(", ") { it.key }}。" +
+                        "位置来源与手动位置请用 location.set_manual / location.set_auto。"
+                },
+            )
             if (!item.has("value")) throw HarnessException("$key 缺少 value")
             val newTyped = parseValue(spec, item.opt("value"))
             val oldTyped = spec.read(settings)
@@ -1341,14 +1678,14 @@ class HarnessTools(
             ),
             HarnessToolDefinition(
                 name = "settings.query",
-                description = "读取可被 myHarness 查看/修改的设置及其当前值和 revision。可用键：$settingKeyList。",
+                description = "读取可被 myHarness 查看/修改的设置及其当前值和 revision。可用键：$settingKeyList。位置来源与手动经纬度不在此列表中，请用 location.get_config / location.set_manual / location.set_auto。",
                 parameters = schema(
                     JSONObject().put("keys", arrayProperty("要读取的设置键；省略则返回全部", property("string", "设置键"))),
                 ),
             ),
             HarnessToolDefinition(
                 name = "settings.apply_patch",
-                description = "修改白名单设置（$settingKeyList）。此工具会先向用户展示差异并等待确认；请先调用 settings.query 核对 revision。patch 的 value 可用布尔、数字或字符串；枚举使用 enum_values 中的值。",
+                description = "修改白名单设置（$settingKeyList）。位置来源与手动经纬度不在此白名单，请改用 location.set_manual 或 location.set_auto。此工具会先向用户展示差异并等待确认；请先调用 settings.query 核对 revision。patch 的 value 可用布尔、数字或字符串；枚举使用 enum_values 中的值。",
                 parameters = schema(
                     JSONObject()
                         .put("patch", arrayProperty("要修改的键值列表", schema(
@@ -1407,8 +1744,42 @@ class HarnessTools(
             ),
             HarnessToolDefinition(
                 name = "location.resolve",
-                description = "读取当前用户位置的城市级摘要（来源、名称、降精度坐标）。用于计算距离和本地烈度；不返回精确坐标。",
+                description = "读取当前用户位置的城市级摘要（来源、名称、降精度坐标）及位置来源模式（自动/手动）。仅用于计算距离和本地烈度；不返回精确坐标，配置或修改手动位置请用 location.get_config / location.set_manual。",
                 parameters = empty,
+            ),
+            HarnessToolDefinition(
+                name = "location.get_config",
+                description = "读取位置配置：当前来源模式（AUTO/MANUAL）、手动位置是否已设置、地点名称与降精度坐标、内置预设数量。应用不支持按城市名搜索或地理编码；设置里的地点名称字段只是显示标签。",
+                parameters = empty,
+            ),
+            HarnessToolDefinition(
+                name = "location.find_preset",
+                description = "在应用内置城市预设列表中按城市或省份名称查询固定坐标（仅内置列表，不是任意城市搜索或地理编码）。找到后可将返回的经纬度传给 location.set_manual；未找到时必须让用户提供经纬度，禁止猜测坐标。",
+                parameters = schema(
+                    JSONObject()
+                        .put("query", property("string", "城市或省份名称关键词，例如 成都、四川、Chengdu"))
+                        .put("limit", property("integer", "最多返回条数 1-20，默认 8")),
+                    required = listOf("query"),
+                ),
+            ),
+            HarnessToolDefinition(
+                name = "location.set_manual",
+                description = "将位置来源设为手动指定并保存用户给出的 WGS-84 经纬度（纬度 -90~90，经度 -180~180）。仅使用用户明确提供的坐标或 location.find_preset 返回的坐标，禁止凭记忆猜测坐标；name 只是显示名称，不会搜索或解析地址。会先向用户展示位置差异并等待确认，可撤销。",
+                parameters = schema(
+                    JSONObject()
+                        .put("latitude", property("number", "纬度（WGS-84），-90 到 90"))
+                        .put("longitude", property("number", "经度（WGS-84），-180 到 180"))
+                        .put("name", property("string", "可选显示名称，最多 40 字符；仅作为标签，不做城市搜索或地理编码"))
+                        .put("reason", property("string", "向用户解释为什么修改")),
+                    required = listOf("latitude", "longitude"),
+                ),
+            ),
+            HarnessToolDefinition(
+                name = "location.set_auto",
+                description = "将位置来源从手动指定切换回自动定位（设备 GPS/网络，失败时可能回退 IP）。需要用户确认，可撤销；已保存的手动经纬度会保留以便重新切回。",
+                parameters = schema(
+                    JSONObject().put("reason", property("string", "向用户解释为什么修改")),
+                ),
             ),
             HarnessToolDefinition(
                 name = "updates.check",
@@ -1489,6 +1860,7 @@ class HarnessTools(
 }
 
 private const val CRASH_MAX_CHARS = 4000
+private val LOCATION_PATCH_KEYS = setOf("locationMode", "manualLatitude", "manualLongitude", "manualLocationName", "manualLocation")
 
 private fun JSONObject.optTrim(name: String): String =
     if (!has(name) || isNull(name)) "" else optString(name, "").trim()

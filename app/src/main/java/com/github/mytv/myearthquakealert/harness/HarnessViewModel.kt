@@ -327,22 +327,22 @@ class HarnessViewModel(
     fun undoLastSettings() {
         val undo = _uiState.value.undo ?: return
         if (_uiState.value.running) {
-            _uiState.update { it.copy(lastError = "请等当前任务结束或先停止生成，再撤销设置修改。") }
+            _uiState.update { it.copy(lastError = "请等当前任务结束或先停止生成，再撤销上次修改。") }
             return
         }
-        _uiState.update { it.copy(running = true, statusLabel = "正在撤销设置修改…", lastError = null) }
+        _uiState.update { it.copy(running = true, statusLabel = "正在撤销上次修改…", lastError = null) }
         viewModelScope.launch {
             try {
-                val result = tools.undo(undo.changes)
+                val result = tools.undo(undo)
                 history.add(
                     LlmTurn.user(
-                        "系统事件：用户已在应用界面中撤销了最近一次设置修改（${undo.toolName}）。" +
-                            "此前关于设置值的结论已过时；回答当前设置相关问题前，请重新调用 settings.query 或相关工具确认。",
+                        "系统事件：用户已在应用界面中撤销了最近一次修改（${undo.toolName}）。" +
+                            "此前关于设置或位置的结论可能已过时；回答当前设置或位置相关问题前，请重新调用 settings.query、location.get_config 或 location.resolve 确认。",
                     ),
                 )
                 history.add(
                     LlmTurn.assistant(
-                        "已记录：用户撤销了设置修改，之前关于设置值的结论已过时；需要时会重新读取当前设置。",
+                        "已记录：用户撤销了最近的修改，之前关于设置或位置的结论可能已过时；需要时会重新读取当前状态。",
                     ),
                 )
                 _uiState.update { state ->
@@ -352,12 +352,12 @@ class HarnessViewModel(
                         undo = null,
                         messages = state.messages + HarnessChatMessage(
                             role = HarnessMessageRole.ASSISTANT,
-                            text = result.summary ?: "已撤销设置修改",
+                            text = result.summary ?: "已撤销上次修改",
                             toolCards = listOf(
                                 HarnessToolCard(
                                     id = UUID.randomUUID().toString(),
                                     name = undo.toolName,
-                                    label = "撤销设置修改",
+                                    label = "撤销上次修改",
                                     risk = HarnessToolRisk.WRITE,
                                     status = HarnessToolStatus.DONE,
                                     summary = result.summary,
