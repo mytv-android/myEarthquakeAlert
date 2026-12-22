@@ -185,7 +185,7 @@
 <tr><td><b>LM Studio / llama.cpp</b></td><td>本地 OpenAI-compatible<br>SSE</td><td>复用 Chat 适配器</td><td>服务地址由用户填写；本地模型不支持工具时进入纯文本并明确标记。</td></tr>
 <tr><td><b>企业模型 / 自定义网关</b></td><td>选择上述一种 wire protocol<br>自定义鉴权头</td><td>同一 HarnessEvent</td><td>Bedrock、Vertex AI 等需要 IAM / SigV4 / 短期令牌的服务，首版建议经用户自有网关；不把长期云密钥塞进 Android。</td></tr>
 </tbody></table></div>
-<div class="ua-block"><svg class="ic"><use href="#i-globe"/></svg><div><code>User-Agent: myHarness/${displayVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)}(myEarthquakeAlert)</code><small>示例：myHarness/1.0.358(myEarthquakeAlert)。所有对话、模型列表和连接测试请求统一使用；版本采用现有 versionName.versionCode，避免 release 的 versionName 固定为 1.0 而无法区分构建。</small></div></div>
+<div class="ua-block"><svg class="ic"><use href="#i-globe"/></svg><div><code>User-Agent: myHarness/${displayVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)}(myEarthquakeAlert)</code><small>示例：myHarness/1.1.358(myEarthquakeAlert)。所有对话、模型列表和连接测试请求统一使用；版本采用现有 versionName.versionCode，避免 release 的 versionName 固定为 1.0 而无法区分构建。</small></div></div>
 <h3 style="font-size:22px;margin:36px 0 14px">推理级别：统一交互，按模型能力生成请求</h3><div class="table-wrap"><table class="spec-table"><thead><tr><th>myHarness 选项</th><th>OpenAI / 兼容</th><th>Anthropic</th><th>Gemini / Ollama</th></tr></thead><tbody>
 <tr><td>跟随模型（默认）</td><td>不发送 effort 字段</td><td>不发送 effort；支持时 adaptive thinking</td><td>不发送 thinking 配置</td></tr>
 <tr><td>关闭</td><td>仅在模型支持时映射 <code>none / disabled</code></td><td>只有目标模型明确允许才发送 disabled</td><td>按目标模型支持映射；否则禁用该选项</td></tr>
@@ -203,7 +203,7 @@ Failed(kind, message, retryable)</pre><p>事件 reducer 更新会话，UI 不直
 <div class="two-col"><div class="info-panel"><h3>停止、断流与重试</h3><p><b>停止：</b>取消 coroutine 与 OkHttp Call，保留已显示文本，工具未开始的标为已取消；正在写入的工具由领域层决定能否安全取消。<br><b>断流：</b>保留部分内容并显示“连接中断”，不自动从头重放完整 Agent 循环。<br><b>重试：</b>429 尊重 Retry-After；连接前失败可有限重试。生成中失败由用户确认后从最近安全检查点继续，call_id 幂等，绝不重复执行已成功写操作。</p></div><div class="info-panel"><h3>连接测试显示四件事，而不是一个“成功”</h3><ol style="margin:0;padding-left:20px;color:var(--fg2);font-size:13px"><li>端点与鉴权是否可用，错误是否来自代理或 TLS。</li><li>首包时间、流式增量和停止是否工作。</li><li>模型是否返回工具调用；工具仍在沙盒外不执行。</li><li>推理级别是否被接受，不支持时显示服务端原始错误码的脱敏说明。</li></ol><p>测试前提示可能产生少量费用；不以后台轮询消耗额度。</p></div></div>
 <div class="info-panel" style="margin-top:24px"><h3>OkHttp 实现建议</h3><p>复用项目已有 OkHttp / Okio 与 kotlinx.serialization，但 myHarness 使用独立 OkHttpClient：普通 API 的 20 秒 callTimeout 不能直接套到长流式请求。采用连接 / 首包 / 读空闲分层超时、ResponseBody.source() 增量解析、结构化并发与应用级会话仓库。Anthropic、OpenAI 等可直接走其公开 HTTP 协议；方案不要求在 Android 同时打包多家大型 SDK。</p><pre class="code-block">POST /v1/messages HTTP/2
 Host: api.anthropic.com
-User-Agent: myHarness/1.0.358(myEarthquakeAlert)
+User-Agent: myHarness/1.1.358(myEarthquakeAlert)
 Accept: text/event-stream
 Content-Type: application/json
 x-api-key: &lt;redacted&gt;

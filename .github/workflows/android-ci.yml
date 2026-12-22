@@ -84,7 +84,7 @@ jobs:
           metadata="$phone_dir/output-metadata.json"
           version=$(jq -r '.elements[0].versionName' "$metadata")
           code=$(jq -r '.elements[0].versionCode' "$metadata")
-          # versionName 固定为 1.0，标签带上 versionCode（运行号），每次构建的发布互不覆盖
+          # versionName 为 1.1，标签带上 versionCode（运行号），每次构建的发布互不覆盖
           tag="v${version}.${code}"
           mkdir -p dist
           mapfile -t phone_apks < <(find "$phone_dir" -maxdepth 1 -name '*.apk' | sort)

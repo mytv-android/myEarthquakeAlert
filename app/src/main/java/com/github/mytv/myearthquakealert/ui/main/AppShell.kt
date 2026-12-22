@@ -16,12 +16,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -48,11 +51,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.github.mytv.myearthquakealert.MyEarthQuakeAlertApp
 import com.github.mytv.myearthquakealert.R
 import com.github.mytv.myearthquakealert.data.model.LayoutOverride
+import com.github.mytv.myearthquakealert.harness.HarnessViewModel
 import com.github.mytv.myearthquakealert.data.repository.UserSettings
 import com.github.mytv.myearthquakealert.ui.adaptive.HingeSplitColumn
 import com.github.mytv.myearthquakealert.ui.adaptive.HingeSplitRow
@@ -63,6 +70,7 @@ import com.github.mytv.myearthquakealert.ui.adaptive.SessionLayout
 import com.github.mytv.myearthquakealert.ui.adaptive.ShellArrangement
 import com.github.mytv.myearthquakealert.ui.diagnostics.DiagnosticsScreen
 import com.github.mytv.myearthquakealert.ui.haptics.hapticClick
+import com.github.mytv.myearthquakealert.ui.harness.HarnessScreen
 import com.github.mytv.myearthquakealert.ui.kiosk.KioskScreen
 import com.github.mytv.myearthquakealert.ui.map.mapZoomButtons
 import com.github.mytv.myearthquakealert.ui.navigation.Destination
@@ -84,12 +92,18 @@ import com.github.mytv.myearthquakealert.ui.settings.SettingsScreen
 import com.github.mytv.myearthquakealert.ui.tv.TvHome
 import com.github.mytv.myearthquakealert.ui.tv.TvQuakes
 import com.github.mytv.myearthquakealert.ui.tv.TvShell
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * A start destination delivered by an intent; [id] changes for every intent. [page] is an
  * optional settings sub-page (Destination.EXTRA_PAGE), e.g. "update" from 发现新版本.
  */
-data class DestinationRequest(val id: Long, val destination: Destination, val page: String? = null)
+data class DestinationRequest(
+    val id: Long,
+    val destination: Destination,
+    val page: String? = null,
+    val openHarness: Boolean = false,
+)
 
 /**
  * The app shell: the three destinations of [Destination.primary], hosted by the navigation
@@ -118,6 +132,11 @@ fun AppShell(
     var requestSeq by rememberSaveable { mutableLongStateOf(0L) }
     var chooser by rememberSaveable { mutableStateOf(false) }
     var drill by rememberSaveable { mutableStateOf(false) }
+    var harnessOpen by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val harnessVm: HarnessViewModel = viewModel(
+        factory = HarnessViewModel.Factory(context.applicationContext as MyEarthQuakeAlertApp, vm),
+    )
     // The intent request already applied, so a configuration change does not re-apply it.
     var handledRequest by rememberSaveable { mutableLongStateOf(request?.id ?: 0L) }
     val session by SessionLayout.override.collectAsStateWithLifecycle()
@@ -126,6 +145,7 @@ fun AppShell(
         val r = request ?: return@LaunchedEffect
         if (r.id == handledRequest) return@LaunchedEffect
         handledRequest = r.id
+        if (r.openHarness && layout.kind != LayoutKind.KIOSK) harnessOpen = true
         if (r.destination == Destination.DIAGNOSTICS) {
             diagnostics = true
         } else {
@@ -173,6 +193,7 @@ fun AppShell(
             },
             chooseLayout = { chooser = true },
             openDrill = { drill = true },
+            openHarness = { harnessOpen = true },
         )
     }
     val actions = rememberMonitorActions(onLocationGranted = vm::refreshLocation)
@@ -185,6 +206,40 @@ fun AppShell(
     }
     // Back from the 诊断 sub-page returns to the destination it was opened from.
     BackHandler(enabled = diagnostics && layout.kind != LayoutKind.KIOSK) { diagnostics = false }
+
+    LaunchedEffect(harnessVm) {
+        harnessVm.navigation.collectLatest { request ->
+            harnessOpen = false
+            when (request.route) {
+                "overview" -> {
+                    settingsPage = null
+                    diagnostics = false
+                    current = Destination.OVERVIEW
+                }
+                "quakes" -> {
+                    settingsPage = null
+                    diagnostics = false
+                    current = Destination.QUAKES
+                }
+                "settings" -> {
+                    diagnostics = false
+                    settingsPage = null
+                    pendingPage = request.page
+                    current = Destination.SETTINGS
+                }
+                "diagnostics" -> diagnostics = true
+            }
+        }
+    }
+    LaunchedEffect(current, diagnostics) {
+        harnessVm.currentScreen = when {
+            diagnostics -> "diagnostics"
+            current == Destination.OVERVIEW -> "overview"
+            current == Destination.QUAKES -> "quakes"
+            current == Destination.SETTINGS -> "settings"
+            else -> current.route
+        }
+    }
 
     CompositionLocalProvider(LocalShellNavigator provides navigator) {
         val arrangement = LayoutResolver.arrangement(layout, settings.spanHinge, settings.tabletopSplit, settings.singleScreen)
@@ -218,6 +273,7 @@ fun AppShell(
             }
         }
 
+        Box(Modifier.fillMaxSize()) {
         when {
             layout.kind == LayoutKind.KIOSK -> KioskScreen(
                 vm = vm,
@@ -232,6 +288,7 @@ fun AppShell(
                 current = if (diagnostics) Destination.DIAGNOSTICS else current,
                 onNavigate = navigator.open,
                 onChooseLayout = navigator.chooseLayout,
+                onOpenHarness = { harnessOpen = true },
                 settingsPage = settingsPage,
             ) { d ->
                 destination(d, DestinationSlots(
@@ -375,6 +432,46 @@ fun AppShell(
                 },
                 onDismiss = { drill = false },
             )
+        }
+
+        if (harnessOpen && layout.kind != LayoutKind.KIOSK) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .pointerInput(Unit) { detectTapGestures { } },
+            ) {
+                BackHandler { harnessOpen = false }
+                HarnessScreen(
+                    viewModel = harnessVm,
+                    onClose = { harnessOpen = false },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        val railLayout = arrangement == ShellArrangement.BOOK_SPLIT ||
+            (layout.kind == LayoutKind.TABLET && layout.widthDp >= LayoutResolver.EXPANDED_MIN_WIDTH_DP)
+        val showHarnessFab = !harnessOpen &&
+            layout.kind != LayoutKind.TV &&
+            layout.kind != LayoutKind.KIOSK &&
+            !diagnostics &&
+            !chooser &&
+            !drill &&
+            current != Destination.SETTINGS
+        if (showHarnessFab) {
+            FloatingActionButton(
+                onClick = hapticClick { harnessOpen = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = if (railLayout) 96.dp else 92.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = RoundedCornerShape(20.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "打开 myHarness")
+            }
+        }
         }
     }
 }

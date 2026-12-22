@@ -129,6 +129,16 @@ object WearBridge {
         dataLayer.send(nodeId, WearPaths.CMD_RESULT, WearCodec.encode(result))
     }
 
+    /** Relays a myHarness progress/final reply; terminal states also update the DataItem. */
+    internal fun sendHarnessReply(app: Context, nodeId: String, result: WireHarnessReply) {
+        val dataLayer = layer ?: WearDataLayer(app)
+        val bytes = WearCodec.encode(result)
+        dataLayer.send(nodeId, WearPaths.HARNESS_REPLY, bytes)
+        if (result.state != WireHarnessReply.STATE_RUNNING) {
+            dataLayer.put(WearPaths.HARNESS_REPLY, bytes)
+        }
+    }
+
     private fun cachedLocation(app: MyEarthQuakeAlertApp) = try {
         app.locationProvider.cached()
     } catch (e: Exception) {

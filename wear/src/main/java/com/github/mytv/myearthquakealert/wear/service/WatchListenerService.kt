@@ -45,7 +45,7 @@ class WatchListenerService : WearableListenerService() {
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
         val path = messageEvent.path
-        if (!path.startsWith("/eew")) return
+        if (!path.startsWith("/eew") && !path.startsWith("/harness")) return
         PhoneLink.applyPayload(this, path, messageEvent.data, System.currentTimeMillis())
         WatchStore.setPhoneConnected(true)
     }

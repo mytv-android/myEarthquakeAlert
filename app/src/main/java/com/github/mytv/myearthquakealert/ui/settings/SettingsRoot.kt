@@ -70,6 +70,7 @@ internal fun SettingsRoot(
     onOpenDiagnostics: () -> Unit,
     onShowDialog: (SettingsDialog) -> Unit,
 ) {
+    val navigator = LocalShellNavigator.current
     SettingsPageScaffold(title = stringResource(R.string.tab_settings), onBack = null) {
         item(key = "monitor") { MonitorGroup(env, selected, onOpen, onShowDialog) }
         item(key = "alerts") { AlertGroup(env.settings, selected, onOpen) }
@@ -82,6 +83,19 @@ internal fun SettingsRoot(
                         subtitle = locationSummary(env.settings, env.metrics),
                         onClick = { onOpen(SettingsPage.LOCATION) },
                         selected = selected == SettingsPage.LOCATION,
+                        singleLine = true,
+                        trailing = { RowChevron() },
+                    )
+                }
+            }
+        }
+        item(key = "harness") {
+            SettingsGroup(stringResource(R.string.harness_settings_title)) {
+                row {
+                    SettingsRow(
+                        title = stringResource(R.string.harness_settings_title),
+                        subtitle = stringResource(R.string.harness_settings_summary),
+                        onClick = navigator.openHarness,
                         singleLine = true,
                         trailing = { RowChevron() },
                     )

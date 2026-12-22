@@ -5,15 +5,12 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- myHarness API keys are encrypted with a device-bound Keystore key; never back up. -->
+        <exclude domain="sharedpref" path="harness_secrets.xml" />
+        <exclude domain="sharedpref" path="harness_config.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="harness_secrets.xml" />
+        <exclude domain="sharedpref" path="harness_config.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

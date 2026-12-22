@@ -118,6 +118,7 @@ private enum class TvSettingsEntry(val page: SettingsPage?) {
     MAP(SettingsPage.MAPSET),
     LAYOUT(SettingsPage.LAYOUT),
     DIAGNOSTICS(null),
+    HARNESS(null),
     DRILL(null),
     UPDATE(SettingsPage.UPDATE),
 }
@@ -251,7 +252,11 @@ internal fun TvSettings(
                         }
                     },
                     onClick = {
-                        if (entry == TvSettingsEntry.DRILL) nav.openDrill() else focusManager.moveFocus(FocusDirection.Right)
+                        when (entry) {
+                            TvSettingsEntry.DRILL -> nav.openDrill()
+                            TvSettingsEntry.HARNESS -> nav.openHarness()
+                            else -> focusManager.moveFocus(FocusDirection.Right)
+                        }
                     },
                 )
             }
@@ -349,6 +354,7 @@ private fun entryTitle(entry: TvSettingsEntry): String = stringResource(
         TvSettingsEntry.MAP -> R.string.rs_mapset
         TvSettingsEntry.LAYOUT -> R.string.pg_layout
         TvSettingsEntry.DIAGNOSTICS -> R.string.pg_diagnostics
+        TvSettingsEntry.HARNESS -> R.string.harness_settings_title
         TvSettingsEntry.DRILL -> R.string.pg_drill_title
         TvSettingsEntry.UPDATE -> R.string.pg_about_update
     },
@@ -377,6 +383,7 @@ private fun entrySummary(entry: TvSettingsEntry, env: SettingsEnv): String {
             layoutSummary(settings, env.layout, session)
         }
         TvSettingsEntry.DRILL -> stringResource(R.string.pg_drill_summary)
+        TvSettingsEntry.HARNESS -> stringResource(R.string.harness_settings_summary)
         TvSettingsEntry.UPDATE -> {
             val state by env.updateViewModel.updateState.collectAsStateWithLifecycle()
             val known by env.updateViewModel.knownUpdate.collectAsStateWithLifecycle()

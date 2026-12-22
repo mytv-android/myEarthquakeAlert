@@ -114,4 +114,27 @@
     <string name="settings_version">Version %1$s (%2$d)</string>
     <string name="settings_update">Check for updates on phone</string>
     <string name="open_on_phone">Continue on phone</string>
+
+    <!-- myHarness relay -->
+    <string name="settings_harness">myHarness</string>
+    <string name="settings_harness_desc">Ask about alerts, quakes and data sources — answered by the phone</string>
+    <string name="harness_title">myHarness</string>
+    <string name="harness_sub">Answered by the phone · writes need phone approval</string>
+    <string name="harness_sub_off">Phone not connected</string>
+    <string name="harness_chat">Conversation</string>
+    <string name="harness_quick">Quick questions</string>
+    <string name="harness_empty">Choose a question below; the phone answers with the model you configured.</string>
+    <string name="harness_thinking">The phone is answering…</string>
+    <string name="harness_tool_running">Running</string>
+    <string name="harness_tool_done">Done</string>
+    <string name="harness_tool_denied">Not run</string>
+    <string name="harness_tool_error">Failed</string>
+    <string name="harness_clear">Clear conversation</string>
+    <string name="harness_open_phone">Ask on phone</string>
+    <string name="harness_err_no_phone">Phone not connected. Move closer and try again.</string>
+    <string name="harness_err_send">The question did not reach the phone. Try again.</string>
+    <string name="harness_prompt_diag">Why didn\'t I get an alert?</string>
+    <string name="harness_prompt_status">Are monitoring and the sources healthy?</string>
+    <string name="harness_prompt_quakes">What earthquakes happened recently?</string>
+    <string name="harness_prompt_policy">What are my alert thresholds?</string>
 </resources>

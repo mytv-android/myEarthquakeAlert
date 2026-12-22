@@ -114,4 +114,27 @@
     <string name="settings_version">版本 %1$s（%2$d）</string>
     <string name="settings_update">在手机上查看更新</string>
     <string name="open_on_phone">在手机上继续</string>
+
+    <!-- myHarness 手机转发 -->
+    <string name="settings_harness">myHarness</string>
+    <string name="settings_harness_desc">问预警、震情与数据源，由手机代答</string>
+    <string name="harness_title">myHarness</string>
+    <string name="harness_sub">由手机代答 · 写操作需在手机确认</string>
+    <string name="harness_sub_off">手机未连接</string>
+    <string name="harness_chat">对话</string>
+    <string name="harness_quick">快捷提问</string>
+    <string name="harness_empty">点下面的问题，手机会用你配置的模型回答。</string>
+    <string name="harness_thinking">手机正在回答…</string>
+    <string name="harness_tool_running">进行中</string>
+    <string name="harness_tool_done">完成</string>
+    <string name="harness_tool_denied">未执行</string>
+    <string name="harness_tool_error">失败</string>
+    <string name="harness_clear">清空对话</string>
+    <string name="harness_open_phone">在手机上提问</string>
+    <string name="harness_err_no_phone">手机未连接，靠近手机后再试</string>
+    <string name="harness_err_send">问题没有发到手机，请重试</string>
+    <string name="harness_prompt_diag">为什么没收到预警？</string>
+    <string name="harness_prompt_status">现在监测和数据源正常吗？</string>
+    <string name="harness_prompt_quakes">最近有哪些地震？</string>
+    <string name="harness_prompt_policy">提醒阈值现在是多少？</string>
 </resources>

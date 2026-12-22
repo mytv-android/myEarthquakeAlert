@@ -60,4 +60,6 @@
     <string name="boot_notice_start">Start now</string>
     <string name="notification_channel_status">Monitoring status</string>
     <string name="notification_channel_alert">Earthquake alerts</string>
+    <string name="harness_settings_title">myHarness</string>
+    <string name="harness_settings_summary">Connect your LLM · diagnose alerts, quakes, policy &amp; settings</string>
 </resources>

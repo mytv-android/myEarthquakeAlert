@@ -23,6 +23,8 @@ data class ShellNavigator(
     val chooseLayout: () -> Unit = {},
     /** 模拟演练: the drill sheet (scenario picker), shared by the overview menu, the rail button and 设置. */
     val openDrill: () -> Unit = {},
+    /** Opens the full-screen myHarness workspace. */
+    val openHarness: () -> Unit = {},
 )
 
 val LocalShellNavigator = staticCompositionLocalOf { ShellNavigator() }

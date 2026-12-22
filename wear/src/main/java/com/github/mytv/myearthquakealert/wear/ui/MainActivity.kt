@@ -102,7 +102,8 @@ private fun WatchApp() {
                     chip = focused?.let { PhaseText.quakeChip(it) },
                 )
             }
-            composable(ROUTE_SETTINGS) { SettingsScreen() }
+            composable(ROUTE_SETTINGS) { SettingsScreen(onHarness = { nav.navigate(ROUTE_HARNESS) }) }
+            composable(ROUTE_HARNESS) { HarnessScreen() }
         }
     }
 }
@@ -110,3 +111,4 @@ private fun WatchApp() {
 private const val ROUTE_STATUS = "status"
 private const val ROUTE_MAP = "map"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_HARNESS = "harness"

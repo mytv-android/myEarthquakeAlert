@@ -26,8 +26,8 @@ val releaseKeystore = when {
     else -> null
 }
 
-// versionName 与手机端一致固定为 1.0，以 versionCode（CI 运行号）区分版本
-val appVersionName = "1.0"
+// versionName 与手机端一致为 1.1，以 versionCode（CI 运行号）区分版本
+val appVersionName = "1.1"
 
 android {
     namespace = "com.github.mytv.myearthquakealert.wear"

@@ -49,6 +49,7 @@ import com.github.mytv.myearthquakealert.ui.theme.MyEarthQuakeAlertTheme
 import com.github.mytv.myearthquakealert.ui.theme.appColorScheme
 import com.github.mytv.myearthquakealert.ui.theme.isDarkFor
 import com.github.mytv.myearthquakealert.update.UpdateController
+import com.github.mytv.myearthquakealert.wear.WearLinkActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
@@ -168,7 +169,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun deliver(intent: Intent?) {
-        val destination = Destination.fromRoute(intent?.getStringExtra(Destination.EXTRA)) ?: return
+        val openHarness = intent?.getBooleanExtra(WearLinkActivity.EXTRA_OPEN_HARNESS, false) == true
+        val destination = Destination.fromRoute(intent?.getStringExtra(Destination.EXTRA))
+        if (openHarness) {
+            destinationRequest.value = DestinationRequest(
+                id = SystemClock.elapsedRealtimeNanos(),
+                destination = destination ?: Destination.SETTINGS,
+                openHarness = true,
+            )
+            return
+        }
+        if (destination == null) return
         // Unique across process restarts, so a saved "already handled" id never matches a new intent.
         val page = intent?.getStringExtra(Destination.EXTRA_PAGE)?.takeIf { destination == Destination.SETTINGS }
         destinationRequest.value = DestinationRequest(SystemClock.elapsedRealtimeNanos(), destination, page)

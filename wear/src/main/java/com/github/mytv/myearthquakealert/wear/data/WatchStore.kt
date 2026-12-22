@@ -35,6 +35,7 @@ object WatchStore {
     private const val TAG = "WatchStore"
     private const val FILE = "watch_store.json"
     const val QUAKE_LIMIT = 10
+    private const val HARNESS_MESSAGE_LIMIT = 16
 
     @Serializable
     private data class Persisted(
@@ -67,6 +68,10 @@ object WatchStore {
 
     private val _standalone = MutableStateFlow(StandaloneState())
     val standalone: StateFlow<StandaloneState> = _standalone.asStateFlow()
+
+    private val _harness = MutableStateFlow(WatchHarnessState())
+    /** myHarness conversation with the phone relay (kept in memory for this process). */
+    val harness: StateFlow<WatchHarnessState> = _harness.asStateFlow()
 
     private val _commandResults = MutableSharedFlow<WireCommandResult>(extraBufferCapacity = 8)
     /** Replies of the phone to watch commands ([PhoneLink.send] waits on these). */
@@ -194,5 +199,78 @@ object WatchStore {
 
     fun consumeOutcome(id: Long) {
         _outcome.update { if (it?.id == id) null else it }
+    }
+
+    fun startHarnessQuestion(requestId: String, question: String) {
+        val now = System.currentTimeMillis()
+        _harness.update { state ->
+            state.copy(
+                messages = state.messages + listOf(
+                    WatchHarnessMessage(
+                        id = "$requestId:user",
+                        requestId = requestId,
+                        fromUser = true,
+                        text = question,
+                        timestamp = now,
+                    ),
+                    WatchHarnessMessage(
+                        id = "$requestId:assistant",
+                        requestId = requestId,
+                        fromUser = false,
+                        text = "",
+                        running = true,
+                        timestamp = now,
+                    ),
+                ).takeLast(HARNESS_MESSAGE_LIMIT),
+                sending = true,
+                lastError = null,
+            )
+        }
+    }
+
+    fun failHarnessSend(requestId: String, message: String) {
+        _harness.update { state ->
+            val updated = state.messages.map { msg ->
+                if (!msg.fromUser && msg.requestId == requestId) {
+                    msg.copy(text = message, running = false, error = true)
+                } else {
+                    msg
+                }
+            }
+            state.copy(messages = updated, sending = false, lastError = message)
+        }
+    }
+
+    fun applyHarnessReply(reply: WireHarnessReply) {
+        _harness.update { state ->
+            val index = state.messages.indexOfLast { !it.fromUser && it.requestId == reply.requestId }
+            if (index < 0) return@update state
+            val current = state.messages[index]
+            val running = reply.state == WireHarnessReply.STATE_RUNNING
+            val failed = reply.state == WireHarnessReply.STATE_ERROR
+            val error = reply.error
+            val text = when {
+                failed && error != null && reply.text.isBlank() -> error
+                failed && error != null -> reply.text + "\n\n" + error
+                else -> reply.text.ifBlank { current.text }
+            }
+            val updated = state.messages.toMutableList()
+            updated[index] = current.copy(
+                text = text,
+                toolCalls = reply.toolCalls.ifEmpty { current.toolCalls },
+                running = running,
+                error = failed,
+                timestamp = if (running) current.timestamp else reply.sentAt.takeIf { it > 0 } ?: System.currentTimeMillis(),
+            )
+            state.copy(
+                messages = updated,
+                sending = running,
+                lastError = if (failed) error else state.lastError,
+            )
+        }
+    }
+
+    fun clearHarness() {
+        _harness.value = WatchHarnessState()
     }
 }

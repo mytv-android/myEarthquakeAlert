@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
  * (opens 设置 of the phone app, where updates are checked).
  */
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onHarness: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by WatchSettings.flow(context).collectAsStateWithLifecycle(WatchSettings.Values())
@@ -158,6 +158,22 @@ fun SettingsScreen() {
                         openFullScreenSettings(context)
                     }
                 }
+            }
+            item {
+                ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Text(stringResource(R.string.harness_title))
+                }
+            }
+            item {
+                Button(
+                    onClick = onHarness,
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec),
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    icon = { Icon(painterResource(R.drawable.ic_phone), contentDescription = null) },
+                    secondaryLabel = { Text(stringResource(R.string.settings_harness_desc), maxLines = 3) },
+                    label = { Text(stringResource(R.string.settings_harness)) },
+                )
             }
             item {
                 ListHeader(modifier = Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {

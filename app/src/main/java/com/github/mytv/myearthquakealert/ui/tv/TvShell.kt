@@ -87,6 +87,7 @@ fun TvShell(
     current: Destination,
     onNavigate: (Destination) -> Unit,
     onChooseLayout: () -> Unit,
+    onOpenHarness: () -> Unit,
     settingsPage: String? = null,
     content: @Composable (Destination) -> Unit,
 ) {
@@ -144,6 +145,7 @@ fun TvShell(
             },
             location = rememberLocationLabel(vm),
             onLocation = { pickerOpen = true },
+            onHarness = onOpenHarness,
             modifier = Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp),
         )
 
@@ -182,6 +184,7 @@ private fun TvTopBar(
     onTab: (Destination) -> Unit,
     location: String,
     onLocation: () -> Unit,
+    onHarness: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val requesters = remember { Destination.primary.associateWith { FocusRequester() } }
@@ -214,6 +217,19 @@ private fun TvTopBar(
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
+            TvSurface(
+                onClick = onHarness,
+                modifier = Modifier.padding(top = 4.dp).height(40.dp),
+                shape = RoundedCornerShape(20.dp),
+                container = TvColors.Chip,
+                content = TvColors.Ink2,
+            ) {
+                Text(
+                    stringResource(R.string.harness_settings_title),
+                    style = tvText(15f, FontWeight.Medium),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
+                )
+            }
             TvSurface(
                 onClick = onLocation,
                 modifier = Modifier.padding(top = 4.dp).height(40.dp).widthIn(max = 260.dp),

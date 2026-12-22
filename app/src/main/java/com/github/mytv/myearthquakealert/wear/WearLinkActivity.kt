@@ -21,7 +21,12 @@ class WearLinkActivity : Activity() {
         super.onCreate(savedInstanceState)
         val open = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        destinationOf(intent?.data)?.let { open.putExtra(Destination.EXTRA, it.route) }
+        val data = intent?.data
+        if (routeOf(data?.path) == ROUTE_HARNESS) {
+            open.putExtra(EXTRA_OPEN_HARNESS, true)
+        } else {
+            destinationOf(data)?.let { open.putExtra(Destination.EXTRA, it.route) }
+        }
         startActivity(open)
         finish()
     }
@@ -29,6 +34,8 @@ class WearLinkActivity : Activity() {
     companion object {
         const val SCHEME = "myearthquakealert"
         const val HOST = "open"
+        const val ROUTE_HARNESS = "harness"
+        const val EXTRA_OPEN_HARNESS = "com.github.mytv.myearthquakealert.OPEN_HARNESS"
 
         /** `myearthquakealert://open/settings` → [Destination.SETTINGS]. */
         fun uriFor(destination: Destination): Uri =

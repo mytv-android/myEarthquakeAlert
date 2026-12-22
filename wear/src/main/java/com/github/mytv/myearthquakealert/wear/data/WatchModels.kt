@@ -63,6 +63,30 @@ enum class WatchPhase {
     val protecting: Boolean get() = this == MONITORING || this == DEGRADED || this == LIMITED || this == STANDALONE
 }
 
+/** One myHarness turn shown on the watch; a reply is relayed by the phone. */
+data class WatchHarnessMessage(
+    val id: String,
+    val requestId: String,
+    val fromUser: Boolean,
+    val text: String,
+    val toolCalls: List<WireHarnessTool> = emptyList(),
+    val running: Boolean = false,
+    val error: Boolean = false,
+    val timestamp: Long = System.currentTimeMillis(),
+)
+
+/** Wear-side myHarness conversation, kept in memory for the current watch process. */
+data class WatchHarnessState(
+    val messages: List<WatchHarnessMessage> = emptyList(),
+    val sending: Boolean = false,
+    val lastError: String? = null,
+) {
+    companion object {
+        const val ERR_NO_PHONE = "no_phone"
+        const val ERR_SEND_FAILED = "send_failed"
+    }
+}
+
 /** Link of the watch's own standalone monitoring. */
 enum class StandaloneLink { IDLE, CONNECTING, CONNECTED, RETRYING }
 

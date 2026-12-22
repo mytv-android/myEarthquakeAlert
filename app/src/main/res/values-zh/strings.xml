@@ -60,4 +60,6 @@
     <string name="boot_notice_start">立即启动</string>
     <string name="notification_channel_status">监测状态</string>
     <string name="notification_channel_alert">地震预警</string>
+    <string name="harness_settings_title">myHarness</string>
+    <string name="harness_settings_summary">自带 LLM · 排障、震情、策略与设置</string>
 </resources>

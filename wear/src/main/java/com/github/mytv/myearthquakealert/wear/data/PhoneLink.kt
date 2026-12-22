@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.wear.remote.interactions.RemoteActivityHelper
+import com.github.mytv.myearthquakealert.wear.R
 import com.github.mytv.myearthquakealert.wear.alert.WatchAlerts
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataMapItem
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -135,6 +137,44 @@ object PhoneLink {
             WearPaths.ALERT -> WearCodec.decodeAlert(bytes)?.let { WatchAlerts.onPhoneAlert(context, it, receivedAt) }
             WearPaths.ALERT_END -> WearCodec.decodeAlertEnd(bytes)?.let { WatchAlerts.onPhoneAlertEnded(context, it.eventId) }
             WearPaths.CMD_RESULT -> WearCodec.decodeCommandResult(bytes)?.let(WatchStore::onCommandResult)
+            WearPaths.HARNESS_REPLY -> WearCodec.decodeHarnessReply(bytes)?.let(WatchStore::applyHarnessReply)
+        }
+    }
+
+    /**
+     * Sends a myHarness question to the phone and appends both turns to [WatchStore.harness].
+     * The phone answers asynchronously with short progress/final replies; no key or
+     * conversation leaves the phone. A final answer is also synced through the Data Layer.
+     */
+    suspend fun sendHarness(context: Context, question: String, agentId: String? = null) {
+        val trimmed = question.trim()
+        if (trimmed.isEmpty()) return
+        val requestId = "watch_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}"
+        WatchStore.startHarnessQuestion(requestId, trimmed)
+        val node = phoneNodes(context).firstOrNull()
+        if (node == null) {
+            WatchStore.setPhoneConnected(false)
+            WatchStore.failHarnessSend(requestId, context.getString(R.string.harness_err_no_phone))
+            return
+        }
+        val payload = WearCodec.encode(
+            WireHarnessAsk(
+                requestId = requestId,
+                question = trimmed,
+                agentId = agentId,
+                sentAt = System.currentTimeMillis(),
+            ),
+        )
+        val sent = try {
+            withTimeoutOrNull(CALL_TIMEOUT_MS) {
+                Wearable.getMessageClient(context).sendMessage(node.id, WearPaths.HARNESS_ASK, payload).await()
+            } != null
+        } catch (e: Exception) {
+            Log.w(TAG, "harness question not sent", e)
+            false
+        }
+        if (!sent) {
+            WatchStore.failHarnessSend(requestId, context.getString(R.string.harness_err_send))
         }
     }
 
@@ -163,6 +203,7 @@ object PhoneLink {
 
     const val LINK_PREFIX = "myearthquakealert://open/"
     const val ROUTE_SETTINGS = "settings"
+    const val ROUTE_HARNESS = "harness"
 
     private suspend fun <T> ListenableFuture<T>.awaitDone(): T = suspendCancellableCoroutine { cont ->
         addListener({

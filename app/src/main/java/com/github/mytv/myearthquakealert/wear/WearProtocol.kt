@@ -40,6 +40,12 @@ object WearPaths {
     /** Message from the phone: outcome of a command ([WireCommandResult]). */
     const val CMD_RESULT = "/eew/result"
 
+    /** Message from the watch: a myHarness question ([WireHarnessAsk]); the phone answers [HARNESS_REPLY]. */
+    const val HARNESS_ASK = "/harness/ask"
+
+    /** Message and DataItem from the phone: short answer and tool states ([WireHarnessReply]). */
+    const val HARNESS_REPLY = "/harness/reply"
+
     /** DataMap key holding the JSON payload. */
     const val KEY_PAYLOAD = "payload"
 
@@ -200,6 +206,47 @@ data class WireCommandResult(
     }
 }
 
+/**
+ * A myHarness question relayed by the watch. API keys and conversations never cross the Data
+ * Layer: the phone runs the configured model, and write tools still need approval on the phone.
+ */
+@Serializable
+data class WireHarnessAsk(
+    val v: Int = WearPaths.VERSION,
+    val requestId: String,
+    val question: String,
+    val agentId: String? = null,
+    val sentAt: Long = 0L,
+)
+
+/** One tool receipt in a myHarness relay reply; [status] is a HarnessToolStatus name. */
+@Serializable
+data class WireHarnessTool(
+    val name: String,
+    val label: String = "",
+    val risk: String = "READ",
+    val status: String = "DONE",
+    val summary: String? = null,
+)
+
+/** Short answer + tool states relayed from the phone ([state] RUNNING / DONE / ERROR). */
+@Serializable
+data class WireHarnessReply(
+    val v: Int = WearPaths.VERSION,
+    val requestId: String,
+    val state: String = STATE_RUNNING,
+    val text: String = "",
+    val toolCalls: List<WireHarnessTool> = emptyList(),
+    val error: String? = null,
+    val sentAt: Long = 0L,
+) {
+    companion object {
+        const val STATE_RUNNING = "RUNNING"
+        const val STATE_DONE = "DONE"
+        const val STATE_ERROR = "ERROR"
+    }
+}
+
 /** JSON codec of the payloads. Decoders return null for empty or malformed input; never throw. */
 object WearCodec {
 
@@ -215,6 +262,8 @@ object WearCodec {
     fun encode(value: WireAlertEnd): ByteArray = encode(WireAlertEnd.serializer(), value)
     fun encode(value: WireCommand): ByteArray = encode(WireCommand.serializer(), value)
     fun encode(value: WireCommandResult): ByteArray = encode(WireCommandResult.serializer(), value)
+    fun encode(value: WireHarnessAsk): ByteArray = encode(WireHarnessAsk.serializer(), value)
+    fun encode(value: WireHarnessReply): ByteArray = encode(WireHarnessReply.serializer(), value)
 
     fun decodeStatus(bytes: ByteArray?): WireStatus? = decode(WireStatus.serializer(), bytes)
     fun decodeQuakes(bytes: ByteArray?): WireQuakes? = decode(WireQuakes.serializer(), bytes)
@@ -222,6 +271,8 @@ object WearCodec {
     fun decodeAlertEnd(bytes: ByteArray?): WireAlertEnd? = decode(WireAlertEnd.serializer(), bytes)
     fun decodeCommand(bytes: ByteArray?): WireCommand? = decode(WireCommand.serializer(), bytes)
     fun decodeCommandResult(bytes: ByteArray?): WireCommandResult? = decode(WireCommandResult.serializer(), bytes)
+    fun decodeHarnessAsk(bytes: ByteArray?): WireHarnessAsk? = decode(WireHarnessAsk.serializer(), bytes)
+    fun decodeHarnessReply(bytes: ByteArray?): WireHarnessReply? = decode(WireHarnessReply.serializer(), bytes)
 
     private fun <T> encode(serializer: KSerializer<T>, value: T): ByteArray =
         json.encodeToString(serializer, value).encodeToByteArray()
